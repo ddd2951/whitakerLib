@@ -1,6 +1,6 @@
 name: Pages
 
-# INFO: The inspector (inspector/), built to WebAssembly as the README says and published with GitHub Pages.
+# INFO: The web reader (web_reader/), built to WebAssembly as the README says and published with GitHub Pages.
 on:
   push:
     branches: [main]
@@ -21,14 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # NOTE: The Emscripten the inspector is built and measured with; raise it deliberately.
+      # NOTE: The Emscripten the web reader is built and measured with; raise it deliberately.
       - name: Install Emscripten
         run: |
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install 6.0.13
           "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.13
 
-      - name: Build the inspector
+      - name: Build the web reader
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release

@@ -52,7 +52,7 @@ consteval std::string label(const std::meta::info enumerator) {
   return out;
 }
 
-template <typename E> [[nodiscard]] constexpr std::string_view enumToSv(const E value) {
+template <typename E> [[nodiscard]] constexpr std::string_view enumToSv([[maybe_unused]] const E value) {
   template for (constexpr auto e : kEnumerators<E>) if ([:e:] == value) return wordsName(e);
   return {};
 }

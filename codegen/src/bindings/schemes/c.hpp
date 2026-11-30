@@ -184,11 +184,16 @@ consteval bool upperCaseIsDistinct(info type) {
   return std::ranges::adjacent_find(names) == names.end();
 }
 
-// INFO: An enumerator as the C binding spells it: WHITAKER_ADDON_KIND_TICKON.
-consteval std::string enumeratorName(info type, info enumerator) {
+// INFO: Each enumerator of `type` as the C binding spells it, in order: WHITAKER_ADDON_KIND_TICKON.
+// NOTE: One list per type, not one call per enumerator: upperCaseIsDistinct reads every enumerator.
+consteval std::vector<std::string> enumeratorNames(info type) {
   using namespace std::meta;
-  return "WHITAKER_" + snake(identifier_of(type), true) + "_" +
-         (upperCaseIsDistinct(type) ? snake(identifier_of(enumerator), true) : std::string{identifier_of(enumerator)});
+  const bool distinct = upperCaseIsDistinct(type);
+  const std::string prefix = "WHITAKER_" + snake(identifier_of(type), true) + "_";
+  std::vector<std::string> out{};
+  for (const info e : enumerators_of(type))
+    out.push_back(prefix + (distinct ? snake(identifier_of(e), true) : std::string{identifier_of(e)}));
+  return out;
 }
 
 // INFO: Every enum of latin and whitaker the C binding writes; handles are not enums to C.
@@ -205,8 +210,10 @@ consteval std::vector<info> cEnums() {
 consteval std::string enumeration(info type) {
   using namespace std::meta;
   std::string out = "typedef enum Whitaker" + std::string{identifier_of(type)} + " {\n";
-  for (const info e : enumerators_of(type))
-    out += "  " + enumeratorName(type, e) + " = " + util::decimal(static_cast<unsigned>(util::valueOf(e))) + ",\n";
+  const auto enumerators = enumerators_of(type);
+  const std::vector<std::string> names = enumeratorNames(type);
+  for (std::size_t i = 0; i < enumerators.size(); ++i)
+    out += "  " + names[i] + " = " + util::decimal(static_cast<unsigned>(util::valueOf(enumerators[i]))) + ",\n";
   return out + "} Whitaker" + std::string{identifier_of(type)} + ";\n\n";
 }
 

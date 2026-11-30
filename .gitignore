@@ -17,9 +17,6 @@ compile_commands.json
 __pycache__/
 *.py[cod]
 
-# The oracle's captures and reports (oracle/README.md).
-oracle/stored/
-
 # WORDS' four files: fetched from upstream, not shipped (codegen/README.md, "Getting WORDS' files").
 data/source/DICTLINE.GEN
 data/source/INFLECTS.LAT

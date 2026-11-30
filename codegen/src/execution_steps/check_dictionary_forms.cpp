@@ -1,7 +1,7 @@
 #include "execution_steps/steps.hpp"
 
+#include "dictionary_form/dictionary.hpp"
 #include "error/error.hpp"
-#include "oracle/src/dictionary.hpp"
 #include "readings/dictionary_form.hpp"
 #include "src/search/dictionary_form.hpp"
 #include "src/search/relationship_image.hpp"

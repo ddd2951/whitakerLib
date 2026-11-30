@@ -1,7 +1,7 @@
 #pragma once
 
-// INFO: The text of inspector/api_view.inc: what the site's api window shows of the C++ API and of the C and Python
-//  bindings generated from it (inspector/page.cpp). Every field of a ReadingDetail, by the name all three give it,
+// INFO: The text of web_reader/api_view.inc: what the site's api window shows of the C++ API and of the C and Python
+//  bindings generated from it (web_reader/page.cpp). Every field of a ReadingDetail, by the name all three give it,
 //  and every tagged call as each binding spells it. The page draws all three from the one C++ result.
 #include "bindings/reflect.hpp"
 #include "bindings/schemes/c.hpp"
@@ -63,17 +63,20 @@ consteval std::string rowsOf(info type, const std::string& expression, const std
 consteval std::string cNames() {
   using namespace std::meta;
   std::string out{};
-  for (const info type : c::cEnums())
+  for (const info type : c::cEnums()) {
+    const auto enumerators = enumerators_of(type);
+    const std::vector<std::string> names = c::enumeratorNames(type);
     for (const bool inC : {true, false}) {
       const std::string qualified =
           std::string{identifier_of(parent_of(type))} + "::" + std::string{identifier_of(type)};
       out += "[[nodiscard]] constexpr const char* " + std::string{inC ? "cName" : "cppName"} + "(const " + qualified +
              " value) {\n  switch (value) {\n";
-      for (const info e : enumerators_of(type))
-        out += "  case " + qualified + "::" + std::string{identifier_of(e)} + ": return " +
-               quoted(inC ? c::enumeratorName(type, e) : std::string{identifier_of(e)}) + ";\n";
+      for (std::size_t i = 0; i < enumerators.size(); ++i)
+        out += "  case " + qualified + "::" + std::string{identifier_of(enumerators[i])} + ": return " +
+               quoted(inC ? names[i] : std::string{identifier_of(enumerators[i])}) + ";\n";
       out += "  }\n  return \"?\";\n}\n\n";
     }
+  }
   return out;
 }
 
@@ -108,6 +111,6 @@ consteval std::string text() {
 }
 
 constexpr std::string_view kText = std::define_static_string(text());
-inline constexpr Output kOutputs[] = {{"inspector/api_view.inc", kText}};
+inline constexpr Output kOutputs[] = {{"web_reader/api_view.inc", kText}};
 
 } // namespace bindings::web

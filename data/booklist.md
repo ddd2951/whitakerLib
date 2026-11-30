@@ -1,7 +1,11 @@
 # The books whitakerLib is compared with
 
-Written by `oracle/oracle` after each full comparison: every field WORDS
-shows for a token, compared with the library's value. Do not edit by hand.
+This list is a legacy of the WORDS oracle, which now lives in
+[whitakerLib-supplemental](https://github.com/ddd2951/whitakerLib-supplemental).
+It stays here until it has a proper replacement.
+
+Written by the oracle after a full comparison: every field WORDS shows for a
+token, compared with the library's value.
 
 - WORDS: 5dd8ca5
 - library: 0.4.0

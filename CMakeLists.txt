@@ -200,7 +200,7 @@ if(EMSCRIPTEN)
         WHITAKER_BUILDING WHITAKER_EMBEDDED_FRAME WHITAKER_TRACE)
     target_include_directories(whitaker_traced PRIVATE
         ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/bindings/c)
-    add_subdirectory(inspector)
+    add_subdirectory(web_reader)
 endif()
 
 option(WHITAKER_BUILD_PYTHON "Build the Python binding; needs pybind11" OFF)

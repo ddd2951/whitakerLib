@@ -26,8 +26,8 @@ target_compile_options(gen_runtime PRIVATE ${GEN_OPTIONS})
 target_include_directories(gen_runtime PUBLIC
     ${WHITAKER_SUBTREE} ${WHITAKER_SUBTREE}/include ${WHITAKER_SUBTREE}/src ${WHITAKER_SUBTREE}/latin)
 
-# INFO: The oracle's port of WORDS supplies gen's dictionary form reference.
-add_library(dictionary_form_reference STATIC ${WHITAKER_SUBTREE}/oracle/src/dictionary.cpp)
+# INFO: A port of WORDS' Dictionary_Form supplies gen's dictionary form reference.
+add_library(dictionary_form_reference STATIC src/dictionary_form/dictionary.cpp)
 target_compile_features(dictionary_form_reference PRIVATE cxx_std_23)
 
 add_library(gen_steps OBJECT
@@ -174,3 +174,15 @@ add_custom_target(write_reading_capacity COMMAND reading_capacity --write WORKIN
 add_custom_target(check_reading_capacity COMMAND reading_capacity --check WORKING_DIRECTORY ${WHITAKER_SUBTREE}
     DEPENDS reading_capacity USES_TERMINAL)
 add_dependencies(gen check_reading_capacity)
+
+# INFO: miniOracle (codegen/src/oracle/oracle.cpp): every word of a folder of books against another library.
+#  Built only when asked for (`--target oracle`), with the library itself, so gen's own build stays as it is.
+#  The library embeds data/whitaker.dat, which gen makes: the target is there once the image is (configure again).
+if(EXISTS ${WHITAKER_SUBTREE}/data/whitaker.dat)
+  add_subdirectory(${WHITAKER_SUBTREE} library EXCLUDE_FROM_ALL)
+  add_executable(oracle EXCLUDE_FROM_ALL src/oracle/oracle.cpp)
+  target_include_directories(oracle PRIVATE src ${WHITAKER_SUBTREE}/latin)
+  target_compile_features(oracle PRIVATE cxx_std_26)
+  target_compile_options(oracle PRIVATE -freflection ${GEN_OPTIONS})
+  target_link_libraries(oracle PRIVATE whitaker)
+endif()

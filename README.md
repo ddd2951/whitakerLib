@@ -13,13 +13,13 @@ both generated from the C++ header.
   order it came back in. Every difference was either a guess I've intentionally
   left out of the core library or one of three occurrences where WORDS dropped
   its answer and whitakerLib returned readings.
-  [See the comparison](oracle/README.md#where-it-is-now).
+  [See the comparison](https://github.com/ddd2951/whitakerLib-supplemental/blob/main/oracle/README.md#where-it-is-now).
 - **Under a microsecond per word**, on average over the same books.
 - **1,205,496 spellings, 2,374,470 readings** in a 3.8 MB image embedded in
   the library, with no external data file at runtime, no database and no
   dictionary to load.
 - **[Try it in your browser](https://ddd2951.github.io/whitakerLib/)**, in the
-  [inspector](#inside).
+  [web reader](#inside).
 - **[Install the Firefox extension](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/)**,
   an offline Latin dictionary.
 
@@ -44,15 +44,16 @@ I've come to appreciate how he approached Latin, and his data is genuinely nice
 to work with.
 
 While building whitakerLib, I found and fixed 19 bugs in Ada WORDS. I sent some
-of those fixes upstream, and several were merged. My comparison uses
+of those fixes upstream, and they've been merged. My comparison used
 [my own build with all 19 fixes](https://github.com/ddd2951/whitakers-words/tree/combined_fixes). They change edge cases: readings WORDS
 lost, repeated or got wrong, and two crashes, on *unietvicensimae* in Tacitus
 and *decimestres* in Ammianus, that stopped it before the end of those books.
-[See the fixes](oracle/WORDS_FIXES.md).
+[See the fixes](https://github.com/ddd2951/whitakerLib-supplemental/blob/main/README.md#words-as-compared-against).
 
-I have a much longer list to work through. I wanted to finish matching WORDS'
-readings first so I'd have a baseline for the changes I want to make.
-[Bugs found in WORDS](oracle/README.md#bugs-found-in-words).
+I have a much longer list of changes to work through, and I wanted to finish
+matching WORDS' readings first so I'd have a baseline. 0.4.1 is that baseline,
+the last version compared with WORDS. From here on each version is compared
+with the one before it.
 
 I've left macron handling and WORDS' guesses, including guesses at malformed
 Roman numerals, out of the core library. I'd like to add separate helpers for
@@ -67,10 +68,9 @@ given in "Why reflection?" in `codegen/README.md`.
 - **Kindle and other e-readers**: [whitakerLib-kindle](https://github.com/ddd2951/whitakerLib-kindle), a KOReader plugin: tap a word in your book to see its readings, offline.
 - **Firefox**: [whitakerLib-firefox](https://github.com/ddd2951/whitakerLib-firefox), an extension [on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/): double-click a Latin word on a page to see its readings, offline.
 
-<img src="docs/kindle.gif" width="270" alt="The KOReader plugin on a Kindle: tapping
-locos in the Aeneid shows its meanings and its forms"> <img src="docs/firefox.gif"
-width="540" alt="The Firefox extension: double-clicking Gallia and incolunt in
-Caesar's Gallic War, a popup shows each word's readings">
+<img src="docs/built-with-whitakerlib.gif" width="720" alt="The same word,
+virumque in the Aeneid, looked up three ways: clicked in the web reader,
+double-clicked in Firefox and tapped on a Kindle, each showing its readings">
 
 I made these two to try the library in two quite different places: a desktop
 browser, as WebAssembly, and a Kindle from 2015. If it runs well in both, I
@@ -116,10 +116,12 @@ From WORDS' files to a reading, in five steps.
    passes (add-ons, syncope, respellings) for what the image alone can't answer.
 5. `detail()` decodes a reading only when you ask for it.
 
-The browser reader shows step 4 at work. Paste some Latin or fetch a book, then
-click a word to see its readings. Open Trace to see the lookup passes in order
-and what each found. The reader runs as WebAssembly on the page. Fetching a
-new book needs an internet connection. [Open the browser reader](https://ddd2951.github.io/whitakerLib/).
+The web reader shows step 4 at work. Paste some Latin or fetch a book, then
+click a word to see its readings. To see the lookup passes in order and what
+each found, enable the trace build under Settings and open Trace: the reader
+fetches a second build of the library, with tracing enabled (4 MB). The reader
+runs as WebAssembly on the page. Fetching a new book needs an internet
+connection. [Open the web reader](https://ddd2951.github.io/whitakerLib/).
 
 So to explain it, let me do it through a story: the story of *Simplicissimus*, a
 rather ambitious name, meaning "the simplest" or "most simple".
@@ -130,7 +132,7 @@ No luck. Then come alternative prefixes, shortened verb forms, and attached
 particles. None can make sense of him. Five attempts, and still nothing.
 
 But his journey isn't over. Eventually he arrives at the machinery for prefixes
-and suffixes, and there, at last, somebody recognizes him. The inspector's
+and suffixes, and there, at last, somebody recognizes him. The web reader's
 lookup trace records the encounter:
 
 ```text
@@ -141,6 +143,10 @@ Syncope                   +0 readings
 Enclitic                  +0 readings
 DictionaryWithAffixes     +1 readings
 ```
+
+<img src="docs/simplicissimus.gif" width="720" alt="The lookup trace of
+simplicissimus: five passes find nothing, then the prefixes and suffixes pass
+finds the superlative of simplex">
 
 The answer is an adjective derived from *simplex*, "simple, plain, unaffected".
 The program has recognized a superlative, formed using the suffix *-issi-*:
@@ -170,7 +176,8 @@ step 4 starts, with WORDS' passes in WORDS' order.
 The project is pre-1.0 and its ABI is not frozen. Until 0.5.0, existing C++
 calls and fields won't be removed or changed, but new ones may be added.
 0.4.1 is an exception. The grammar values were renamed (`Case::NOM` is now
-`Case::nominative`), but kept their numbers.
+`Case::nominative`), but kept their numbers, and `decode()` is gone: `detail()`
+is the one call.
 `include/whitaker.hpp` is C++23, and it opens with what every call promises.
 
 ```cpp
@@ -220,10 +227,10 @@ reading carries.
 
 Both are generated from the C++ header's `WHITAKER_TAG(bind)` tags by `codegen`,
 with the same fields by the same names, and gen's build stops while either is
-out of date with the header. For now, the inspector is the place to see them.
+out of date with the header. For now, the web reader is the place to see them.
 Its API view shows every call and every field of a reading as C++, C or Python.
 Unlike the C++ API, the bindings may still change before 0.5.0. There is no
-WebAssembly binding yet, since the inspector builds the library to WebAssembly
+WebAssembly binding yet, since the web reader builds the library to WebAssembly
 for itself.
 
 ## Limitations
@@ -236,27 +243,26 @@ for itself.
 
 ## Speed and accuracy
 
-Both were measured over the same [102 Latin books](data/booklist.md#books).
-The speed run used an earlier copy of the texts, 4,662,505 word occurrences;
-the comparison uses the current one, 4,663,396.
+Both were measured over the same [102 Latin books](data/booklist.md#books),
+4,663,396 word occurrences.
 
 **Speed.** On one thread, the C++ example (`examples/cpp`) analyzes the
-4,662,505 words, then decodes and describes every one of their 17,460,251
-readings, in 3.53 s, or 0.76 µs a word. On the CPU's 12 threads it takes 0.49 s.
+4,663,396 words, then decodes and describes every one of their 17,459,618
+readings, in 3.65 s, or 0.78 µs a word. On the CPU's 12 threads it takes 0.50 s.
 Reading the files and splitting them into words is not timed. Finding a word's
-readings alone, without decoding them, takes 421 ns a word natively and 610 ns
+readings alone, without decoding them, takes 424 ns a word natively and 535 ns
 in WebAssembly under Node. Ryzen 5 5600X, GCC 16, a Release build.
 
 **On a Kindle.** The library runs on a Kindle Paperwhite 3 from 2015 (Cortex-A9,
 about 1 GHz), cross-compiled with Clang as a Release build targeted at its CPU
 (`-O3 -mcpu=cortex-a9 -mfpu=neon`), with no other tuning. On 200,000 words
 evenly spaced through the books, it looks up each word and decodes every reading
-in 2.56 s on one thread, 12.8 µs a word. The lookup alone takes 8.8 µs. It
-returns the same 750,215 readings as the PC. The KOReader plugin runs on it
+in 2.55 s on one thread, 12.7 µs a word. The lookup alone takes 9.0 µs. It
+returns the same 750,124 readings as the PC. The KOReader plugin runs on it
 there (see [Built with whitakerLib](#built-with-whitakerlib)).
 
-**Accuracy.** Every word is compared with the answer from the Ada WORDS
-program, built using the same data, down to each reading with its stem, each
+**Accuracy.** 0.4.1 is the last version compared with the Ada WORDS program,
+built using the same data: every word, down to each reading with its stem, each
 dictionary record and meaning, the add-ons, and the order of all of them.
 
 Across 102 books, every difference from [my patched Ada WORDS](https://github.com/ddd2951/whitakers-words/tree/combined_fixes) is
@@ -266,12 +272,8 @@ guesses that whitakerLib leaves out of the core library and three occurrences
 of *pilula* and *seconda*, where WORDS drops its answer when its parse arrays
 fill and whitakerLib returns readings.
 
-The [oracle report](oracle/README.md#where-it-is-now) breaks down the comparison
-against patched WORDS revision `5dd8ca5`. The [book list](data/booklist.md#books)
-has the per-book results from 0.4.0.
-
-Tracking down where the two disagree turned up several bugs in WORDS itself,
-some of which crashed it.
+The comparison, the WORDS it was made against and how to reproduce it are in
+[whitakerLib-supplemental](https://github.com/ddd2951/whitakerLib-supplemental).
 
 ## Build
 
@@ -297,7 +299,7 @@ target_link_libraries(your_target PRIVATE Whitaker::whitaker)
 ```
 
 `bindings/c` and `bindings/python` are generated from the header, and
-`inspector/` is built with Emscripten (`emcmake cmake`). `examples/cpp` reads on
+`web_reader/` is built with Emscripten (`emcmake cmake`). `examples/cpp` reads on
 several threads and compares them with one thread, and `examples/c` prints every
 reading of the words given.
 

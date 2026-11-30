@@ -1,5 +1,5 @@
 // INFO: The inspector's traced build (inspector.mjs), fetched the first time a window needs it, and its views
-//  (inspector/glue.cpp). A text is read into it once and kept until a word or another text replaces it.
+//  (web_reader/glue.cpp). A text is read into it once and kept until a word or another text replaces it.
 import loadInspector from './inspector.mjs';
 import { loadWasm, withHeapString } from './wasm.js';
 

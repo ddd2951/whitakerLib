@@ -56,7 +56,7 @@ two bounds compiled in (`gen` reports them stale).
 
 ```sh
 cmake --build build-codegen --target write_reading_format    # include/latin_generated.hpp
-cmake --build build-codegen --target write_bindings          # the C and Python bindings, the inspector's API view
+cmake --build build-codegen --target write_bindings          # the C and Python bindings, the web reader's API view
 cmake --build build-codegen --target write_two_ended         # the two-ended tables' bounds
 cmake --build build-codegen --target write_reading_capacity  # the change list's bounds
 cmake --build build-codegen --target image                   # data/whitaker.dat
@@ -133,7 +133,7 @@ Since then, a few places have shown where it really shines.
   name exactly the fields that differ.
 - **Bindings from tags.** The C++ header marks its calls and fields
   `WHITAKER_TAG(bind)`, and gen reads the tags to write the C header, the Python
-  module and the inspector's API view, and refuses to build while any of them
+  module and the web reader's API view, and refuses to build while any of them
   is stale.
 - **Steps that schedule themselves.** Gen's steps are found, ordered and run
   in parallel from their declarations alone (Pipeline, above).
@@ -152,7 +152,7 @@ header, and the fork doesn't save annotation values in one, so they come back
 empty. With the fix, clangd is clean on gen except `src/types/latin_test.cpp`,
 where the fork rejects an enumerator reflection passed to `substitute` (GCC
 accepts it). The library itself is C++23 and has no reflection. Only `gen`
-and the oracle's probe use it.
+uses it.
 
 ## Checks
 
@@ -166,11 +166,10 @@ and the oracle's probe use it.
   grammar.
 - **Entries.** All 39,415 stored entries match the parsed DICTLINE and UNIQUES
   words.
-- **Dictionary forms.** All 39,415 dictionary forms match the oracle's version
-  of WORDS' formatter, byte for byte.
+- **Dictionary forms.** All 39,415 dictionary forms match gen's port of
+  WORDS' formatter (`src/dictionary_form/`), byte for byte.
 - **Addon search.** The records only the addon search reads stay inside their
-  tables, and the endings and stems are sorted. Which rows they hold is checked
-  by the oracle, against WORDS' own readings, not here.
+  tables, and the endings and stems are sorted.
 
 All but the first run on a temporary file beside the image
 (`data/.whitaker.dat.tmp.<n>`). Only an image that passes every check replaces

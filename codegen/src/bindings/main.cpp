@@ -1,5 +1,5 @@
 // INFO: Writes what is generated from whitaker.hpp's tags: each scheme's files (schemes/: C, Python), and the
-//  inspector's API view of all three (web.hpp). Runs from the repository root.
+//  web reader's API view of all three (web.hpp). Runs from the repository root.
 #include "bindings/schemes/c.hpp"
 #include "bindings/schemes/python.hpp"
 #include "bindings/web.hpp"
