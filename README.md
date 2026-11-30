@@ -24,9 +24,7 @@ both generated from the C++ header.
   an offline Latin dictionary.
 
 I started by trying to read Latin the way Whitaker did. Now I want to find the
-places where the readings can be better. If a word looks wrong or a reading is
-missing, open an issue or a pull request. Tell me which word it is. A link to
-the passage or a photo of the page is enough.
+places where the readings can be better.
 
 ## Why?
 
@@ -73,16 +71,6 @@ given in "Why reflection?" in `codegen/README.md`.
 virumque in the Aeneid, looked up three ways: clicked in the web reader,
 double-clicked in Firefox and tapped on a Kindle, each showing its readings">
 
-I made the two plugins to try the library in two quite different places: a
-desktop browser, as WebAssembly, and a Kindle from 2015. If it runs well in
-both, I figure it should work in plenty of other places too.
-
-I want to keep updating these two, mostly to find where the library is awkward
-to use or needs too much boilerplate. The plan is to move parts of both plugins
-into the library over time, so it does those things itself instead of each
-plugin working around it. The grammar names introduced in 0.4.1 are the first
-example.
-
 ## Arma virumque cano
 
 The first three words of the *Aeneid*. This is how the library reads them.
@@ -117,8 +105,7 @@ From WORDS' files to a reading, in five steps.
    passes (add-ons, syncope, respellings) for what the image alone can't answer.
 5. `detail()` decodes a reading only when you ask for it.
 
-The web reader shows step 4 at work. Paste some Latin or fetch a book, then
-click a word to see its readings. To see the lookup passes in order and what
+The web reader shows step 4 at work. To see the lookup passes in order and what
 each found, enable the trace build under Settings and open Trace: the reader
 fetches a second build of the library, with tracing enabled (4 MB). The reader
 runs as WebAssembly on the page. Fetching a new book needs an internet
@@ -151,8 +138,7 @@ suffixes, and other additions that can produce forms beyond the ordinary
 stem-and-ending combinations.
 
 And so our simplest adventurer turns out to have required quite a complicated
-journey. You can follow it in the web reader too: enable the trace build under
-Settings, look up *simplicissimus* and open Trace.
+journey.
 
 How much to pack into the image and how much to leave to run time has been one
 of the most fun parts of this project. Moving even a small part of the work
