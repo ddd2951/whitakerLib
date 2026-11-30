@@ -65,6 +65,7 @@ given in "Why reflection?" in `codegen/README.md`.
 
 ## Built with whitakerLib
 
+- **Web**: the [web reader](https://ddd2951.github.io/whitakerLib/), in this repo under `web_reader/`: paste some Latin or fetch a book, and click a word to see its readings.
 - **Kindle and other e-readers**: [whitakerLib-kindle](https://github.com/ddd2951/whitakerLib-kindle), a KOReader plugin: tap a word in your book to see its readings, offline.
 - **Firefox**: [whitakerLib-firefox](https://github.com/ddd2951/whitakerLib-firefox), an extension [on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/): double-click a Latin word on a page to see its readings, offline.
 
@@ -72,9 +73,9 @@ given in "Why reflection?" in `codegen/README.md`.
 virumque in the Aeneid, looked up three ways: clicked in the web reader,
 double-clicked in Firefox and tapped on a Kindle, each showing its readings">
 
-I made these two to try the library in two quite different places: a desktop
-browser, as WebAssembly, and a Kindle from 2015. If it runs well in both, I
-figure it should work in plenty of other places too.
+I made the two plugins to try the library in two quite different places: a
+desktop browser, as WebAssembly, and a Kindle from 2015. If it runs well in
+both, I figure it should work in plenty of other places too.
 
 I want to keep updating these two, mostly to find where the library is awkward
 to use or needs too much boilerplate. The plan is to move parts of both plugins
@@ -135,15 +136,6 @@ But his journey isn't over. Eventually he arrives at the machinery for prefixes
 and suffixes, and there, at last, somebody recognizes him. The web reader's
 lookup trace records the encounter:
 
-```text
-Dictionary                +0 readings
-RomanNumeral              +0 readings
-PrefixVariants            +0 readings
-Syncope                   +0 readings
-Enclitic                  +0 readings
-DictionaryWithAffixes     +1 readings
-```
-
 <img src="docs/simplicissimus.gif" width="720" alt="The lookup trace of
 simplicissimus: five passes find nothing, then the prefixes and suffixes pass
 finds the superlative of simplex">
@@ -159,7 +151,8 @@ suffixes, and other additions that can produce forms beyond the ordinary
 stem-and-ending combinations.
 
 And so our simplest adventurer turns out to have required quite a complicated
-journey. Enter *simplicissimus* in Trace and follow it yourself.
+journey. You can follow it in the web reader too: enable the trace build under
+Settings, look up *simplicissimus* and open Trace.
 
 How much to pack into the image and how much to leave to run time has been one
 of the most fun parts of this project. Moving even a small part of the work
