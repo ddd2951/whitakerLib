@@ -1,7 +1,7 @@
 {
   "name": "whitakerlib",
   "version": "@PROJECT_VERSION@",
-  "description": "Offline Latin dictionary and morphological analyzer based on William Whitaker's WORDS",
+  "description": "Takes a Latin word and returns the readings William Whitaker's WORDS would give it. Offline and self-contained.",
   "type": "module",
   "exports": "./whitaker.mjs",
   "files": ["whitaker.mjs", "whitaker.wasm", "README.md", "LICENSE", "LICENCE-WORDS.txt"],

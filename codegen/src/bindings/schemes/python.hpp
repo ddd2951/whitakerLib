@@ -27,7 +27,7 @@ consteval std::string toPython(const info type, const std::string& expression) {
   if (isHandle(t))
     return "py::int_(std::to_underlying(" + expression + "))";
   if (is_enum_type(t))
-    return "py::cast(static_cast<" + spelled(t) + ">(" + expression + "))";
+    return "enumValue(static_cast<" + spelled(t) + ">(" + expression + "))";
   if (is_arithmetic_type(t))
     return "py::int_(" + expression + ")";
   if (t == dealias(^^std::string_view))

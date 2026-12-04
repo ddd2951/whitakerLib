@@ -25,26 +25,26 @@ py::object toPython(const whitaker::ReadingDetail& value) {
   fields["partName"] = text(value.partName);
   fields["addons"] = [&] { py::list items; for (std::size_t i = 0; i < value.addonCount; ++i) items.append(toPython(value.addons[i])); return items; }();
   fields["addonCount"] = py::int_(value.addonCount);
-  fields["route"] = py::cast(static_cast<latin::Route>(value.route));
+  fields["route"] = enumValue(static_cast<latin::Route>(value.route));
   fields["stemKey"] = py::int_(value.stemKey);
   return record(fields);
 }
 
 py::object toPython(const latin::DictionaryWord& value) {
   py::dict fields;
-  fields["part"] = py::cast(static_cast<latin::Part>(value.part));
+  fields["part"] = enumValue(static_cast<latin::Part>(value.part));
   fields["which"] = py::int_(value.which.value);
   fields["variant"] = py::int_(value.variant.value);
-  fields["gender"] = py::cast(static_cast<latin::Gender>(value.gender));
+  fields["gender"] = enumValue(static_cast<latin::Gender>(value.gender));
   fields["kind"] = py::int_(value.kind.value);
-  fields["comparison"] = py::cast(static_cast<latin::Comparison>(value.comparison));
-  fields["numeralSort"] = py::cast(static_cast<latin::NumeralSort>(value.numeralSort));
+  fields["comparison"] = enumValue(static_cast<latin::Comparison>(value.comparison));
+  fields["numeralSort"] = enumValue(static_cast<latin::NumeralSort>(value.numeralSort));
   fields["numeralValue"] = py::int_(value.numeralValue.value);
-  fields["age"] = py::cast(static_cast<latin::Age>(value.age));
-  fields["area"] = py::cast(static_cast<latin::Area>(value.area));
-  fields["geography"] = py::cast(static_cast<latin::Geography>(value.geography));
-  fields["frequency"] = py::cast(static_cast<latin::Frequency>(value.frequency));
-  fields["source"] = py::cast(static_cast<latin::Source>(value.source));
+  fields["age"] = enumValue(static_cast<latin::Age>(value.age));
+  fields["area"] = enumValue(static_cast<latin::Area>(value.area));
+  fields["geography"] = enumValue(static_cast<latin::Geography>(value.geography));
+  fields["frequency"] = enumValue(static_cast<latin::Frequency>(value.frequency));
+  fields["source"] = enumValue(static_cast<latin::Source>(value.source));
   return record(fields);
 }
 
@@ -53,8 +53,8 @@ py::object toPython(const whitaker::Form& value) {
   fields["stemSpelling"] = text(value.stemSpelling);
   fields["ending"] = text(value.ending);
   fields["grammar"] = toPython(value.grammar);
-  fields["inflectionAge"] = py::cast(static_cast<latin::Age>(value.inflectionAge));
-  fields["inflectionFrequency"] = py::cast(static_cast<latin::Frequency>(value.inflectionFrequency));
+  fields["inflectionAge"] = enumValue(static_cast<latin::Age>(value.inflectionAge));
+  fields["inflectionFrequency"] = enumValue(static_cast<latin::Frequency>(value.inflectionFrequency));
   fields["derivation"] = toPython(value.derivation);
   fields["spellingRuleId"] = py::int_(value.spellingRuleId);
   return record(fields);
@@ -62,24 +62,24 @@ py::object toPython(const whitaker::Form& value) {
 
 py::object toPython(const latin::Analysis& value) {
   py::dict fields;
-  fields["part"] = py::cast(static_cast<latin::Part>(value.part));
+  fields["part"] = enumValue(static_cast<latin::Part>(value.part));
   fields["which"] = py::int_(value.which.value);
   fields["variant"] = py::int_(value.variant.value);
-  fields["caseOf"] = py::cast(static_cast<latin::Case>(value.caseOf));
-  fields["number"] = py::cast(static_cast<latin::Number>(value.number));
-  fields["gender"] = py::cast(static_cast<latin::Gender>(value.gender));
-  fields["comparison"] = py::cast(static_cast<latin::Comparison>(value.comparison));
-  fields["numeralSort"] = py::cast(static_cast<latin::NumeralSort>(value.numeralSort));
-  fields["tense"] = py::cast(static_cast<latin::Tense>(value.tense));
-  fields["voice"] = py::cast(static_cast<latin::Voice>(value.voice));
-  fields["mood"] = py::cast(static_cast<latin::Mood>(value.mood));
+  fields["caseOf"] = enumValue(static_cast<latin::Case>(value.caseOf));
+  fields["number"] = enumValue(static_cast<latin::Number>(value.number));
+  fields["gender"] = enumValue(static_cast<latin::Gender>(value.gender));
+  fields["comparison"] = enumValue(static_cast<latin::Comparison>(value.comparison));
+  fields["numeralSort"] = enumValue(static_cast<latin::NumeralSort>(value.numeralSort));
+  fields["tense"] = enumValue(static_cast<latin::Tense>(value.tense));
+  fields["voice"] = enumValue(static_cast<latin::Voice>(value.voice));
+  fields["mood"] = enumValue(static_cast<latin::Mood>(value.mood));
   fields["person"] = py::int_(value.person.value);
   return record(fields);
 }
 
 py::object toPython(const whitaker::Derivation& value) {
   py::dict fields;
-  fields["syncope"] = py::cast(static_cast<latin::Syncope>(value.syncope));
+  fields["syncope"] = enumValue(static_cast<latin::Syncope>(value.syncope));
   fields["adverb"] = py::bool_(value.adverb);
   return record(fields);
 }
@@ -87,7 +87,7 @@ py::object toPython(const whitaker::Derivation& value) {
 py::object toPython(const whitaker::AddonStep& value) {
   py::dict fields;
   fields["id"] = py::int_(value.id);
-  fields["kind"] = py::cast(static_cast<latin::AddonKind>(value.kind));
+  fields["kind"] = enumValue(static_cast<latin::AddonKind>(value.kind));
   return record(fields);
 }
 
@@ -103,7 +103,7 @@ py::object toPython(const whitaker::Row& value) {
 py::object toPython(const latin::packed::Reading& value) {
   py::dict fields;
   fields["hasChange"] = py::bool_(value.hasChange);
-  fields["part"] = py::cast(static_cast<latin::Part>(value.part));
+  fields["part"] = enumValue(static_cast<latin::Part>(value.part));
   fields["stemKey"] = py::int_(value.stemKey);
   fields["stem"] = py::int_(value.stem);
   fields["entry"] = py::int_(value.entry);
@@ -138,7 +138,7 @@ py::object toPython(const whitaker::SpellingRule& value) {
   fields["second"] = text(value.second);
   fields["reversed"] = py::bool_(value.reversed);
   fields["slur"] = py::bool_(value.slur);
-  fields["kind"] = py::cast(static_cast<latin::SpellingKind>(value.kind));
+  fields["kind"] = enumValue(static_cast<latin::SpellingKind>(value.kind));
   return record(fields);
 }
 
@@ -378,8 +378,8 @@ void bindGenerated(py::module_& m) {
 
   py::class_<whitaker::Result>(m, "Result")
       .def(py::init<>())
-      .def("analyze", [](whitaker::Result& self, std::string_view word) { return py::cast(static_cast<whitaker::Status>(whitaker::analyze(self, word))); }, py::arg("word"))
-      .def("append", [](whitaker::Result& self, std::string_view word) { return py::cast(static_cast<whitaker::Status>(whitaker::append(self, word))); }, py::arg("word"))
+      .def("analyze", [](whitaker::Result& self, std::string_view word) { return enumValue(static_cast<whitaker::Status>(whitaker::analyze(self, word))); }, py::arg("word"))
+      .def("append", [](whitaker::Result& self, std::string_view word) { return enumValue(static_cast<whitaker::Status>(whitaker::append(self, word))); }, py::arg("word"))
       .def("clear", [](whitaker::Result& self) { whitaker::clear(self); })
       .def("wordCount", [](whitaker::Result& self) { return py::int_(whitaker::wordCount(self)); })
       .def("spelling", [](whitaker::Result& self, std::size_t word) { return py::str(whitaker::spelling(self, static_cast<whitaker::WordId>(word))); }, py::arg("word"))

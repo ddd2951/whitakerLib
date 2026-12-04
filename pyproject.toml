@@ -5,12 +5,19 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "whitakerlib"
 dynamic = ["version"]
-description = "Offline Latin dictionary and morphological analyzer based on William Whitaker's WORDS"
-readme = "README.md"
+description = "Takes a Latin word and returns the readings William Whitaker's WORDS would give it. Offline and self-contained."
+readme = "bindings/python/README.md"
 requires-python = ">=3.10"
 license = "EUPL-1.2 AND LicenseRef-Whitaker-WORDS"
 license-files = ["LICENSE", "data/source/LICENCE.txt"]
 keywords = ["Latin", "dictionary", "morphology", "Whitaker's Words"]
+classifiers = [
+    "Natural Language :: Latin",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3 :: Only",
+]
 
 [project.urls]
 Repository = "https://github.com/ddd2951/whitakerLib"

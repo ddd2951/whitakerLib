@@ -1,6 +1,8 @@
 # whitakerLib
 
 [![CI](https://github.com/ddd2951/whitakerLib/actions/workflows/ci.yml/badge.svg)](https://github.com/ddd2951/whitakerLib/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/whitakerlib)](https://pypi.org/project/whitakerlib/)
+[![npm](https://img.shields.io/npm/v/whitakerlib)](https://www.npmjs.com/package/whitakerlib)
 
 A small C++23 library that takes a Latin word and returns the readings William
 Whitaker's WORDS gives it, with its stem, meaning, part of speech and
@@ -8,7 +10,7 @@ inflection, add-ons and Roman numerals included. Includes C, Python and
 JavaScript bindings, all generated from the C++ API.
 
 - **Matches WORDS within what it implements.** I compared 4.66 million lookups
-  across [102 Latin books](data/booklist.md#books) against [my patched build](https://github.com/ddd2951/whitakers-words/tree/combined_fixes)
+  across [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books) against [my patched build](https://github.com/ddd2951/whitakers-words/tree/combined_fixes)
   of William Whitaker's Ada WORDS, down to the grammar of each reading and the
   order it came back in. Every difference was either a guess I've intentionally
   left out of the core library or one of three occurrences where WORDS dropped
@@ -66,7 +68,7 @@ given in "Why reflection?" in `codegen/README.md`.
 The [web reader](https://ddd2951.github.io/whitakerLib/) has the whole library
 built for the browser. It's meant for reading whole books, not just looking up
 single words. You can paste your own text or fetch any of the
-[102 books](data/booklist.md#books) I compared against. It works offline and
+[102 books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books) I compared against. It works offline and
 remembers your book and your place in it.
 
 It's also where you see the library from the inside. Its API window shows the
@@ -86,7 +88,7 @@ I've also built it into:
 - **Kindle and other e-readers**: [whitakerLib-kindle](https://github.com/ddd2951/whitakerLib-kindle), a KOReader plugin: tap a word in your book to see its readings, offline.
 - **Firefox**: [whitakerLib-firefox](https://github.com/ddd2951/whitakerLib-firefox), an extension [on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/): double-click a Latin word on a page to see its readings, offline.
 
-<img src="docs/built-with-whitakerlib.gif" width="720" alt="The same word,
+<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/built-with-whitakerlib.gif" width="720" alt="The same word,
 virumque in the Aeneid, looked up three ways: clicked in the web reader,
 double-clicked in Firefox and tapped on a Kindle, each showing its readings">
 
@@ -142,7 +144,7 @@ But his journey isn't over. Eventually he arrives at the machinery for prefixes
 and suffixes, and there, at last, somebody recognizes him. The web reader's
 lookup trace records the encounter:
 
-<img src="docs/simplicissimus.gif" width="720" alt="The lookup trace of
+<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/simplicissimus.gif" width="720" alt="The lookup trace of
 simplicissimus: five passes find nothing, then the prefixes and suffixes pass
 finds the superlative of simplex">
 
@@ -242,7 +244,7 @@ Unlike the C++ API, the bindings may still change before 0.5.0.
 
 ## Speed and accuracy
 
-Both were measured over the same [102 Latin books](data/booklist.md#books),
+Both were measured over the same [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books),
 4,663,396 word occurrences.
 
 **Speed.** On one thread, the C++ example (`examples/cpp`) analyzes the

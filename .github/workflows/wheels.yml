@@ -19,7 +19,7 @@ jobs:
           - runner: ubuntu-24.04
             platform: manylinux
             arch: x86_64
-          - runner: windows-2025
+          - runner: windows-2022
             platform: win
             arch: AMD64
     env:
@@ -54,6 +54,8 @@ jobs:
           CIBW_ENVIRONMENT_LINUX: >-
             PATH=/opt/rh/gcc-toolset-15/root/usr/bin:$PATH
             CC=gcc CXX=g++ CMAKE_BUILD_PARALLEL_LEVEL=2
+          # NOTE: The wheel carries whitaker.dll beside the module and the C runtime built in; delvewheel fails on it.
+          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: ""
           CIBW_ENVIRONMENT_WINDOWS: >-
             CC=clang-cl CXX=clang-cl CMAKE_GENERATOR=Ninja
             CXXFLAGS="/Zc:__cplusplus /utf-8"
