@@ -1,0 +1,12 @@
+{
+  "name": "whitakerlib",
+  "version": "@PROJECT_VERSION@",
+  "description": "Offline Latin dictionary and morphological analyzer based on William Whitaker's WORDS",
+  "type": "module",
+  "exports": "./whitaker.mjs",
+  "files": ["whitaker.mjs", "whitaker.wasm", "README.md", "LICENSE", "LICENCE-WORDS.txt"],
+  "license": "EUPL-1.2 AND SEE LICENSE IN LICENCE-WORDS.txt",
+  "keywords": ["Latin", "dictionary", "morphology", "Whitaker's Words", "WebAssembly"],
+  "repository": { "type": "git", "url": "git+https://github.com/ddd2951/whitakerLib.git" },
+  "homepage": "https://ddd2951.github.io/whitakerLib/"
+}

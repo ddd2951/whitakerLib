@@ -1,21 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self';
                connect-src 'self' https://raw.githubusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>whitakerLib — An offline Latin dictionary and reader</title>
 <meta name="description"
-      content="Latin words with their meanings and forms, from William Whitaker’s WORDS. Fast enough to read the whole Aeneid in a second, offline in your browser. Built on a C++ library with native C and Python bindings.">
+      content="Latin words with their meanings and forms, from William Whitaker’s WORDS. Fast enough to read the whole Aeneid in a second, offline in your browser. Built on a C++ library with C, Python and JavaScript bindings.">
 <link rel="canonical" href="https://ddd2951.github.io/whitakerLib/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="whitakerLib">
 <meta property="og:url" content="https://ddd2951.github.io/whitakerLib/">
 <meta property="og:title" content="whitakerLib — An offline Latin dictionary and reader">
 <meta property="og:description"
-      content="Latin words with their meanings and forms, from William Whitaker’s WORDS. Fast enough to read the whole Aeneid in a second, offline in your browser. Built on a C++ library with native C and Python bindings.">
+      content="Latin words with their meanings and forms, from William Whitaker’s WORDS. Fast enough to read the whole Aeneid in a second, offline in your browser. Built on a C++ library with C, Python and JavaScript bindings.">
 <script src="head.js"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -60,10 +61,10 @@
     Latin offline. With the <a href="https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/">Firefox
     extension</a>, you can look up words on other websites without leaving the page, even if you’ve gone offline!</p>
     <p>Underneath all three is a small C++ library built from William Whitaker’s WORDS. Its
-    <a href="https://github.com/ddd2951/whitakerLib#c-and-python">C and Python bindings</a> are generated from the
-    C++ interface
+    <a href="https://github.com/ddd2951/whitakerLib#c-python-and-javascript">C, Python and JavaScript bindings</a> are
+    generated from the C++ interface
     <a href="https://github.com/ddd2951/whitakerLib/blob/main/codegen/README.md#why-reflection">using reflection</a>,
-    so all three are easy to keep in sync. They’re there if you’d like to build something of your own.</p>
+    so all four are easy to keep in sync. They’re there if you’d like to build something of your own.</p>
     <p>It took 102 Latin books and 4.66 million word lookups to match WORDS,
     <a href="https://github.com/ddd2951/whitakers-words/tree/combined_fixes">with my fixes to it</a>: every remaining
     difference is a guess left outside the library or one of three cases where WORDS lost its answer. Now I can start
@@ -128,8 +129,8 @@
     </section>
     <section data-help="api">
       <h3>Using the library</h3>
-      <p>See a word go through the library’s API: the calls you would make in C++, C or Python, and what each one
-      returns. Choose the language and which functions to show.</p>
+      <p>See a word go through the library’s API: the calls you would make in C++, C, Python or
+      JavaScript, and what each one returns. Choose the language and which functions to show.</p>
     </section>
     <section data-help="settings">
       <h3>Settings</h3>

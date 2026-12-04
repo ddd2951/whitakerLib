@@ -56,7 +56,7 @@ two bounds compiled in (`gen` reports them stale).
 
 ```sh
 cmake --build build-codegen --target write_reading_format    # include/latin_generated.hpp
-cmake --build build-codegen --target write_bindings          # the C and Python bindings, the web reader's API view
+cmake --build build-codegen --target write_bindings          # the C, Python and JavaScript bindings, the API view
 cmake --build build-codegen --target write_two_ended         # the two-ended tables' bounds
 cmake --build build-codegen --target write_reading_capacity  # the change list's bounds
 cmake --build build-codegen --target image                   # data/whitaker.dat

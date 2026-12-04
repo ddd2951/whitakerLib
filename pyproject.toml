@@ -1,0 +1,33 @@
+[build-system]
+requires = ["scikit-build-core>=1.0", "pybind11>=3.0"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "whitakerlib"
+dynamic = ["version"]
+description = "Offline Latin dictionary and morphological analyzer based on William Whitaker's WORDS"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "EUPL-1.2 AND LicenseRef-Whitaker-WORDS"
+license-files = ["LICENSE", "data/source/LICENCE.txt"]
+keywords = ["Latin", "dictionary", "morphology", "Whitaker's Words"]
+
+[project.urls]
+Repository = "https://github.com/ddd2951/whitakerLib"
+"Web reader" = "https://ddd2951.github.io/whitakerLib/"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+wheel.packages = []
+build.targets = ["whitaker_python"]
+
+[tool.scikit-build.cmake.define]
+PYBIND11_FINDPYTHON = true
+WHITAKER_BUILD_PYTHON = true
+WHITAKER_INSTALL = false
+
+[[tool.dynamic-metadata]]
+provider = "scikit_build_core.metadata.regex"
+field = "version"
+input = "include/whitaker.hpp"
+regex = 'inline constexpr char kVersion\[\] = "(?P<value>[^"]+)";'

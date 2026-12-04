@@ -4,8 +4,8 @@
 
 A small C++23 library that takes a Latin word and returns the readings William
 Whitaker's WORDS gives it, with its stem, meaning, part of speech and
-inflection, add-ons and Roman numerals included. Includes C and Python bindings,
-both generated from the C++ header.
+inflection, add-ons and Roman numerals included. Includes C, Python and
+JavaScript bindings, all generated from the C++ API.
 
 - **Matches WORDS within what it implements.** I compared 4.66 million lookups
   across [102 Latin books](data/booklist.md#books) against [my patched build](https://github.com/ddd2951/whitakers-words/tree/combined_fixes)
@@ -19,7 +19,7 @@ both generated from the C++ header.
   the library, with no external data file at runtime, no database and no
   dictionary to load.
 - **[Try it in your browser](https://ddd2951.github.io/whitakerLib/)**, in the
-  [web reader](#inside).
+  [web reader](#built-with-whitakerlib).
 - **[Install the Firefox extension](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/)**,
   an offline Latin dictionary.
 
@@ -63,7 +63,26 @@ given in "Why reflection?" in `codegen/README.md`.
 
 ## Built with whitakerLib
 
-- **Web**: the [web reader](https://ddd2951.github.io/whitakerLib/), in this repo under `web_reader/`: paste some Latin or fetch a book, and click a word to see its readings.
+The [web reader](https://ddd2951.github.io/whitakerLib/) has the whole library
+built for the browser. It's meant for reading whole books, not just looking up
+single words. You can paste your own text or fetch any of the
+[102 books](data/booklist.md#books) I compared against. It works offline and
+remembers your book and your place in it.
+
+It's also where you see the library from the inside. Its API window shows the
+calls used to look up a word in C++, C, Python or JavaScript, and what each
+returns. Turn on the trace build in Settings and it becomes a debugging tool.
+Trace follows one word through every step of the lookup, and Statistics looks
+at a whole text.
+
+Every word of a 30,000-word book can be looked up in less time than one frame.
+
+That has made me question a few things. If the lookup costs next to nothing,
+what should the rest of the time go to? The reader is where I try out my
+answers.
+
+I've also built it into:
+
 - **Kindle and other e-readers**: [whitakerLib-kindle](https://github.com/ddd2951/whitakerLib-kindle), a KOReader plugin: tap a word in your book to see its readings, offline.
 - **Firefox**: [whitakerLib-firefox](https://github.com/ddd2951/whitakerLib-firefox), an extension [on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/): double-click a Latin word on a page to see its readings, offline.
 
@@ -202,15 +221,16 @@ Grammar values are named in the reader's words (`Case::nominative`), and
 and `addonSpelling()`, `addonMeaning()` and `spellingRule()` describe the ids a
 reading carries.
 
-### C and Python
+### C, Python and JavaScript
 
-Both are generated from the C++ header's `WHITAKER_TAG(bind)` tags by `codegen`,
-with the same fields by the same names, and gen's build stops while either is
-out of date with the header. For now, the web reader is the place to see them.
-Its API view shows every call and every field of a reading as C++, C or Python.
-Unlike the C++ API, the bindings may still change before 0.5.0. There is no
-WebAssembly binding yet, since the web reader builds the library to WebAssembly
-for itself.
+Codegen generates all three from the C++ API, with the same calls and fields
+by the same names, and gen stops while any of them is out of date with it. The
+web reader's api window shows every call and every field of a reading in each.
+
+- Python: `pip install whitakerlib`, imported as `whitakerlib`
+- JavaScript: `npm install whitakerlib`
+
+Unlike the C++ API, the bindings may still change before 0.5.0.
 
 ## Limitations
 
@@ -277,10 +297,10 @@ find_package(Whitaker CONFIG REQUIRED)
 target_link_libraries(your_target PRIVATE Whitaker::whitaker)
 ```
 
-`bindings/c` and `bindings/python` are generated from the header, and
-`web_reader/` is built with Emscripten (`emcmake cmake`). `examples/cpp` reads on
-several threads and compares them with one thread, and `examples/c` prints every
-reading of the words given.
+`bindings/c`, `bindings/python` and `bindings/js` are generated from the header,
+and `web_reader/` and `bindings/js` are built with Emscripten (`emcmake cmake`).
+`examples/cpp` reads on several threads and compares them with one thread, and
+`examples/c` prints every reading of the words given.
 
 ## Contributing
 

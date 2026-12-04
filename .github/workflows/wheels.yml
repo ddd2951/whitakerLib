@@ -1,0 +1,106 @@
+name: Wheels and packages
+
+on:
+  push:
+    tags: ['*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: ${{ matrix.runner }} wheels
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: manylinux
+            arch: x86_64
+          - runner: windows-2025
+            platform: win
+            arch: AMD64
+    env:
+      CIBW_BUILD: cp3{10,11,12,13,14}-${{ matrix.platform }}_*
+      CIBW_ARCHS: ${{ matrix.arch }}
+      CIBW_TEST_COMMAND: >-
+        python -c "import whitakerlib; r = whitakerlib.Result(); assert r.analyze('amo') == whitakerlib.Status.ok;
+        assert any(r.detail(0, i).meaning.startswith('love, like')
+        for i in range(r.readingCount(0)))"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+
+      - name: Select the runner's LLVM
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $llvm = Join-Path $env:ProgramFiles 'LLVM\bin'
+          & (Join-Path $llvm 'clang-cl.exe') --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $llvm >> $env:GITHUB_PATH
+
+      - uses: pypa/cibuildwheel@v4.0.0
+        env:
+          CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_28
+          # NOTE: #embed needs GCC 15 or Clang 20.
+          CIBW_BEFORE_ALL_LINUX: dnf install -y gcc-toolset-15-gcc-c++
+          CIBW_ENVIRONMENT_LINUX: >-
+            PATH=/opt/rh/gcc-toolset-15/root/usr/bin:$PATH
+            CC=gcc CXX=g++ CMAKE_BUILD_PARALLEL_LEVEL=2
+          CIBW_ENVIRONMENT_WINDOWS: >-
+            CC=clang-cl CXX=clang-cl CMAKE_GENERATOR=Ninja
+            CXXFLAGS="/Zc:__cplusplus /utf-8"
+            CMAKE_ARGS=-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+            CMAKE_BUILD_PARALLEL_LEVEL=2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.platform }}-${{ matrix.arch }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build the Python source distribution
+        run: |
+          python -m pip install build
+          python -m build --sdist --outdir dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+      - name: Install Emscripten
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 6.0.13
+          "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.13
+
+      - name: Build and pack the npm package
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-wasm --target whitaker_js -j2
+          npm pack ./build-wasm/npm --pack-destination dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarball
+          path: dist/*.tgz
+          if-no-files-found: error

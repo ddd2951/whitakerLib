@@ -1,7 +1,7 @@
 // INFO: The page's library, as JSON. read_text(words), one word a line, reads a text once into one Result:
 //   {"known": "0110…", "readings": [[readings, words], …], "parts": [[part, words], …]}
 //  word(i) gives word i's readings in the library's order, with the fields popup.js reads, or {"error"}.
-//  api(word, binding) gives the api window's calls in C++, C or Python (binding 0, 1, 2; api_view.inc):
+//  api(word, binding) gives the api window's calls in C++, C, Python or JavaScript (binding 0 to 3; api_view.inc):
 //   {"status", "calls": [{"function", "call", "note", "rows": [[field, value], …]}, …]}
 //  A returned string stays valid until the next call.
 // NOTE: Every name a reader sees comes from names.hpp, as in the Firefox extension.
@@ -78,6 +78,7 @@ enum class Binding : unsigned char {
   cpp,
   c,
   python,
+  js,
 };
 Binding binding = Binding::cpp;
 
@@ -94,14 +95,18 @@ struct Rows {
   }
   void text(std::string_view field, const char* value) {
     if (value == nullptr)
-      return row(field, binding == Binding::python ? "None" : binding == Binding::c ? "NULL" : "nullptr");
-    const char quote = binding == Binding::python ? '\'' : '"';
+      return row(field, binding == Binding::python ? "None"
+                        : binding == Binding::c    ? "NULL"
+                        : binding == Binding::js   ? "null"
+                                                   : "nullptr");
+    const char quote = binding == Binding::python || binding == Binding::js ? '\'' : '"';
     row(field, quote + std::string{value} + quote);
   }
   void enumerated(std::string_view field, std::string_view type, const char* cName, const char* name,
                   const char* label = nullptr) {
     const std::string named = binding == Binding::c        ? std::string{cName}
                               : binding == Binding::python ? std::string{type} + '.' + name
+                              : binding == Binding::js     ? '\'' + std::string{name} + '\''
                                                            : "latin::" + std::string{type} + "::" + name;
     row(field, label == nullptr ? named : named + (binding == Binding::python ? "  # " : "  // ") + label);
   }
@@ -267,7 +272,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char* lookup(const char* spelling) {
 }
 
 extern "C" EMSCRIPTEN_KEEPALIVE const char* api(const char* spelling, unsigned bindingIndex) {
-  binding = static_cast<Binding>(std::min(bindingIndex, 2u));
+  binding = static_cast<Binding>(std::min(bindingIndex, 3u));
   const auto call = [](std::string_view function, std::string_view note) {
     reply += '{';
     text("function", function);

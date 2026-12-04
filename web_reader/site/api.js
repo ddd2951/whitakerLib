@@ -1,10 +1,10 @@
-// INFO: The api window: one word through the library's API, as a programmer would call it in C++, C or Python, with
-//  what each call returns (library.api, ../page.cpp). Which functions show and in which binding are picked here and
-//  kept in this browser. The word is the one last opened in the text, or one typed in the box.
+// INFO: The api window: one word through the library's API, as a programmer would call it in C++, C, Python or
+//  JavaScript, with what each call returns (library.api, ../page.cpp). Which functions show and in which binding are
+//  picked here and kept in this browser. The word is the one last opened in the text, or one typed in the box.
 import { $, element } from './dom.js';
 import * as popup from './popup.js';
 
-const BINDINGS = ['C++', 'C', 'Python'];
+const BINDINGS = ['C++', 'C', 'Python', 'JavaScript'];
 // NOTE: The lines before the calls, as the README's examples write them.
 const SETUP = [
   (w, status) => [`whitaker::Result result;`, `whitaker::analyze(result, "${w}");  // whitaker::Status::${status}`,
@@ -12,7 +12,9 @@ const SETUP = [
   (w, status) => ['WhitakerResult* result = whitaker_result_new();',
     `whitaker_analyze(result, "${w}", ${w.length});  // WHITAKER_STATUS_${status.replace(/[A-Z]/g, c => `_${c}`)
       .toUpperCase()}`, 'const size_t word = 0;'],
-  (w, status) => ['result = whitaker.Result()', `result.analyze('${w}')  # Status.${status}`, 'word = 0'],
+  (w, status) => ['result = whitakerlib.Result()', `result.analyze('${w}')  # Status.${status}`, 'word = 0'],
+  (w, status) => ['const result = new whitakerLib.Result();', `result.analyze('${w}');  // '${status}'`,
+    'const word = 0;'],
 ];
 const FUNCTIONS = ['spelling', 'trimmed', 'readingCount', 'detail', 'stems', 'addonSpelling', 'addonMeaning'];
 

@@ -20,4 +20,4 @@ namespace {
 
 } // namespace
 
-PYBIND11_MODULE(whitaker, m) { bindGenerated(m); }
+PYBIND11_MODULE(whitakerlib, m) { bindGenerated(m); }

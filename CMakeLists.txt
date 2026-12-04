@@ -37,8 +37,15 @@ target_include_directories(whitaker_internals INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/latin)
-target_compile_options(whitaker_internals INTERFACE
-    $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>)
+if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    set(WHITAKER_CLANG_OPTION_PREFIX "/clang:")
+    target_compile_options(whitaker_internals INTERFACE
+        $<$<COMPILE_LANGUAGE:CXX>:/EHs-c-;/GR->)
+else()
+    set(WHITAKER_CLANG_OPTION_PREFIX "")
+    target_compile_options(whitaker_internals INTERFACE
+        $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>)
+endif()
 
 function(whitaker_sanitize target)
     if(WHITAKER_SANITIZE)
@@ -157,7 +164,7 @@ set_source_files_properties(src/search/embedded_image.cpp
 # NOTE: The compiler decodes every grammar there, 4M to 8M of Clang's steps
 #  against a default of 1M; GCC's default of 33M is enough.
 set_property(SOURCE src/search/embedded_image.cpp APPEND PROPERTY
-    COMPILE_OPTIONS $<$<CXX_COMPILER_ID:Clang>:-fconstexpr-steps=33554432>)
+    COMPILE_OPTIONS $<$<CXX_COMPILER_ID:Clang>:${WHITAKER_CLANG_OPTION_PREFIX}-fconstexpr-steps=33554432>)
 target_include_directories(whitaker PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
 target_include_directories(whitaker PUBLIC
@@ -201,6 +208,7 @@ if(EMSCRIPTEN)
     target_include_directories(whitaker_traced PRIVATE
         ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/bindings/c)
     add_subdirectory(web_reader)
+    add_subdirectory(bindings/js)
 endif()
 
 option(WHITAKER_BUILD_PYTHON "Build the Python binding; needs pybind11" OFF)

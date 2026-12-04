@@ -116,8 +116,6 @@ add_executable(gen_binary
     src/main.cpp
     src/types/latin_test.cpp
     src/readings/format_test.cpp
-    src/bindings/python_test.cpp
-    src/bindings/c_test.cpp
     src/readings/tables_test.cpp)
 set_target_properties(gen_binary PROPERTIES OUTPUT_NAME gen_image)
 target_include_directories(gen_binary PRIVATE src)
@@ -129,17 +127,18 @@ add_custom_target(image COMMAND $<TARGET_FILE:gen_binary> WORKING_DIRECTORY ${WH
     DEPENDS gen_binary USES_TERMINAL)
 add_custom_target(gen DEPENDS gen_binary)
 
-# INFO: The Python and C bindings of what whitaker.hpp tags WHITAKER_BIND.
+# INFO: The C, Python and JavaScript bindings of what whitaker.hpp tags WHITAKER_TAG(bind), and the api window's view.
 add_executable(bindings src/bindings/main.cpp)
 target_include_directories(bindings PRIVATE src)
 target_compile_features(bindings PRIVATE cxx_std_26)
 target_compile_options(bindings PRIVATE -freflection ${GEN_OPTIONS})
 target_link_libraries(bindings PRIVATE gen_runtime)
-set_source_files_properties(src/bindings/main.cpp src/bindings/python_test.cpp src/bindings/c_test.cpp
-    PROPERTIES COMPILE_OPTIONS -fconstexpr-ops-limit=1000000000)
-
-add_custom_target(write_bindings COMMAND bindings WORKING_DIRECTORY ${WHITAKER_SUBTREE}
-    USES_TERMINAL)
+set_source_files_properties(src/bindings/main.cpp PROPERTIES COMPILE_OPTIONS -fconstexpr-ops-limit=1000000000)
+add_custom_target(write_bindings COMMAND bindings --write WORKING_DIRECTORY ${WHITAKER_SUBTREE}
+    DEPENDS bindings USES_TERMINAL)
+add_custom_target(check_bindings COMMAND bindings --check WORKING_DIRECTORY ${WHITAKER_SUBTREE}
+    DEPENDS bindings USES_TERMINAL)
+add_dependencies(gen check_bindings)
 
 # INFO: latin's names and fixed-byte reading shapes, reflected from the declarations.
 add_executable(reading_format src/readings/format_main.cpp)
