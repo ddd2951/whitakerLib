@@ -3,7 +3,6 @@
 import loadInspector from './inspector.mjs';
 import { loadWasm, withHeapString } from './wasm.js';
 
-const READINGS = 0;
 const TRACE = 2;
 const STATISTICS = 3;
 
@@ -17,7 +16,6 @@ export async function load(onProgress) {
   const select = w.cwrap('inspector_select', 'number', ['number', 'number']);
   const view = w.cwrap('inspector_view', 'string', ['number', 'number', 'number']);
   const time = w.cwrap('inspector_time', 'number', []);
-  const marks = w.cwrap('inspector_marks', 'string', []);
   // NOTE: The views time what is loaded once (inspector_time), to fill in where the time goes. A text stays loaded
   //  until a word or another text replaces it, so the trace and the statistics share one read.
   let loaded = null;
@@ -41,13 +39,6 @@ export async function load(onProgress) {
       return groups;
     },
     slice: (first, count) => view(TRACE, first, count),
-    // INFO: For the sentence view (sentence/): each word's marks, four hex digits a word, and word i's readings as
-    //  HTML.
-    marks: () => marks(),
-    readings(i) {
-      select(i, i);
-      return view(READINGS, 0, 1);
-    },
     statistics: () => view(STATISTICS, 0, 0),
   };
   return inspector;

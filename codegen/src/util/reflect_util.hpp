@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdlib>
 #include <meta>
 #include <optional>
 #include <string>
@@ -12,6 +13,7 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace util {
 
@@ -79,12 +81,43 @@ template <typename T> consteval std::optional<T> tag(const std::meta::info membe
   return std::meta::extract<T>(found[0]);
 }
 
+template <typename T> consteval std::vector<T> tags(const std::meta::info member) {
+  std::vector<T> out{};
+  for (const std::meta::info found : std::meta::annotations_of_with_type(member, ^^T))
+    out.push_back(std::meta::extract<T>(found));
+  return out;
+}
+
+template <typename T> consteval T onlyTag(const std::meta::info member) {
+  const auto found = tags<T>(member);
+  if (found.size() != 1)
+    std::abort();
+  return found[0];
+}
+
+// NOTE: The declaration names its parameter value.
+consteval std::string switchOver(const std::meta::info type, const std::string_view declaration,
+                                 const std::string_view qualified, const auto caseReturn,
+                                 const std::string_view defaultReturn) {
+  std::string out = std::string{declaration} + " {\n  switch (value) {\n";
+  for (const std::meta::info e : std::meta::enumerators_of(type))
+    out +=
+        "  case " + std::string{qualified} + "::" + std::meta::identifier_of(e) + ": return " + caseReturn(e) + ";\n";
+  return out + "  }\n  return " + defaultReturn + ";\n}\n";
+}
+
 template <typename T>
 inline constexpr auto kMembers =
     std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()));
 
-template <typename T>
-inline constexpr bool kIsTypedNumber = kMembers<T>.size() == 1 && std::meta::identifier_of(kMembers<T>[0]) == "value";
+consteval bool isTypedNumber(const std::meta::info type) {
+  if (!std::meta::is_class_type(type))
+    return false;
+  const auto fields = std::meta::nonstatic_data_members_of(type, std::meta::access_context::unchecked());
+  return fields.size() == 1 && std::meta::identifier_of(fields[0]) == "value";
+}
+
+template <typename T> inline constexpr bool kIsTypedNumber = isTypedNumber(^^T);
 
 template <typename T> void appendMembers(std::string& out, const T& value) {
   if constexpr (kIsTypedNumber<T>) {

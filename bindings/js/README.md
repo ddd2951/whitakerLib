@@ -43,10 +43,9 @@ Python. Until 0.5.0 the bindings may still change.
 
 The underlying C++ library takes around 0.45 µs per word for a lookup and
 0.05 µs per reading for `detail()`. Through JavaScript a lookup takes around
-1 µs per word, but `detail()` currently takes around 8 µs per reading, because
-of how the bindings construct JavaScript objects. This is a known performance
-defect that I intend to fix before 0.5.0. All figures were measured on the
-*Aeneid* on my machine, the JavaScript ones in Node.
+1 µs per word and `detail()` around 1.4 µs per reading. The object is built in
+one call into JavaScript, from the reading's bytes. All figures were measured
+on the *Aeneid* on my machine, the JavaScript ones in Node.
 
 ## Licence
 

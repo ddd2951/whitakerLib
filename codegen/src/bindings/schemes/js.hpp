@@ -14,40 +14,9 @@
 namespace bindings::js {
 
 consteval std::string toJs(const info type, const std::string& expression) {
-  using namespace std::meta;
-  const info t = clean(type);
-  if (isText(t))
-    return "text(" + expression + ")";
-  if (is_array_type(t))
-    return "[&] { auto items = val::array(); for (auto item : " + expression + ") items.call<void>(\"push\", " +
-           toJs(remove_extent(t), "item") + "); return items; }()";
-  if (t == ^^bool)
-    return "val(bool(" + expression + "))";
-  if (isHandle(t))
-    return "val(std::to_underlying(" + expression + "))";
-  if (is_enum_type(t))
-    return "val(enumName(static_cast<" + spelled(t) + ">(" + expression + ")))";
-  if (is_arithmetic_type(t))
-    return "val(+(" + expression + "))";
-  if (t == dealias(^^std::string_view))
-    return "val(std::string(" + expression + "))";
-  if (isOptional(t))
-    return "(" + expression + " ? " + toJs(template_arguments_of(t)[0], "*" + expression) + " : val::null())";
-  if (isRange(t))
-    return "[&] { auto items = val::array(); for (auto&& item : " + expression + ") items.call<void>(\"push\", " +
-           toJs(rangeValue(t), "item") + "); return items; }()";
-  if (isTypedNumber(t))
-    return toJs(type_of(nonstatic_data_members_of(t, unchecked())[0]), expression + ".value");
-  return "toJs(" + expression + ")";
+  return written(&Out::js, type, expression);
 }
-
-consteval std::string counter(const info owner, const info field) {
-  using namespace std::meta;
-  const std::string name{identifier_of(field)};
-  const std::string count = name.substr(0, name.size() - 1) + "Count";
-  const auto all = nonstatic_data_members_of(owner, unchecked());
-  return std::ranges::any_of(all, [&](const info f) { return identifier_of(f) == count; }) ? count : "";
-}
+static_assert(complete(&Out::js));
 
 consteval std::string countedList(const info element, const std::string& name, const std::string& count) {
   return "[&] { auto items = val::array(); for (std::size_t i = 0; i < value." + count +
@@ -83,11 +52,12 @@ consteval std::string jsParameters(const info function, const std::size_t first 
 consteval std::string call(const info function) {
   using namespace std::meta;
   const auto parameters = parameters_of(function);
-  const std::size_t first = readsResult(function) ? 1 : 0;
+  const info owner = ownerOf(function);
+  const std::size_t first = owner != info{} ? 1 : 0;
   std::string list;
   for (std::size_t i = first; i < parameters.size(); ++i)
     list += (list.empty() ? "" : ", ") + std::string{identifier_of(parameters[i])};
-  return std::string{readsResult(function) ? "result." : "whitakerLib."} + std::string{identifier_of(function)} + "(" +
+  return (owner != info{} ? instanceName(owner) : "whitakerLib") + "." + std::string{identifier_of(function)} + "(" +
          list + ")";
 }
 
@@ -103,11 +73,10 @@ consteval std::string names() {
   std::string out{};
   for (const info type : c::cEnums()) {
     const std::string qualified = std::string{identifier_of(parent_of(type))} + "::" + std::string{identifier_of(type)};
-    out += "[[nodiscard]] constexpr const char* enumName(const " + qualified + " value) {\n  switch (value) {\n";
-    for (const info e : enumerators_of(type))
-      out += "  case " + qualified + "::" + std::string{identifier_of(e)} + ": return \"" +
-             std::string{identifier_of(e)} + "\";\n";
-    out += "  }\n  return \"?\";\n}\n\n";
+    out += util::switchOver(
+               type, "[[nodiscard]] constexpr const char* enumName(const " + qualified + " value)", qualified,
+               [](const info e) { return "\"" + std::string{identifier_of(e)} + "\""; }, "\"?\"") +
+           "\n";
   }
   return out;
 }
@@ -128,6 +97,58 @@ consteval std::string labels() {
   return out + "  return val::null();\n}\n\n";
 }
 
+// INFO: How module.cpp's reader finds a value of type. at is the C++ text of its byte offset.
+// NOTE: Offsets are written as offsetof, so they are WebAssembly's, not the generator's.
+consteval std::string descriptor(const info type, const std::string& name, const std::string& at) {
+  using namespace std::meta;
+  const info t = clean(type);
+  const std::string where = "\"" + name + "\", " + at;
+  if (isDetailStruct(t))
+    return "nested(" + where + ", layout<" + spelled(t) + ">())";
+  if (isText(t) && is_pointer_type(t))
+    return "pointedText(" + where + ")";
+  if (isText(t))
+    return "chars(" + where + ", " + util::decimal(static_cast<unsigned>(extent(t))) + ")";
+  if (t == ^^bool)
+    return "flag(" + where + ")";
+  if (isHandle(t))
+    return "number<" + spelled(underlying_type(t)) + ">(" + where + ")";
+  if (is_enum_type(t))
+    return "named<" + spelled(t) + ">(" + where + ")";
+  if (isTypedNumber(t))
+    return descriptor(type_of(nonstatic_data_members_of(t, unchecked())[0]), name,
+                      at + " + offsetof(" + spelled(t) + ", value)");
+  return "number<" + spelled(t) + ">(" + where + ")";
+}
+
+// INFO: How the reader finds one field of a ReadingDetail struct. A bit-field is found by the bits its width sets, and
+//  a counted array is read as a list.
+consteval std::string fieldDescriptor(const info owner, const info field) {
+  using namespace std::meta;
+  const std::string type = spelled(owner), name{identifier_of(field)}, at = "offsetof(" + type + ", " + name + ")";
+  const info t = clean(type_of(field));
+  const std::string count = counter(owner, field);
+  if (is_bit_field(field)) {
+    const auto width = static_cast<unsigned>(bit_size_of(field));
+    return "bits<" + type + ">(\"" + name + "\", [](" + type + "& o) { o." + name + " = static_cast<" + spelled(t) +
+           ">(" + util::decimal((1u << width) - 1) + "); }, " + util::decimal(width) + ", " + descriptor(t, "", "0") +
+           ")";
+  }
+  if (is_array_type(t) && !count.empty())
+    return "list(\"" + name + "\", " + at + ", sizeof(" + spelled(remove_extent(t)) + "), offsetof(" + type + ", " +
+           count + "), sizeof(" + type + "::" + count + "), " + descriptor(remove_extent(t), "", "0") + ")";
+  return descriptor(t, name, at);
+}
+
+// INFO: The layout of one of ReadingDetail's structs, as a list of how to read each field. Each is made once.
+consteval std::string layout(const info s) {
+  std::string out = "template <> val layout<" + spelled(s) +
+                    ">() {\n  static const val fields = [] {\n    auto fields = val::array();\n";
+  for (const info f : fieldsOf(s))
+    out += "    fields.call<void>(\"push\", " + fieldDescriptor(s, f) + ");\n";
+  return out + "    return fields;\n  }();\n  return fields;\n}\n\n";
+}
+
 consteval std::string text() {
   using namespace std::meta;
   const std::vector<info> structs = reachableStructs();
@@ -139,27 +160,40 @@ consteval std::string text() {
       names() + labels();
   for (const info s : structs)
     out += "val toJs(const " + spelled(s) + "& value);\n";
+  out += "template <typename T> val layout();\n";
+  for (const info s : detailStructs())
+    out += "template <> val layout<" + spelled(s) + ">();\n";
   out += "\n";
+  for (const info s : detailStructs())
+    out += layout(s);
   for (const info s : structs) {
+    if (isDetailStruct(s)) {
+      out += "val toJs(const " + spelled(s) + "& value) { return read(layout<" + spelled(s) + ">(), &value); }\n\n";
+      continue;
+    }
     out += "val toJs(const " + spelled(s) + "& value) {\n  auto fields = val::object();\n";
     for (const info f : fieldsOf(s))
       out += "  fields.set(\"" + std::string{identifier_of(f)} + "\", " + fieldExpression(s, f) + ");\n";
     out += "  return fields;\n}\n\n";
   }
 
-  out += "EMSCRIPTEN_BINDINGS(whitaker) {\n  class_<whitaker::Result>(\"Result\")\n      .constructor<>()";
-  for (const info f : taggedFunctions(^^whitaker)) {
-    if (!readsResult(f))
-      continue;
-    const std::string name{identifier_of(f)};
-    const std::string arguments = argumentList(f, 1);
-    out += "\n      .function(\"" + name + "\", optional_override([](whitaker::Result& self" + jsParameters(f, 1) +
-           ") { " + functionBody(f, "whitaker::" + name + "(self" + (arguments.empty() ? "" : ", " + arguments) + ")") +
-           " }))";
+  out += "EMSCRIPTEN_BINDINGS(whitaker) {\n";
+  for (const info c : boundClasses()) {
+    const std::string type = spelled(c);
+    out += "  class_<" + type + ">(\"" + std::string{identifier_of(c)} + "\")\n      .constructor<>()";
+    for (const info f : taggedFunctions(^^whitaker)) {
+      if (ownerOf(f) != c)
+        continue;
+      const std::string name{identifier_of(f)};
+      const std::string arguments = argumentList(f, 1);
+      out +=
+          "\n      .function(\"" + name + "\", optional_override([](" + type + "& self" + jsParameters(f, 1) + ") { " +
+          functionBody(f, "whitaker::" + name + "(self" + (arguments.empty() ? "" : ", " + arguments) + ")") + " }))";
+    }
+    out += ";\n\n";
   }
-  out += ";\n\n";
   for (const info f : taggedFunctions(^^whitaker)) {
-    if (readsResult(f))
+    if (ownerOf(f) != info{})
       continue;
     const std::string name{identifier_of(f)};
     const std::string parameters = jsParameters(f);

@@ -106,9 +106,8 @@ label { margin-right: 1.5ch; cursor: pointer; white-space: nowrap; }
 #clock { margin-left: auto; }
 #status #current { color: var(--accent); }
 /* INFO: The optional windows, their links and their help only with their setting on (head.js): trace and stats with the
-   trace build (html[data-trace-build]), the sentence with developer options (html[data-experiments]). */
-html:not([data-trace-build]) :is(#status .win:is([data-win="trace"], [data-win="stats"]), .needs-trace),
-html:not([data-experiments]) #status .win[data-win="sentence"] {
+   trace build (html[data-trace-build]). */
+html:not([data-trace-build]) :is(#status .win:is([data-win="trace"], [data-win="stats"]), .needs-trace) {
   display: none;
 }
 input[type="checkbox"] { accent-color: var(--accent); }
@@ -136,7 +135,7 @@ html[data-touch] #status .keys {
 html[data-window] .window { display: none; }
 html[data-window="text"] #text,
 html[data-window="input"] #input, html[data-window="trace"] #trace, html[data-window="stats"] #stats,
-html[data-window="sentence"] #sentence, html[data-window="api"] #api,
+html[data-window="api"] #api,
 html[data-window="settings"] #settings { display: block; }
 textarea {
   width: 100%;
@@ -331,42 +330,3 @@ input[type="search"] {
   #stats-view span.value { max-width: 100%; overflow-wrap: anywhere; }
 }
 
-/* INFO: The sentence window: the old inspector's sentence view (its style.css, in the page's roles). */
-.sentence-view .s-warning {
-  margin: 0 0 0.6em;
-  padding: 0.3em 1ch;
-  border-left: 3px solid var(--mark);
-  background: var(--panel);
-}
-.sentence-view .s-place { color: var(--soft); }
-.sentence-view .s-pieces { margin: 0.6em 0 0.4em; }
-.sentence-view .s-piece {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 2ch;
-  padding: 0.35em 0;
-}
-.sentence-view .s-piece + .s-piece { border-top: 1px dotted var(--rule); }
-.sentence-view .s-piece-text { line-height: 1.7; }
-.sentence-view button.s-word {
-  font: inherit;
-  color: var(--fg);
-  border: none;
-  background: none;
-  padding: 0 1px;
-  cursor: pointer;
-}
-.sentence-view button.s-word:hover { color: var(--link); }
-.sentence-view .s-main { text-decoration: underline solid var(--link) 3px; text-underline-offset: 4px; }
-.sentence-view .s-verb { text-decoration: underline solid var(--link) 1px; text-underline-offset: 4px; }
-.sentence-view .s-opener { color: var(--good); }
-.sentence-view .s-subject { text-decoration: underline double var(--accent) 1px; text-underline-offset: 4px; }
-.sentence-view .s-here { outline: 1px solid var(--accent); }
-.sentence-view .s-row { margin: 0.5em 0; }
-.sentence-view .s-title { color: var(--accent); }
-.sentence-view .s-line { line-height: 1.8; }
-.sentence-view .s-meaning { color: var(--fg); }
-.sentence-view .s-form, .sentence-view .s-note, .sentence-view .s-none { color: var(--soft); }
-.sentence-view .s-ask { margin-top: 0.8em; }
-.sentence-view pre.asked { white-space: pre-wrap; }
-@media (max-width: 700px) { .sentence-view .s-piece { grid-template-columns: 1fr; } }

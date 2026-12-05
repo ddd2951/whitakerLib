@@ -64,6 +64,27 @@ static_assert(offsetof(WhitakerSpellingRule, second) == offsetof(whitaker::Spell
 static_assert(offsetof(WhitakerSpellingRule, reversed) == offsetof(whitaker::SpellingRule, reversed));
 static_assert(offsetof(WhitakerSpellingRule, slur) == offsetof(whitaker::SpellingRule, slur));
 static_assert(offsetof(WhitakerSpellingRule, kind) == offsetof(whitaker::SpellingRule, kind));
+static_assert(sizeof(WhitakerLink) == sizeof(whitaker::Link) && alignof(WhitakerLink) == alignof(whitaker::Link));
+static_assert(offsetof(WhitakerLink, first) == offsetof(whitaker::Link, first));
+static_assert(offsetof(WhitakerLink, second) == offsetof(whitaker::Link, second));
+static_assert(offsetof(WhitakerLink, kind) == offsetof(whitaker::Link, kind));
+static_assert(offsetof(WhitakerLink, possible) == offsetof(whitaker::Link, possible));
+
+extern "C" WhitakerResult* whitaker_result_new(void) {
+  return reinterpret_cast<WhitakerResult*>(new (std::nothrow) whitaker::Result{});
+}
+
+extern "C" void whitaker_result_free(WhitakerResult* result) {
+  delete reinterpret_cast<whitaker::Result*>(result);
+}
+
+extern "C" WhitakerSentence* whitaker_sentence_new(void) {
+  return reinterpret_cast<WhitakerSentence*>(new (std::nothrow) whitaker::Sentence{});
+}
+
+extern "C" void whitaker_sentence_free(WhitakerSentence* sentence) {
+  delete reinterpret_cast<whitaker::Sentence*>(sentence);
+}
 
 extern "C" WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* word, size_t wordSize) {
   return static_cast<WhitakerStatus>(whitaker::analyze(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}));
@@ -116,6 +137,70 @@ extern "C" WhitakerDictionaryForm whitaker_dictionary_form(const WhitakerResult*
 
 extern "C" WhitakerSpellingRule whitaker_spelling_rule(uint8_t rule) {
   return std::bit_cast<WhitakerSpellingRule>(whitaker::spellingRule(rule));
+}
+
+extern "C" WhitakerStatus whitaker_sentence_add_word(WhitakerSentence* sentence, const char* spelling, size_t spellingSize) {
+  return static_cast<WhitakerStatus>(whitaker::addWord(*reinterpret_cast<whitaker::Sentence*>(sentence), std::string_view{spelling, spellingSize}));
+}
+
+extern "C" WhitakerStatus whitaker_sentence_disable_reading(WhitakerSentence* sentence, uint16_t reading) {
+  return static_cast<WhitakerStatus>(whitaker::disableReading(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(reading)));
+}
+
+extern "C" WhitakerStatus whitaker_sentence_enable_reading(WhitakerSentence* sentence, uint16_t reading) {
+  return static_cast<WhitakerStatus>(whitaker::enableReading(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(reading)));
+}
+
+extern "C" WhitakerStatus whitaker_sentence_set_link(WhitakerSentence* sentence, uint16_t first, uint16_t second, uint16_t kind, bool possible) {
+  return static_cast<WhitakerStatus>(whitaker::setLink(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind), possible));
+}
+
+extern "C" WhitakerStatus whitaker_sentence_remove_link(WhitakerSentence* sentence, uint16_t first, uint16_t second, uint16_t kind) {
+  return static_cast<WhitakerStatus>(whitaker::removeLink(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind)));
+}
+
+extern "C" void whitaker_sentence_clear(WhitakerSentence* sentence) {
+  whitaker::clear(*reinterpret_cast<whitaker::Sentence*>(sentence));
+}
+
+extern "C" size_t whitaker_sentence_word_count(const WhitakerSentence* sentence) {
+  return whitaker::wordCount(*reinterpret_cast<const whitaker::Sentence*>(sentence));
+}
+
+extern "C" WhitakerText whitaker_sentence_spelling(const WhitakerSentence* sentence, size_t word) {
+  const std::string_view text = whitaker::spelling(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word));
+  return {text.data(), text.size()};
+}
+
+extern "C" size_t whitaker_sentence_reading_count(const WhitakerSentence* sentence, size_t word) {
+  return whitaker::readingCount(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word));
+}
+
+extern "C" WhitakerReadingDetail whitaker_sentence_detail(const WhitakerSentence* sentence, size_t word, size_t readingIndex) {
+  return std::bit_cast<WhitakerReadingDetail>(whitaker::detail(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word), readingIndex));
+}
+
+extern "C" WhitakerDictionaryForm whitaker_sentence_dictionary_form(const WhitakerSentence* sentence, size_t word, size_t readingIndex) {
+  return std::bit_cast<WhitakerDictionaryForm>(whitaker::dictionaryForm(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word), readingIndex));
+}
+
+extern "C" size_t whitaker_sentence_link_count(const WhitakerSentence* sentence) {
+  return whitaker::linkCount(*reinterpret_cast<const whitaker::Sentence*>(sentence));
+}
+
+extern "C" WhitakerLink whitaker_sentence_link(const WhitakerSentence* sentence, size_t index) {
+  return std::bit_cast<WhitakerLink>(whitaker::link(*reinterpret_cast<const whitaker::Sentence*>(sentence), index));
+}
+
+extern "C" bool whitaker_sentence_disabled(const WhitakerSentence* sentence, uint16_t reading) {
+  return whitaker::disabled(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(reading));
+}
+
+extern "C" bool whitaker_sentence_cell(const WhitakerSentence* sentence, size_t word, size_t reading, uint16_t* cell) {
+  const auto value = whitaker::cell(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word), reading);
+  if (value)
+    *cell = std::bit_cast<uint16_t>(*value);
+  return value.has_value();
 }
 
 extern "C" const char* whitaker_part_label(WhitakerPart value) {

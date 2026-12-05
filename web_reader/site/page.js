@@ -176,7 +176,7 @@ async function fetchBook(book) {
   }
 }
 
-// NOTE: A view with no help of its own (the sentence) gets all of it.
+// NOTE: A view with no help of its own gets all of it.
 function showHelp(all) {
   const sections = [...$('help').querySelectorAll('[data-help]')];
   all ||= !sections.some(section => section.dataset.help === current);
@@ -189,7 +189,7 @@ function showHelp(all) {
 const activeOverlay = () => document.querySelector('.overlay[open]');
 
 // NOTE: The optional windows and the setting each needs (head.js); turned off while one is shown, back to the text.
-const NEEDS = { trace: 'trace-build', stats: 'trace-build', sentence: 'experiments' };
+const NEEDS = { trace: 'trace-build', stats: 'trace-build' };
 const available = id => !NEEDS[id] || document.documentElement.hasAttribute(`data-${NEEDS[id]}`);
 for (const option of new Set(Object.values(NEEDS)))
   $(option).addEventListener('change', e => {
@@ -345,7 +345,6 @@ onShow('text', restorePlace);
 onShow('trace', panes.trace);
 onShow('stats', panes.statistics);
 onShow('api', api.show);
-onShow('sentence', () => panes.sentence());
 const initial = location.hash.slice(1);
 const previousId = shelf.lastId();
 const previousEntry = previousId && previousId !== sample.id ? shelf.load(previousId) : sample;
@@ -399,14 +398,6 @@ $('trace-example').addEventListener('click', e => {
   $('trace-word').value = 'simplicissimus';
   panes.trace();
 });
-// NOTE: The sentence view's words are buttons: a tap shows that word's sentence; its last button copies the sentence.
-$('sentence-view').addEventListener('click', e => {
-  const word = e.target.closest('[data-word]');
-  if (word) return panes.sentence(Number(word.dataset.word));
-  const ask = e.target.closest('[data-action="ask-sentence"]');
-  if (ask) panes.ask(true, ask);
-});
-$('ask-word').addEventListener('click', e => panes.ask(false, e.currentTarget));
 $('trace-back').addEventListener('click', e => {
   e.preventDefault();
   backToText();
@@ -444,7 +435,7 @@ document.addEventListener('mousedown', e => {
 });
 
 // INFO: The keys, as Info and Help list them. None while typing in a field; space not on a button or a link either.
-const WINDOWS = { x: 'text', r: 'trace', t: 'stats', p: 'api', e: 'sentence', g: 'settings', i: 'input' };
+const WINDOWS = { x: 'text', r: 'trace', t: 'stats', p: 'api', g: 'settings', i: 'input' };
 const ARROWS = { ArrowLeft: 'back', ArrowRight: 'on', ArrowDown: 'down', ArrowUp: 'up' };
 const LAYOUTS = {
   arrows: {},

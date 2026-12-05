@@ -15,8 +15,11 @@ py::object toPython(const whitaker::DictionaryWordStems& value);
 py::object toPython(const whitaker::Stem& value);
 py::object toPython(const whitaker::DictionaryForm& value);
 py::object toPython(const whitaker::SpellingRule& value);
+py::object toPython(const whitaker::Link& value);
 
-py::object toPython(const whitaker::ReadingDetail& value) {
+py::object toPython(const whitaker::ReadingDetail& value) { return py::cast(value); }
+
+py::object toRecord(const whitaker::ReadingDetail& value) {
   py::dict fields;
   fields["dictionaryWord"] = toPython(value.dictionaryWord);
   fields["dictionaryWordId"] = py::int_(std::to_underlying(value.dictionaryWordId));
@@ -30,7 +33,9 @@ py::object toPython(const whitaker::ReadingDetail& value) {
   return record(fields);
 }
 
-py::object toPython(const latin::DictionaryWord& value) {
+py::object toPython(const latin::DictionaryWord& value) { return py::cast(value); }
+
+py::object toRecord(const latin::DictionaryWord& value) {
   py::dict fields;
   fields["part"] = enumValue(static_cast<latin::Part>(value.part));
   fields["which"] = py::int_(value.which.value);
@@ -48,7 +53,9 @@ py::object toPython(const latin::DictionaryWord& value) {
   return record(fields);
 }
 
-py::object toPython(const whitaker::Form& value) {
+py::object toPython(const whitaker::Form& value) { return py::cast(value); }
+
+py::object toRecord(const whitaker::Form& value) {
   py::dict fields;
   fields["stemSpelling"] = text(value.stemSpelling);
   fields["ending"] = text(value.ending);
@@ -60,7 +67,9 @@ py::object toPython(const whitaker::Form& value) {
   return record(fields);
 }
 
-py::object toPython(const latin::Analysis& value) {
+py::object toPython(const latin::Analysis& value) { return py::cast(value); }
+
+py::object toRecord(const latin::Analysis& value) {
   py::dict fields;
   fields["part"] = enumValue(static_cast<latin::Part>(value.part));
   fields["which"] = py::int_(value.which.value);
@@ -77,14 +86,18 @@ py::object toPython(const latin::Analysis& value) {
   return record(fields);
 }
 
-py::object toPython(const whitaker::Derivation& value) {
+py::object toPython(const whitaker::Derivation& value) { return py::cast(value); }
+
+py::object toRecord(const whitaker::Derivation& value) {
   py::dict fields;
   fields["syncope"] = enumValue(static_cast<latin::Syncope>(value.syncope));
   fields["adverb"] = py::bool_(value.adverb);
   return record(fields);
 }
 
-py::object toPython(const whitaker::AddonStep& value) {
+py::object toPython(const whitaker::AddonStep& value) { return py::cast(value); }
+
+py::object toRecord(const whitaker::AddonStep& value) {
   py::dict fields;
   fields["id"] = py::int_(value.id);
   fields["kind"] = enumValue(static_cast<latin::AddonKind>(value.kind));
@@ -139,6 +152,15 @@ py::object toPython(const whitaker::SpellingRule& value) {
   fields["reversed"] = py::bool_(value.reversed);
   fields["slur"] = py::bool_(value.slur);
   fields["kind"] = enumValue(static_cast<latin::SpellingKind>(value.kind));
+  return record(fields);
+}
+
+py::object toPython(const whitaker::Link& value) {
+  py::dict fields;
+  fields["first"] = py::int_(std::to_underlying(value.first));
+  fields["second"] = py::int_(std::to_underlying(value.second));
+  fields["kind"] = py::int_(std::to_underlying(value.kind));
+  fields["possible"] = py::bool_(value.possible);
   return record(fields);
 }
 
@@ -376,6 +398,70 @@ void bindGenerated(py::module_& m) {
       .value("inputTooLong", whitaker::Status::inputTooLong)
       .value("outOfMemory", whitaker::Status::outOfMemory);
 
+  py::class_<whitaker::ReadingDetail>(m, "ReadingDetail")
+      .def_property_readonly("dictionaryWord", py::cpp_function([](const whitaker::ReadingDetail& value) -> const latin::DictionaryWord& { return value.dictionaryWord; }, py::return_value_policy::reference_internal))
+      .def_property_readonly("dictionaryWordId", [](const whitaker::ReadingDetail& value) { return py::int_(std::to_underlying(value.dictionaryWordId)); })
+      .def_property_readonly("form", py::cpp_function([](const whitaker::ReadingDetail& value) -> const whitaker::Form& { return value.form; }, py::return_value_policy::reference_internal))
+      .def_property_readonly("meaning", [](const whitaker::ReadingDetail& value) { return text(value.meaning); })
+      .def_property_readonly("partName", [](const whitaker::ReadingDetail& value) { return text(value.partName); })
+      .def_property_readonly("addons", [](const whitaker::ReadingDetail& value) { return [&] { py::list items; for (std::size_t i = 0; i < value.addonCount; ++i) items.append(toPython(value.addons[i])); return items; }(); })
+      .def_property_readonly("addonCount", [](const whitaker::ReadingDetail& value) { return py::int_(value.addonCount); })
+      .def_property_readonly("route", [](const whitaker::ReadingDetail& value) { return enumValue(static_cast<latin::Route>(value.route)); })
+      .def_property_readonly("stemKey", [](const whitaker::ReadingDetail& value) { return py::int_(value.stemKey); })
+      .def("__repr__", [](const whitaker::ReadingDetail& value) { return py::repr(toRecord(value)); })
+      .def("__eq__", [](const whitaker::ReadingDetail& value, const whitaker::ReadingDetail& other) { return toRecord(value).equal(toRecord(other)); });
+  py::class_<latin::DictionaryWord>(m, "DictionaryWord")
+      .def_property_readonly("part", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Part>(value.part)); })
+      .def_property_readonly("which", [](const latin::DictionaryWord& value) { return py::int_(value.which.value); })
+      .def_property_readonly("variant", [](const latin::DictionaryWord& value) { return py::int_(value.variant.value); })
+      .def_property_readonly("gender", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Gender>(value.gender)); })
+      .def_property_readonly("kind", [](const latin::DictionaryWord& value) { return py::int_(value.kind.value); })
+      .def_property_readonly("comparison", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Comparison>(value.comparison)); })
+      .def_property_readonly("numeralSort", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::NumeralSort>(value.numeralSort)); })
+      .def_property_readonly("numeralValue", [](const latin::DictionaryWord& value) { return py::int_(value.numeralValue.value); })
+      .def_property_readonly("age", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Age>(value.age)); })
+      .def_property_readonly("area", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Area>(value.area)); })
+      .def_property_readonly("geography", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Geography>(value.geography)); })
+      .def_property_readonly("frequency", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Frequency>(value.frequency)); })
+      .def_property_readonly("source", [](const latin::DictionaryWord& value) { return enumValue(static_cast<latin::Source>(value.source)); })
+      .def("__repr__", [](const latin::DictionaryWord& value) { return py::repr(toRecord(value)); })
+      .def("__eq__", [](const latin::DictionaryWord& value, const latin::DictionaryWord& other) { return toRecord(value).equal(toRecord(other)); });
+  py::class_<whitaker::Form>(m, "Form")
+      .def_property_readonly("stemSpelling", [](const whitaker::Form& value) { return text(value.stemSpelling); })
+      .def_property_readonly("ending", [](const whitaker::Form& value) { return text(value.ending); })
+      .def_property_readonly("grammar", py::cpp_function([](const whitaker::Form& value) -> const latin::Analysis& { return value.grammar; }, py::return_value_policy::reference_internal))
+      .def_property_readonly("inflectionAge", [](const whitaker::Form& value) { return enumValue(static_cast<latin::Age>(value.inflectionAge)); })
+      .def_property_readonly("inflectionFrequency", [](const whitaker::Form& value) { return enumValue(static_cast<latin::Frequency>(value.inflectionFrequency)); })
+      .def_property_readonly("derivation", py::cpp_function([](const whitaker::Form& value) -> const whitaker::Derivation& { return value.derivation; }, py::return_value_policy::reference_internal))
+      .def_property_readonly("spellingRuleId", [](const whitaker::Form& value) { return py::int_(value.spellingRuleId); })
+      .def("__repr__", [](const whitaker::Form& value) { return py::repr(toRecord(value)); })
+      .def("__eq__", [](const whitaker::Form& value, const whitaker::Form& other) { return toRecord(value).equal(toRecord(other)); });
+  py::class_<latin::Analysis>(m, "Analysis")
+      .def_property_readonly("part", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Part>(value.part)); })
+      .def_property_readonly("which", [](const latin::Analysis& value) { return py::int_(value.which.value); })
+      .def_property_readonly("variant", [](const latin::Analysis& value) { return py::int_(value.variant.value); })
+      .def_property_readonly("caseOf", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Case>(value.caseOf)); })
+      .def_property_readonly("number", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Number>(value.number)); })
+      .def_property_readonly("gender", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Gender>(value.gender)); })
+      .def_property_readonly("comparison", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Comparison>(value.comparison)); })
+      .def_property_readonly("numeralSort", [](const latin::Analysis& value) { return enumValue(static_cast<latin::NumeralSort>(value.numeralSort)); })
+      .def_property_readonly("tense", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Tense>(value.tense)); })
+      .def_property_readonly("voice", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Voice>(value.voice)); })
+      .def_property_readonly("mood", [](const latin::Analysis& value) { return enumValue(static_cast<latin::Mood>(value.mood)); })
+      .def_property_readonly("person", [](const latin::Analysis& value) { return py::int_(value.person.value); })
+      .def("__repr__", [](const latin::Analysis& value) { return py::repr(toRecord(value)); })
+      .def("__eq__", [](const latin::Analysis& value, const latin::Analysis& other) { return toRecord(value).equal(toRecord(other)); });
+  py::class_<whitaker::Derivation>(m, "Derivation")
+      .def_property_readonly("syncope", [](const whitaker::Derivation& value) { return enumValue(static_cast<latin::Syncope>(value.syncope)); })
+      .def_property_readonly("adverb", [](const whitaker::Derivation& value) { return py::bool_(value.adverb); })
+      .def("__repr__", [](const whitaker::Derivation& value) { return py::repr(toRecord(value)); })
+      .def("__eq__", [](const whitaker::Derivation& value, const whitaker::Derivation& other) { return toRecord(value).equal(toRecord(other)); });
+  py::class_<whitaker::AddonStep>(m, "AddonStep")
+      .def_property_readonly("id", [](const whitaker::AddonStep& value) { return py::int_(value.id); })
+      .def_property_readonly("kind", [](const whitaker::AddonStep& value) { return enumValue(static_cast<latin::AddonKind>(value.kind)); })
+      .def("__repr__", [](const whitaker::AddonStep& value) { return py::repr(toRecord(value)); })
+      .def("__eq__", [](const whitaker::AddonStep& value, const whitaker::AddonStep& other) { return toRecord(value).equal(toRecord(other)); });
+
   py::class_<whitaker::Result>(m, "Result")
       .def(py::init<>())
       .def("analyze", [](whitaker::Result& self, std::string_view word) { return enumValue(static_cast<whitaker::Status>(whitaker::analyze(self, word))); }, py::arg("word"))
@@ -388,6 +474,25 @@ void bindGenerated(py::module_& m) {
       .def("detail", [](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"))
       .def("rows", [](whitaker::Result& self) { return [&] { py::list items; for (auto&& item : whitaker::rows(self)) items.append(toPython(item)); return items; }(); })
       .def("dictionaryForm", [](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"));
+
+  py::class_<whitaker::Sentence>(m, "Sentence")
+      .def(py::init<>())
+      .def("addWord", [](whitaker::Sentence& self, std::string_view spelling) { return enumValue(static_cast<whitaker::Status>(whitaker::addWord(self, spelling))); }, py::arg("spelling"))
+      .def("disableReading", [](whitaker::Sentence& self, std::uint16_t reading) { return enumValue(static_cast<whitaker::Status>(whitaker::disableReading(self, static_cast<whitaker::Cell>(reading)))); }, py::arg("reading"))
+      .def("enableReading", [](whitaker::Sentence& self, std::uint16_t reading) { return enumValue(static_cast<whitaker::Status>(whitaker::enableReading(self, static_cast<whitaker::Cell>(reading)))); }, py::arg("reading"))
+      .def("setLink", [](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind, bool possible) { return enumValue(static_cast<whitaker::Status>(whitaker::setLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind), possible))); }, py::arg("first"), py::arg("second"), py::arg("kind"), py::arg("possible"))
+      .def("removeLink", [](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind) { return enumValue(static_cast<whitaker::Status>(whitaker::removeLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind)))); }, py::arg("first"), py::arg("second"), py::arg("kind"))
+      .def("clear", [](whitaker::Sentence& self) { whitaker::clear(self); })
+      .def("wordCount", [](whitaker::Sentence& self) { return py::int_(whitaker::wordCount(self)); })
+      .def("spelling", [](whitaker::Sentence& self, std::size_t word) { return py::str(whitaker::spelling(self, static_cast<whitaker::WordId>(word))); }, py::arg("word"))
+      .def("readingCount", [](whitaker::Sentence& self, std::size_t word) { return py::int_(whitaker::readingCount(self, static_cast<whitaker::WordId>(word))); }, py::arg("word"))
+      .def("detail", [](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"))
+      .def("dictionaryForm", [](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"))
+      .def("links", [](whitaker::Sentence& self) { return [&] { py::list items; for (auto&& item : whitaker::links(self)) items.append(toPython(item)); return items; }(); })
+      .def("linkCount", [](whitaker::Sentence& self) { return py::int_(whitaker::linkCount(self)); })
+      .def("link", [](whitaker::Sentence& self, std::size_t index) { return toPython(whitaker::link(self, index)); }, py::arg("index"))
+      .def("disabled", [](whitaker::Sentence& self, std::uint16_t reading) { return py::bool_(whitaker::disabled(self, static_cast<whitaker::Cell>(reading))); }, py::arg("reading"))
+      .def("cell", [](whitaker::Sentence& self, std::size_t word, std::size_t reading) { return (whitaker::cell(self, static_cast<whitaker::WordId>(word), reading) ? py::object(py::int_(std::to_underlying(*whitaker::cell(self, static_cast<whitaker::WordId>(word), reading)))) : py::object(py::none())); }, py::arg("word"), py::arg("reading"));
 
   m.def("addonSpelling", [](std::uint16_t id) { return text(whitaker::addonSpelling(id)); }, py::arg("id"));
   m.def("addonMeaning", [](std::uint16_t id) { return text(whitaker::addonMeaning(id)); }, py::arg("id"));

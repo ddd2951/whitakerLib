@@ -458,81 +458,119 @@ val toJs(const whitaker::DictionaryWordStems& value);
 val toJs(const whitaker::Stem& value);
 val toJs(const whitaker::DictionaryForm& value);
 val toJs(const whitaker::SpellingRule& value);
+val toJs(const whitaker::Link& value);
+template <typename T> val layout();
+template <> val layout<whitaker::ReadingDetail>();
+template <> val layout<latin::DictionaryWord>();
+template <> val layout<whitaker::Form>();
+template <> val layout<latin::Analysis>();
+template <> val layout<whitaker::Derivation>();
+template <> val layout<whitaker::AddonStep>();
 
-val toJs(const whitaker::ReadingDetail& value) {
-  auto fields = val::object();
-  fields.set("dictionaryWord", toJs(value.dictionaryWord));
-  fields.set("dictionaryWordId", val(std::to_underlying(value.dictionaryWordId)));
-  fields.set("form", toJs(value.form));
-  fields.set("meaning", text(value.meaning));
-  fields.set("partName", text(value.partName));
-  fields.set("addons", [&] { auto items = val::array(); for (std::size_t i = 0; i < value.addonCount; ++i) items.call<void>("push", toJs(value.addons[i])); return items; }());
-  fields.set("addonCount", val(+(value.addonCount)));
-  fields.set("route", val(enumName(static_cast<latin::Route>(value.route))));
-  fields.set("stemKey", val(+(value.stemKey)));
+template <> val layout<whitaker::ReadingDetail>() {
+  static const val fields = [] {
+    auto fields = val::array();
+    fields.call<void>("push", nested("dictionaryWord", offsetof(whitaker::ReadingDetail, dictionaryWord), layout<latin::DictionaryWord>()));
+    fields.call<void>("push", number<std::uint16_t>("dictionaryWordId", offsetof(whitaker::ReadingDetail, dictionaryWordId)));
+    fields.call<void>("push", nested("form", offsetof(whitaker::ReadingDetail, form), layout<whitaker::Form>()));
+    fields.call<void>("push", pointedText("meaning", offsetof(whitaker::ReadingDetail, meaning)));
+    fields.call<void>("push", pointedText("partName", offsetof(whitaker::ReadingDetail, partName)));
+    fields.call<void>("push", list("addons", offsetof(whitaker::ReadingDetail, addons), sizeof(whitaker::AddonStep), offsetof(whitaker::ReadingDetail, addonCount), sizeof(whitaker::ReadingDetail::addonCount), nested("", 0, layout<whitaker::AddonStep>())));
+    fields.call<void>("push", number<std::uint8_t>("addonCount", offsetof(whitaker::ReadingDetail, addonCount)));
+    fields.call<void>("push", named<latin::Route>("route", offsetof(whitaker::ReadingDetail, route)));
+    fields.call<void>("push", number<std::uint8_t>("stemKey", offsetof(whitaker::ReadingDetail, stemKey)));
+    return fields;
+  }();
   return fields;
 }
 
-val toJs(const latin::DictionaryWord& value) {
-  auto fields = val::object();
-  fields.set("part", val(enumName(static_cast<latin::Part>(value.part))));
-  fields.set("which", val(+(value.which.value)));
-  fields.set("variant", val(+(value.variant.value)));
-  fields.set("gender", val(enumName(static_cast<latin::Gender>(value.gender))));
-  fields.set("kind", val(+(value.kind.value)));
-  fields.set("comparison", val(enumName(static_cast<latin::Comparison>(value.comparison))));
-  fields.set("numeralSort", val(enumName(static_cast<latin::NumeralSort>(value.numeralSort))));
-  fields.set("numeralValue", val(+(value.numeralValue.value)));
-  fields.set("age", val(enumName(static_cast<latin::Age>(value.age))));
-  fields.set("area", val(enumName(static_cast<latin::Area>(value.area))));
-  fields.set("geography", val(enumName(static_cast<latin::Geography>(value.geography))));
-  fields.set("frequency", val(enumName(static_cast<latin::Frequency>(value.frequency))));
-  fields.set("source", val(enumName(static_cast<latin::Source>(value.source))));
+template <> val layout<latin::DictionaryWord>() {
+  static const val fields = [] {
+    auto fields = val::array();
+    fields.call<void>("push", named<latin::Part>("part", offsetof(latin::DictionaryWord, part)));
+    fields.call<void>("push", number<std::uint8_t>("which", offsetof(latin::DictionaryWord, which) + offsetof(latin::Which, value)));
+    fields.call<void>("push", number<std::uint8_t>("variant", offsetof(latin::DictionaryWord, variant) + offsetof(latin::Variant, value)));
+    fields.call<void>("push", named<latin::Gender>("gender", offsetof(latin::DictionaryWord, gender)));
+    fields.call<void>("push", number<std::uint8_t>("kind", offsetof(latin::DictionaryWord, kind) + offsetof(latin::Kind, value)));
+    fields.call<void>("push", named<latin::Comparison>("comparison", offsetof(latin::DictionaryWord, comparison)));
+    fields.call<void>("push", named<latin::NumeralSort>("numeralSort", offsetof(latin::DictionaryWord, numeralSort)));
+    fields.call<void>("push", number<std::uint16_t>("numeralValue", offsetof(latin::DictionaryWord, numeralValue) + offsetof(latin::NumeralValue, value)));
+    fields.call<void>("push", named<latin::Age>("age", offsetof(latin::DictionaryWord, age)));
+    fields.call<void>("push", named<latin::Area>("area", offsetof(latin::DictionaryWord, area)));
+    fields.call<void>("push", named<latin::Geography>("geography", offsetof(latin::DictionaryWord, geography)));
+    fields.call<void>("push", named<latin::Frequency>("frequency", offsetof(latin::DictionaryWord, frequency)));
+    fields.call<void>("push", named<latin::Source>("source", offsetof(latin::DictionaryWord, source)));
+    return fields;
+  }();
   return fields;
 }
 
-val toJs(const whitaker::Form& value) {
-  auto fields = val::object();
-  fields.set("stemSpelling", text(value.stemSpelling));
-  fields.set("ending", text(value.ending));
-  fields.set("grammar", toJs(value.grammar));
-  fields.set("inflectionAge", val(enumName(static_cast<latin::Age>(value.inflectionAge))));
-  fields.set("inflectionFrequency", val(enumName(static_cast<latin::Frequency>(value.inflectionFrequency))));
-  fields.set("derivation", toJs(value.derivation));
-  fields.set("spellingRuleId", val(+(value.spellingRuleId)));
+template <> val layout<whitaker::Form>() {
+  static const val fields = [] {
+    auto fields = val::array();
+    fields.call<void>("push", chars("stemSpelling", offsetof(whitaker::Form, stemSpelling), 25));
+    fields.call<void>("push", chars("ending", offsetof(whitaker::Form, ending), 25));
+    fields.call<void>("push", nested("grammar", offsetof(whitaker::Form, grammar), layout<latin::Analysis>()));
+    fields.call<void>("push", named<latin::Age>("inflectionAge", offsetof(whitaker::Form, inflectionAge)));
+    fields.call<void>("push", named<latin::Frequency>("inflectionFrequency", offsetof(whitaker::Form, inflectionFrequency)));
+    fields.call<void>("push", nested("derivation", offsetof(whitaker::Form, derivation), layout<whitaker::Derivation>()));
+    fields.call<void>("push", number<std::uint8_t>("spellingRuleId", offsetof(whitaker::Form, spellingRuleId)));
+    return fields;
+  }();
   return fields;
 }
 
-val toJs(const latin::Analysis& value) {
-  auto fields = val::object();
-  fields.set("part", val(enumName(static_cast<latin::Part>(value.part))));
-  fields.set("which", val(+(value.which.value)));
-  fields.set("variant", val(+(value.variant.value)));
-  fields.set("caseOf", val(enumName(static_cast<latin::Case>(value.caseOf))));
-  fields.set("number", val(enumName(static_cast<latin::Number>(value.number))));
-  fields.set("gender", val(enumName(static_cast<latin::Gender>(value.gender))));
-  fields.set("comparison", val(enumName(static_cast<latin::Comparison>(value.comparison))));
-  fields.set("numeralSort", val(enumName(static_cast<latin::NumeralSort>(value.numeralSort))));
-  fields.set("tense", val(enumName(static_cast<latin::Tense>(value.tense))));
-  fields.set("voice", val(enumName(static_cast<latin::Voice>(value.voice))));
-  fields.set("mood", val(enumName(static_cast<latin::Mood>(value.mood))));
-  fields.set("person", val(+(value.person.value)));
+template <> val layout<latin::Analysis>() {
+  static const val fields = [] {
+    auto fields = val::array();
+    fields.call<void>("push", named<latin::Part>("part", offsetof(latin::Analysis, part)));
+    fields.call<void>("push", number<std::uint8_t>("which", offsetof(latin::Analysis, which) + offsetof(latin::Which, value)));
+    fields.call<void>("push", number<std::uint8_t>("variant", offsetof(latin::Analysis, variant) + offsetof(latin::Variant, value)));
+    fields.call<void>("push", named<latin::Case>("caseOf", offsetof(latin::Analysis, caseOf)));
+    fields.call<void>("push", named<latin::Number>("number", offsetof(latin::Analysis, number)));
+    fields.call<void>("push", named<latin::Gender>("gender", offsetof(latin::Analysis, gender)));
+    fields.call<void>("push", named<latin::Comparison>("comparison", offsetof(latin::Analysis, comparison)));
+    fields.call<void>("push", named<latin::NumeralSort>("numeralSort", offsetof(latin::Analysis, numeralSort)));
+    fields.call<void>("push", named<latin::Tense>("tense", offsetof(latin::Analysis, tense)));
+    fields.call<void>("push", named<latin::Voice>("voice", offsetof(latin::Analysis, voice)));
+    fields.call<void>("push", named<latin::Mood>("mood", offsetof(latin::Analysis, mood)));
+    fields.call<void>("push", number<std::uint8_t>("person", offsetof(latin::Analysis, person) + offsetof(latin::Person, value)));
+    return fields;
+  }();
   return fields;
 }
 
-val toJs(const whitaker::Derivation& value) {
-  auto fields = val::object();
-  fields.set("syncope", val(enumName(static_cast<latin::Syncope>(value.syncope))));
-  fields.set("adverb", val(bool(value.adverb)));
+template <> val layout<whitaker::Derivation>() {
+  static const val fields = [] {
+    auto fields = val::array();
+    fields.call<void>("push", bits<whitaker::Derivation>("syncope", [](whitaker::Derivation& o) { o.syncope = static_cast<latin::Syncope>(7); }, 3, named<latin::Syncope>("", 0)));
+    fields.call<void>("push", bits<whitaker::Derivation>("adverb", [](whitaker::Derivation& o) { o.adverb = static_cast<bool>(1); }, 1, flag("", 0)));
+    return fields;
+  }();
   return fields;
 }
 
-val toJs(const whitaker::AddonStep& value) {
-  auto fields = val::object();
-  fields.set("id", val(+(value.id)));
-  fields.set("kind", val(enumName(static_cast<latin::AddonKind>(value.kind))));
+template <> val layout<whitaker::AddonStep>() {
+  static const val fields = [] {
+    auto fields = val::array();
+    fields.call<void>("push", number<std::uint16_t>("id", offsetof(whitaker::AddonStep, id)));
+    fields.call<void>("push", named<latin::AddonKind>("kind", offsetof(whitaker::AddonStep, kind)));
+    return fields;
+  }();
   return fields;
 }
+
+val toJs(const whitaker::ReadingDetail& value) { return read(layout<whitaker::ReadingDetail>(), &value); }
+
+val toJs(const latin::DictionaryWord& value) { return read(layout<latin::DictionaryWord>(), &value); }
+
+val toJs(const whitaker::Form& value) { return read(layout<whitaker::Form>(), &value); }
+
+val toJs(const latin::Analysis& value) { return read(layout<latin::Analysis>(), &value); }
+
+val toJs(const whitaker::Derivation& value) { return read(layout<whitaker::Derivation>(), &value); }
+
+val toJs(const whitaker::AddonStep& value) { return read(layout<whitaker::AddonStep>(), &value); }
 
 val toJs(const whitaker::Row& value) {
   auto fields = val::object();
@@ -585,6 +623,15 @@ val toJs(const whitaker::SpellingRule& value) {
   return fields;
 }
 
+val toJs(const whitaker::Link& value) {
+  auto fields = val::object();
+  fields.set("first", val(std::to_underlying(value.first)));
+  fields.set("second", val(std::to_underlying(value.second)));
+  fields.set("kind", val(std::to_underlying(value.kind)));
+  fields.set("possible", val(bool(value.possible)));
+  return fields;
+}
+
 EMSCRIPTEN_BINDINGS(whitaker) {
   class_<whitaker::Result>("Result")
       .constructor<>()
@@ -598,6 +645,25 @@ EMSCRIPTEN_BINDINGS(whitaker) {
       .function("detail", optional_override([](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }))
       .function("rows", optional_override([](whitaker::Result& self) { return [&] { auto items = val::array(); for (auto&& item : whitaker::rows(self)) items.call<void>("push", toJs(item)); return items; }(); }))
       .function("dictionaryForm", optional_override([](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }));
+
+  class_<whitaker::Sentence>("Sentence")
+      .constructor<>()
+      .function("addWord", optional_override([](whitaker::Sentence& self, const std::string& spelling) { return val(enumName(static_cast<whitaker::Status>(whitaker::addWord(self, spelling)))); }))
+      .function("disableReading", optional_override([](whitaker::Sentence& self, std::uint16_t reading) { return val(enumName(static_cast<whitaker::Status>(whitaker::disableReading(self, static_cast<whitaker::Cell>(reading))))); }))
+      .function("enableReading", optional_override([](whitaker::Sentence& self, std::uint16_t reading) { return val(enumName(static_cast<whitaker::Status>(whitaker::enableReading(self, static_cast<whitaker::Cell>(reading))))); }))
+      .function("setLink", optional_override([](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind, bool possible) { return val(enumName(static_cast<whitaker::Status>(whitaker::setLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind), possible)))); }))
+      .function("removeLink", optional_override([](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind) { return val(enumName(static_cast<whitaker::Status>(whitaker::removeLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind))))); }))
+      .function("clear", optional_override([](whitaker::Sentence& self) { whitaker::clear(self); }))
+      .function("wordCount", optional_override([](whitaker::Sentence& self) { return val(+(whitaker::wordCount(self))); }))
+      .function("spelling", optional_override([](whitaker::Sentence& self, std::size_t word) { return val(std::string(whitaker::spelling(self, static_cast<whitaker::WordId>(word)))); }))
+      .function("readingCount", optional_override([](whitaker::Sentence& self, std::size_t word) { return val(+(whitaker::readingCount(self, static_cast<whitaker::WordId>(word)))); }))
+      .function("detail", optional_override([](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }))
+      .function("dictionaryForm", optional_override([](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }))
+      .function("links", optional_override([](whitaker::Sentence& self) { return [&] { auto items = val::array(); for (auto&& item : whitaker::links(self)) items.call<void>("push", toJs(item)); return items; }(); }))
+      .function("linkCount", optional_override([](whitaker::Sentence& self) { return val(+(whitaker::linkCount(self))); }))
+      .function("link", optional_override([](whitaker::Sentence& self, std::size_t index) { return toJs(whitaker::link(self, index)); }))
+      .function("disabled", optional_override([](whitaker::Sentence& self, std::uint16_t reading) { return val(bool(whitaker::disabled(self, static_cast<whitaker::Cell>(reading)))); }))
+      .function("cell", optional_override([](whitaker::Sentence& self, std::size_t word, std::size_t reading) { return (whitaker::cell(self, static_cast<whitaker::WordId>(word), reading) ? val(std::to_underlying(*whitaker::cell(self, static_cast<whitaker::WordId>(word), reading))) : val::null()); }));
 
   function("addonSpelling", optional_override([](std::uint16_t id) { return text(whitaker::addonSpelling(id)); }));
   function("addonMeaning", optional_override([](std::uint16_t id) { return text(whitaker::addonMeaning(id)); }));

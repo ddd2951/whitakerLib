@@ -6,8 +6,9 @@
 #include "parse/result.hpp"
 #include "per_thread.hpp"
 
+#include <algorithm>
+#include <cassert>
 #include <cstdlib>
-#include <cstring>
 #include <new>
 #include <limits>
 #include <type_traits>
@@ -15,8 +16,10 @@
 namespace whitaker {
 namespace {
 using namespace parse;
+using boundary::Access;
 [[nodiscard, gnu::always_inline]] inline Work& work() { return PerThread<Work>::get(); }
 
+// TODO: A real test for a name. This only checks for a capital then a small letter, as a quick way out.
 [[nodiscard]] bool looksLikeAName(const std::string_view word) {
   return word.size() > 1 && word[0] >= 'A' && word[0] <= 'Z' && word[1] >= 'a' && word[1] <= 'z';
 }
@@ -39,12 +42,15 @@ using namespace parse;
   return !work().outOfMemory;
 }
 
-template <typename T> [[nodiscard]] bool reserve(T*& items, std::size_t& capacity, const std::size_t needed) {
+// INFO: Room for `more` items after the `used` ones.
+template <typename T>
+[[nodiscard]] bool reserve(T*& items, std::size_t& capacity, const std::size_t used, const std::size_t more) {
+  constexpr auto maximum = std::numeric_limits<std::size_t>::max() / sizeof(T);
+  if (more > maximum - used)
+    return false;
+  const auto needed = used + more;
   if (needed <= capacity)
     return true;
-  constexpr auto maximum = std::numeric_limits<std::size_t>::max() / sizeof(T);
-  if (needed > maximum)
-    return false;
   std::size_t grown = capacity ? capacity : std::min(std::size_t{16}, maximum);
   while (grown < needed)
     grown = grown > maximum / 2 ? maximum : grown * 2;
@@ -64,50 +70,74 @@ static_assert(std::is_trivially_copyable_v<Result::Storage>);
 
 namespace {
 
-[[nodiscard]] bool appendWord(Result& result, const char* const spelling, const std::size_t size) {
-  auto& s = *result.storage;
-  const auto count = static_cast<std::size_t>(work().count);
-  constexpr auto maximum = std::numeric_limits<std::size_t>::max();
-  if (result.wordCount == maximum / sizeof(WordOffsets) || count > maximum / sizeof(Reading) - result.readingCount)
-    return false;
+[[nodiscard]] bool makeStorage(auto& owner) {
+  using Storage = std::remove_cvref_t<decltype(owner)>::Storage;
+  if (!Access::storage(owner))
+    Access::storage(owner) = new (std::nothrow) Storage{};
+  return Access::storage(owner) != nullptr;
+}
+
+// INFO: The changes the word's readings use, numbered from 1 in the order they are first used, and the bytes its
+//  data takes.
+struct WordData {
   unsigned char remap[256]{};
-  unsigned used = 0;
-  std::size_t bytes = 0;
+  unsigned used{};
+  std::size_t bytes{};
+};
+
+// NOTE: An encoded change takes at most sizeof(Change) bytes.
+[[nodiscard]] WordData measure(const std::size_t size) {
+  WordData word{};
   unsigned char encoded[sizeof(Change)];
   for (int i = 0; i < work().count; ++i) {
     const unsigned n = work().matches[i].changes;
-    if (n && !remap[n]) {
-      remap[n] = static_cast<unsigned char>(++used);
-      bytes += encodeChange(work().changes[n - 1], encoded);
+    if (n && !word.remap[n]) {
+      word.remap[n] = static_cast<unsigned char>(++word.used);
+      word.bytes += encodeChange(work().changes[n - 1], encoded);
     }
   }
-  bytes += used * 2 + size + 2;
-  if (bytes > maximum - s.dataBytes || !reserve(result.words, s.wordCapacity, result.wordCount + 1) ||
-      !reserve(result.readings, s.readingCapacity, result.readingCount + count) ||
-      !reserve(result.data, s.dataCapacity, s.dataBytes + bytes))
-    return false;
-  auto* const data = result.data + s.dataBytes;
+  word.bytes += word.used * 2 + size + 2;
+  return word;
+}
+
+// INFO: The word's spelling, its changes' offsets and changes, and its readings, after what the result holds.
+void write(Result& result, const WordData& word, const char* const spelling, const std::size_t size) {
+  auto& s = *Access::storage(result);
+  auto* const data = Access::data(result) + s.dataBytes;
   data[0] = static_cast<unsigned char>(size | (work().trimmed ? boundary::kTrimmedFlag : 0u));
-  if (size)
-    std::memcpy(data + 1, spelling, size);
+  std::copy_n(spelling, size, data + 1);
   data[size + 1] = 0;
   auto* const pool = data + size + 2;
-  unsigned offset = used * 2;
+  static_assert((kMaximumChanges + 1) * (2 + sizeof(Change)) <= 0x10000);
+  unsigned offset = word.used * 2;
   for (unsigned n = 1; n <= work().changeCount; ++n)
-    if (remap[n]) {
-      const unsigned at = unsigned(remap[n] - 1) * 2;
+    if (word.remap[n]) {
+      const unsigned at = unsigned(word.remap[n] - 1) * 2;
       pool[at] = static_cast<unsigned char>(offset);
       pool[at + 1] = static_cast<unsigned char>(offset >> 8);
       offset += encodeChange(work().changes[n - 1], pool + offset);
     }
+  const auto count = static_cast<std::size_t>(work().count);
+  auto* const readings = Access::readings(result) + Access::readingCount(result);
   for (std::size_t i = 0; i < count; ++i) {
-    const auto& r = work().matches[i];
-    result.readings[result.readingCount + i] = r;
-    result.readings[result.readingCount + i].changes = remap[r.changes];
+    readings[i] = work().matches[i];
+    readings[i].changes = word.remap[readings[i].changes];
   }
-  result.words[result.wordCount++] = {.firstReading = result.readingCount, .firstData = s.dataBytes};
-  result.readingCount += count;
-  s.dataBytes += bytes;
+  Access::words(result)[Access::wordCount(result)++] = {.firstReading = Access::readingCount(result),
+                                                        .firstData = s.dataBytes};
+  Access::readingCount(result) += count;
+  s.dataBytes += word.bytes;
+}
+
+[[nodiscard]] bool appendWord(Result& result, const char* const spelling, const std::size_t size) {
+  const auto word = measure(size);
+  auto& s = *Access::storage(result);
+  if (!reserve(Access::words(result), s.wordCapacity, Access::wordCount(result), 1) ||
+      !reserve(Access::readings(result), s.readingCapacity, Access::readingCount(result),
+               static_cast<std::size_t>(work().count)) ||
+      !reserve(Access::data(result), s.dataCapacity, s.dataBytes, word.bytes))
+    return false;
+  write(result, word, spelling, size);
   return true;
 }
 
@@ -119,36 +149,30 @@ Status boundary::read(Result& result, const char* const word, const std::size_t 
   if (size > kMaxWordLength)
     return Status::inputTooLong;
   char copy[kMaxWordLength];
-  if (size)
-    std::memcpy(copy, word, size);
+  std::copy_n(word, size, copy);
   if (replace)
     clear(result);
-  if (!result.storage) {
-    result.storage = new (std::nothrow) Result::Storage{};
-    if (!result.storage)
-      return Status::outOfMemory;
-  }
+  if (!makeStorage(result))
+    return Status::outOfMemory;
   return readWord({copy, size}) && appendWord(result, copy, size) ? Status::ok : Status::outOfMemory;
 }
 
 bool boundary::cloneInto(const Result& result, Result& copy) noexcept {
-  if (!result.storage || !result.wordCount)
+  if (!Access::wordCount(result))
     return true;
-  copy.storage = new (std::nothrow) Result::Storage{};
-  if (!copy.storage)
+  if (!makeStorage(copy))
     return false;
-  auto& s = *copy.storage;
-  if (!reserve(copy.words, s.wordCapacity, result.wordCount) ||
-      !reserve(copy.readings, s.readingCapacity, result.readingCount) ||
-      !reserve(copy.data, s.dataCapacity, result.storage->dataBytes))
+  auto& s = *Access::storage(copy);
+  if (!reserve(Access::words(copy), s.wordCapacity, 0, Access::wordCount(result)) ||
+      !reserve(Access::readings(copy), s.readingCapacity, 0, Access::readingCount(result)) ||
+      !reserve(Access::data(copy), s.dataCapacity, 0, Access::storage(result)->dataBytes))
     return false;
-  std::memcpy(copy.words, result.words, result.wordCount * sizeof(WordOffsets));
-  if (result.readingCount)
-    std::memcpy(copy.readings, result.readings, result.readingCount * sizeof(Reading));
-  std::memcpy(copy.data, result.data, result.storage->dataBytes);
-  copy.wordCount = result.wordCount;
-  copy.readingCount = result.readingCount;
-  s.dataBytes = result.storage->dataBytes;
+  std::copy_n(Access::words(result), Access::wordCount(result), Access::words(copy));
+  std::copy_n(Access::readings(result), Access::readingCount(result), Access::readings(copy));
+  std::copy_n(Access::data(result), Access::storage(result)->dataBytes, Access::data(copy));
+  Access::wordCount(copy) = Access::wordCount(result);
+  Access::readingCount(copy) = Access::readingCount(result);
+  s.dataBytes = Access::storage(result)->dataBytes;
   return true;
 }
 
@@ -160,9 +184,9 @@ Result::~Result() {
 }
 
 void clear(Result& result) noexcept {
-  result.wordCount = result.readingCount = 0;
-  if (result.storage)
-    result.storage->dataBytes = 0;
+  Access::wordCount(result) = Access::readingCount(result) = 0;
+  if (Access::storage(result))
+    Access::storage(result)->dataBytes = 0;
 }
 
 ReadingDetail detail(const Result& result, const WordId word, const std::size_t readingIndex) noexcept {
@@ -174,7 +198,8 @@ ReadingDetail detail(const Result& result, const WordId word, const std::size_t 
   const auto text = spelling(result, word);
   Change c{};
   if (r.changes) {
-    const auto* const pool = result.data + result.words[std::to_underlying(word)].firstData + text.size() + 2;
+    const auto* const pool =
+        Access::data(result) + Access::words(result)[std::to_underlying(word)].firstData + text.size() + 2;
     const unsigned at = unsigned(r.changes - 1) * 2;
     c = decodeChange(pool + (pool[at] | unsigned(pool[at + 1]) << 8));
   }
@@ -196,4 +221,105 @@ DictionaryForm dictionaryForm(const Result& result, const WordId word, const std
   return rel::dictionaryForm(r.entry, governedCase);
 }
 SpellingRule spellingRule(const std::uint8_t rule) noexcept { return parse::spellingRule(rule); }
+
+struct Sentence::Storage {
+  std::size_t disabledCapacity{}, linkCapacity{};
+};
+
+namespace {
+
+[[nodiscard]] bool holds(const Sentence& sentence, const Cell reading) {
+  return std::to_underlying(reading) < readings(result(sentence)).size();
+}
+
+[[nodiscard]] Status setDisabled(Sentence& sentence, const Cell reading, const bool value) {
+  if (!holds(sentence, reading))
+    return Status::invalidArgument;
+  Access::disabled(sentence)[std::to_underlying(reading)] = value;
+  return Status::ok;
+}
+
+[[nodiscard]] Link* findLink(Sentence& sentence, const Cell first, const Cell second, const LinkKind kind) {
+  for (auto& link : std::span{Access::links(sentence), Access::linkCount(sentence)})
+    if (link.first == first && link.second == second && link.kind == kind)
+      return &link;
+  return nullptr;
+}
+
+} // namespace
+
+Sentence::~Sentence() {
+  std::free(disabled);
+  std::free(links);
+  delete storage;
+}
+
+Status addWord(Sentence& sentence, const std::string_view spelling) noexcept {
+  if (spelling.find_first_of(" \t\n\v\f\r") != std::string_view::npos)
+    return Status::invalidArgument;
+  if (spelling.size() > kMaxWordLength)
+    return Status::inputTooLong;
+  char copy[kMaxWordLength];
+  std::ranges::copy(spelling, copy);
+  auto& words = Access::result(sentence);
+  if (!makeStorage(words) || !makeStorage(sentence) || !readWord({copy, spelling.size()}))
+    return Status::outOfMemory;
+  const auto before = readings(words).size();
+  const auto count = static_cast<std::size_t>(work().count);
+  if (count > kMaxSentenceReadings - before)
+    return Status::inputTooLong;
+  if (!reserve(Access::disabled(sentence), Access::storage(sentence)->disabledCapacity, before, count) ||
+      !appendWord(words, copy, spelling.size()))
+    return Status::outOfMemory;
+  std::fill_n(Access::disabled(sentence) + before, count, false);
+  return Status::ok;
+}
+
+Status disableReading(Sentence& sentence, const Cell reading) noexcept { return setDisabled(sentence, reading, true); }
+
+Status enableReading(Sentence& sentence, const Cell reading) noexcept { return setDisabled(sentence, reading, false); }
+
+Status setLink(Sentence& sentence, const Cell first, const Cell second, const LinkKind kind,
+               const bool possible) noexcept {
+  if (!holds(sentence, first) || !holds(sentence, second))
+    return Status::invalidArgument;
+  if (auto* const link = findLink(sentence, first, second, kind)) {
+    link->possible = possible;
+    return Status::ok;
+  }
+  auto& count = Access::linkCount(sentence);
+  assert(Access::storage(sentence));
+  if (!reserve(Access::links(sentence), Access::storage(sentence)->linkCapacity, count, 1))
+    return Status::outOfMemory;
+  Access::links(sentence)[count++] = {first, second, kind, possible};
+  return Status::ok;
+}
+
+Status removeLink(Sentence& sentence, const Cell first, const Cell second, const LinkKind kind) noexcept {
+  auto* const link = findLink(sentence, first, second, kind);
+  if (!link)
+    return Status::invalidArgument;
+  *link = Access::links(sentence)[--Access::linkCount(sentence)];
+  return Status::ok;
+}
+
+void clear(Sentence& sentence) noexcept {
+  clear(Access::result(sentence));
+  Access::linkCount(sentence) = 0;
+}
+
+Status clone(const Sentence& sentence, Sentence& copy) noexcept {
+  Sentence fresh;
+  const auto count = readings(result(sentence)).size();
+  const auto linkCount = Access::linkCount(sentence);
+  if (!boundary::cloneInto(result(sentence), Access::result(fresh)) || !makeStorage(fresh) ||
+      !reserve(Access::disabled(fresh), Access::storage(fresh)->disabledCapacity, 0, count) ||
+      !reserve(Access::links(fresh), Access::storage(fresh)->linkCapacity, 0, linkCount))
+    return Status::outOfMemory;
+  std::copy_n(Access::disabled(sentence), count, Access::disabled(fresh));
+  std::copy_n(Access::links(sentence), linkCount, Access::links(fresh));
+  Access::linkCount(fresh) = linkCount;
+  copy = std::move(fresh);
+  return Status::ok;
+}
 } // namespace whitaker

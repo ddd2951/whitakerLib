@@ -29,7 +29,6 @@
     <a class="win" data-win="trace" href="#trace">Trace</a>
     <a class="win" data-win="stats" href="#stats">Stats</a>
     <a class="win" data-win="api" href="#api">API</a>
-    <a class="win" data-win="sentence" href="#sentence">Sentence</a>
     <a id="open-library" data-overlay="reading-library" href="#reading-library" aria-haspopup="dialog">Your Library</a>
     <a class="win" data-win="input" href="#input">Add Text</a>
     <span class="utilities">
@@ -88,63 +87,46 @@
     <button type="button" data-close autofocus>Close</button></header>
     <section data-help="text">
       <h3>Reading the text</h3>
-      <p>Click or tap a word to see its possible readings. Close the popup by tapping the word again, clicking
-      outside it or pressing <kbd>Esc</kbd>. <a href="#explain" data-overlay="explain">Explain this answer</a>, at
-      the bottom of every popup, says what each line means.</p>
-      <p>Use the left and right arrow keys to move between words, and the up and down arrow keys to move between
-      lines.</p>
+      <p>Click or tap a word to see its readings, and press <kbd>Esc</kbd> to close them. The arrow keys move
+      between words and lines. <a href="#explain" data-overlay="explain">Explain this answer</a> says what each line
+      means.</p>
     </section>
     <section data-help="input">
       <h3>Adding text</h3>
-      <p>Type or paste Latin in <a class="win" data-win="input" href="#input">Add Text</a> and select “Read it” or
-      press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. You can also paste Latin anywhere on the reading page to open it
-      straight away.</p>
-      <p>To read a book, choose one from the list and select “Fetch”. Your browser downloads it from Perseus, so a
-      new book requires an internet connection; once it is open, you can keep reading it offline in this tab.</p>
-      <p>Every text remembers its own reading position. You can build your own little library of Latin books and
-      passages.</p>
+      <p>Paste Latin in <a class="win" data-win="input" href="#input">Add Text</a> and press
+      <kbd>Ctrl</kbd>+<kbd>Enter</kbd>, or paste it anywhere on the reading page. “Fetch” downloads a book from
+      Perseus, and once it is open you can read it offline in this tab. Every text keeps its place.</p>
     </section>
     <section data-help="about">
       <h3>How it works</h3>
-      <p>Rather than storing every form a Latin word can take, the dictionary stores its parts and the relationships
-      between them.</p>
-      <p>Two tries walk the word from opposite ends, one looking for stems and the other for endings. Where they meet,
-      the library knows which combinations Latin allows according to its dictionary data.</p>
-      <p>From 3.8 MB, it can produce over a million spellings and more than two million readings.</p>
+      <p>The dictionary stores the parts of a word, not every form it can take. Two tries walk the word from both
+      ends, one for stems and one for endings, and meet where Latin allows. From 3.8 MB it gives over two million
+      readings.</p>
     </section>
     <section data-help="trace" class="needs-trace">
       <h3>Following a lookup</h3>
-      <p>Enter a word to follow the steps the library takes to read it. See what it tried, what it found, and how each
-      reading came to be.</p>
-      <p>Choose “the whole text” to see where the library spends its time.</p>
+      <p>Follow a word through the library step by step, and see where each reading came from. Choose “the whole
+      text” to see where the time goes.</p>
     </section>
     <section data-help="stats" class="needs-trace">
       <h3>Looking at a whole text</h3>
-      <p>How many words in the <i>Aeneid</i> could be verbs? How many could be nouns? How long does it take to find
-      out?</p>
-      <p>Statistics looks at every reading the library returns for every word in your text, and measures how long
-      the library takes to find them.</p>
-      <p>A word can count as both a noun and a verb. These are possibilities, not decisions about what the author
-      meant.</p>
+      <p>Every reading of every word in your text, counted and timed. A word can count as both a noun and a verb,
+      because the library lists every reading the word allows.</p>
     </section>
     <section data-help="api">
       <h3>Using the library</h3>
-      <p>See a word go through the library’s API: the calls you would make in C++, C, Python or
-      JavaScript, and what each one returns. Choose the language and which functions to show.</p>
+      <p>See a word go through the library’s API, as you would call it in C++, C, Python or JavaScript.</p>
     </section>
     <section data-help="settings">
       <h3>Settings</h3>
-      <p>Choose a theme or follow your system settings.</p>
-      <p>Developer options contain things I’m testing to see how they might fit into the reader. They may be
-      incomplete, wrong, or disappear altogether.</p>
+      <p>Choose the theme, the navigation keys and whether to load the trace build.</p>
     </section>
     <section data-help="all" class="keyboard">
-      <h3>Moving around</h3>
-      <p>Press <kbd>Space</kbd> to open Your Library. Use the arrow keys to select a book or passage and
-      <kbd>Enter</kbd> to pick up where you left off.</p>
-      <p>Press <kbd>x</kbd> for the text, <kbd>p</kbd> for API<span class="needs-trace">,
-      <kbd>r</kbd> for Trace, <kbd>t</kbd> for Statistics</span>, <kbd>i</kbd> to add text, <kbd>n</kbd> for Info,
-      <kbd>g</kbd> for Settings and <kbd>?</kbd> for Help.</p>
+      <h3>Keys</h3>
+      <p>Press <kbd>Space</kbd> to open Your Library, then pick a text with the arrow keys and <kbd>Enter</kbd>.
+      Press <kbd>x</kbd> for the text, <kbd>p</kbd> for API<span class="needs-trace">, <kbd>r</kbd> for Trace,
+      <kbd>t</kbd> for Statistics</span>, <kbd>i</kbd> to add text, <kbd>n</kbd> for Info, <kbd>g</kbd> for Settings
+      and <kbd>?</kbd> for Help.</p>
     </section>
   </div>
 </dialog>
@@ -235,14 +217,6 @@
   <div id="api-view" class="debug-view"></div>
 </fieldset>
 
-<fieldset id="sentence" class="window">
-  <legend>Sentence</legend>
-  <p>The word you are on, its sentence taken apart as a reader learning Latin would by hand: the pieces, the main verb,
-  the likely subject. A test of how much the words alone show. <button id="ask-word" type="button">copy word for
-  Google help</button></p>
-  <div id="sentence-view" class="debug-view sentence-view"></div>
-</fieldset>
-
 <fieldset id="settings" class="window">
   <legend>Settings</legend>
   <p>Theme:
@@ -257,9 +231,6 @@
   <p><label><input type="checkbox" id="trace-build"> Enable trace build</label></p>
   <p class="dim">Loads a separate build of the library with tracing enabled (4 MB). Makes Trace and Statistics
   available.</p>
-  <p><label><input type="checkbox" id="experiments"> Developer options</label></p>
-  <p class="dim">Things I’m testing to see how they might fit into the reader. They may be incomplete, wrong, or
-  disappear altogether.</p>
   <p class="dim">Settings and texts are saved in this browser.</p>
   <p><button id="clear-library" type="button" disabled>Clear Your Library</button></p>
   <p id="library-settings-status" class="dim" role="status"></p>

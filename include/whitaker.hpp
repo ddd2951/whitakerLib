@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <ranges>
 #include <span>
@@ -175,6 +176,10 @@ struct Row {
 };
 static_assert(std::is_trivially_copyable_v<Row>);
 
+namespace boundary {
+struct Access;
+} // namespace boundary
+
 // INFO: Owns the words and readings; allocates on first use.
 class Result {
 public:
@@ -185,22 +190,39 @@ public:
 
   struct Storage;
 
+private:
   WordOffsets* words = nullptr;
   Reading* readings = nullptr;
   unsigned char* data = nullptr;
   std::size_t wordCount = 0;
   std::size_t readingCount = 0;
   Storage* storage = nullptr;
+
+  friend struct boundary::Access;
+
+  friend void swap(Result& a, Result& b) noexcept {
+    std::swap(a.words, b.words);
+    std::swap(a.readings, b.readings);
+    std::swap(a.data, b.data);
+    std::swap(a.wordCount, b.wordCount);
+    std::swap(a.readingCount, b.readingCount);
+    std::swap(a.storage, b.storage);
+  }
 };
 
-inline void swap(Result& a, Result& b) noexcept {
-  std::swap(a.words, b.words);
-  std::swap(a.readings, b.readings);
-  std::swap(a.data, b.data);
-  std::swap(a.wordCount, b.wordCount);
-  std::swap(a.readingCount, b.readingCount);
-  std::swap(a.storage, b.storage);
-}
+// INFO: The library's own way into the arrays and counts of a Result or a Sentence. A const one gives them read-only.
+struct boundary::Access {
+  static auto& words(auto& result) noexcept { return result.words; }
+  static auto& readings(auto& result) noexcept { return result.readings; }
+  static auto& data(auto& result) noexcept { return result.data; }
+  static auto& wordCount(auto& result) noexcept { return result.wordCount; }
+  static auto& readingCount(auto& result) noexcept { return result.readingCount; }
+  static auto& storage(auto& owner) noexcept { return owner.storage; }
+  static auto& result(auto& sentence) noexcept { return sentence.result; }
+  static auto& disabled(auto& sentence) noexcept { return sentence.disabled; }
+  static auto& links(auto& sentence) noexcept { return sentence.links; }
+  static auto& linkCount(auto& sentence) noexcept { return sentence.linkCount; }
+};
 
 inline Result::Result(Result&& other) noexcept { swap(*this, other); }
 
@@ -241,36 +263,38 @@ WHITAKER_TAG(bind) WHITAKER_TAG(api) void clear(Result& result) noexcept;
 }
 
 WHITAKER_TAG(bind) [[nodiscard]] inline std::size_t wordCount(const Result& result) noexcept {
-  return result.wordCount;
+  return boundary::Access::wordCount(result);
 }
 
 // INFO: The word as it was given, NUL-terminated.
 WHITAKER_TAG(bind) [[nodiscard]] inline std::string_view spelling(const Result& result, WordId word) noexcept {
   const auto w = std::to_underlying(word);
-  if (w >= result.wordCount)
+  if (w >= boundary::Access::wordCount(result))
     return {};
-  const auto* data = result.data + result.words[w].firstData;
+  const auto* data = boundary::Access::data(result) + boundary::Access::words(result)[w].firstData;
   return {reinterpret_cast<const char*>(data + 1), std::size_t(*data & boundary::kSpellingSizeMask)};
 }
 
 // INFO: Whether rarer readings of the word were left out, as WORDS does.
 WHITAKER_TAG(bind) [[nodiscard]] inline bool trimmed(const Result& result, WordId word) noexcept {
   const auto w = std::to_underlying(word);
-  return w < result.wordCount && (result.data[result.words[w].firstData] & boundary::kTrimmedFlag) != 0;
+  return w < boundary::Access::wordCount(result) &&
+         (boundary::Access::data(result)[boundary::Access::words(result)[w].firstData] & boundary::kTrimmedFlag) != 0;
 }
 
 [[nodiscard]] inline std::span<const Reading> readings(const Result& result, WordId word) noexcept {
   const auto w = std::to_underlying(word);
-  if (w >= result.wordCount)
+  if (w >= boundary::Access::wordCount(result))
     return {};
-  const auto first = result.words[w].firstReading;
-  const auto end = w + 1 < result.wordCount ? result.words[w + 1].firstReading : result.readingCount;
-  return {result.readings + first, end - first};
+  const auto first = boundary::Access::words(result)[w].firstReading;
+  const auto end = w + 1 < boundary::Access::wordCount(result) ? boundary::Access::words(result)[w + 1].firstReading
+                                                               : boundary::Access::readingCount(result);
+  return {boundary::Access::readings(result) + first, end - first};
 }
 
 // INFO: Every reading of every word, in order.
 [[nodiscard]] inline std::span<const Reading> readings(const Result& result) noexcept {
-  return {result.readings, result.readingCount};
+  return {boundary::Access::readings(result), boundary::Access::readingCount(result)};
 }
 
 WHITAKER_TAG(bind) [[nodiscard]] inline std::size_t readingCount(const Result& result, WordId word) noexcept {
@@ -283,7 +307,7 @@ WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) ReadingDetail detail(const Re
 
 // INFO: The whole result as a table of Rows, in order.
 WHITAKER_TAG(bind) [[nodiscard]] inline auto rows(const Result& result) noexcept {
-  return std::views::iota(std::size_t{0}, result.wordCount) | std::views::transform([&result](std::size_t w) {
+  return std::views::iota(std::size_t{0}, wordCount(result)) | std::views::transform([&result](std::size_t w) {
            const WordId word{w};
            const auto all = readings(result, word);
            return std::views::iota(std::size_t{0}, std::max<std::size_t>(all.size(), 1)) |
@@ -305,10 +329,135 @@ WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) DictionaryWordStems stems(Dic
 
 // INFO: The reading's dictionary form, empty for a Roman numeral or when WORDS gives none.
 WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) DictionaryForm dictionaryForm(const Result& result, WordId word,
-                                                                                std::size_t readingIndex) noexcept;
+                                                                                 std::size_t readingIndex) noexcept;
 
 // INFO: Zeroed for rule 0, which is none.
 WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) SpellingRule spellingRule(std::uint8_t rule) noexcept;
+
+// INFO: A reading's place among all the sentence's readings, word after word.
+enum class Cell : std::uint16_t {};
+
+// INFO: The app names its values, and the library never reads them.
+enum class LinkKind : std::uint16_t {};
+
+struct Link {
+  Cell first{};
+  Cell second{};
+  LinkKind kind{};
+  bool possible{};
+};
+static_assert(std::is_trivially_copyable_v<Link>);
+
+inline constexpr std::size_t kMaxSentenceReadings =
+    std::size_t{std::numeric_limits<std::underlying_type_t<Cell>>::max()} + 1;
+
+// INFO: A Result with a flag on each reading and links between them. It allocates on first use.
+// NOTE: addWord and setLink may move the arrays, and removeLink reorders the links. A Cell lasts until clear().
+class Sentence {
+public:
+  Sentence() noexcept = default;
+  WHITAKER_TAG(api) ~Sentence();
+  Sentence(Sentence&& other) noexcept;
+  Sentence& operator=(Sentence&& other) noexcept;
+
+  struct Storage;
+
+private:
+  Result result{};
+  bool* disabled = nullptr;
+  Link* links = nullptr;
+  std::size_t linkCount = 0;
+  Storage* storage = nullptr;
+
+  friend struct boundary::Access;
+
+  friend void swap(Sentence& a, Sentence& b) noexcept {
+    swap(a.result, b.result);
+    std::swap(a.disabled, b.disabled);
+    std::swap(a.links, b.links);
+    std::swap(a.linkCount, b.linkCount);
+    std::swap(a.storage, b.storage);
+  }
+};
+
+inline Sentence::Sentence(Sentence&& other) noexcept { swap(*this, other); }
+
+inline Sentence& Sentence::operator=(Sentence&& other) noexcept {
+  swap(*this, other);
+  return *this;
+}
+
+static_assert(!std::is_copy_constructible_v<Sentence>);
+
+// NOTE: The library never checks whether a reading or a link is right.
+
+// INFO: InvalidArgument for a spelling with whitespace. InputTooLong for one past kMaxWordLength or for more than
+//  kMaxSentenceReadings readings. On an error the sentence is unchanged.
+WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status addWord(Sentence& sentence,
+                                                                  std::string_view spelling) noexcept;
+WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status disableReading(Sentence& sentence, Cell reading) noexcept;
+WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status enableReading(Sentence& sentence, Cell reading) noexcept;
+// INFO: Adds the link, or sets its possible when first, second and kind are already linked.
+WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status setLink(Sentence& sentence, Cell first, Cell second,
+                                                                  LinkKind kind, bool possible) noexcept;
+WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status removeLink(Sentence& sentence, Cell first, Cell second,
+                                                                     LinkKind kind) noexcept;
+WHITAKER_TAG(bind) WHITAKER_TAG(api) void clear(Sentence& sentence) noexcept;
+[[nodiscard]] WHITAKER_TAG(api) Status clone(const Sentence& sentence, Sentence& copy) noexcept;
+
+// INFO: The sentence's words and readings, for every call that reads a Result.
+[[nodiscard]] inline const Result& result(const Sentence& sentence) noexcept {
+  return boundary::Access::result(sentence);
+}
+
+// INFO: The sentence's words, read as Result's calls read them.
+WHITAKER_TAG(bind) [[nodiscard]] inline std::size_t wordCount(const Sentence& sentence) noexcept {
+  return wordCount(result(sentence));
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline std::string_view spelling(const Sentence& sentence, WordId word) noexcept {
+  return spelling(result(sentence), word);
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline std::size_t readingCount(const Sentence& sentence, WordId word) noexcept {
+  return readingCount(result(sentence), word);
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline ReadingDetail detail(const Sentence& sentence, WordId word,
+                                                             std::size_t readingIndex) noexcept {
+  return detail(result(sentence), word, readingIndex);
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline DictionaryForm dictionaryForm(const Sentence& sentence, WordId word,
+                                                                      std::size_t readingIndex) noexcept {
+  return dictionaryForm(result(sentence), word, readingIndex);
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline std::span<const Link> links(const Sentence& sentence) noexcept {
+  return {boundary::Access::links(sentence), boundary::Access::linkCount(sentence)};
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline std::size_t linkCount(const Sentence& sentence) noexcept {
+  return links(sentence).size();
+}
+
+// INFO: Empty past the end.
+WHITAKER_TAG(bind) [[nodiscard]] inline Link link(const Sentence& sentence, std::size_t index) noexcept {
+  return index < linkCount(sentence) ? links(sentence)[index] : Link{};
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline bool disabled(const Sentence& sentence, const Cell reading) noexcept {
+  const auto r = std::to_underlying(reading);
+  return r < readings(result(sentence)).size() && boundary::Access::disabled(sentence)[r];
+}
+
+WHITAKER_TAG(bind) [[nodiscard]] inline std::optional<Cell> cell(const Sentence& sentence, const WordId word,
+                                                                 const std::size_t reading) noexcept {
+  const auto all = readings(result(sentence), word);
+  if (reading >= all.size())
+    return std::nullopt;
+  return Cell(static_cast<std::size_t>(all.data() - readings(result(sentence)).data()) + reading);
+}
 
 } // namespace whitaker
 

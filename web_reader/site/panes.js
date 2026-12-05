@@ -1,12 +1,8 @@
-// INFO: The windows from the inspector's traced build (debug.js): trace, statistics and the sentence (an experiment).
+// INFO: The windows from the inspector's traced build (debug.js): trace and statistics.
 //  A text is read into the build once and shared.
 import * as debug from './debug.js';
 import { $, count, element } from './dom.js';
 import * as popup from './popup.js';
-import { copy, question, sentenceQuestion } from './sentence/ask.js';
-import * as highlights from './sentence/highlights.js';
-import * as sentenceView from './sentence/sentence.js';
-import { wordsOf } from './sentence/text.js';
 import * as text from './text.js';
 
 const STEP = 50;
@@ -94,57 +90,4 @@ export async function statistics() {
     counted = null;
     view.textContent = `Could not read the text into the trace build: ${error.message}`;
   }
-}
-
-// INFO: The sentence window, for word i, in the old inspector's terms: the text as one string, its words split as
-//  text.js splits them, and the build's readings HTML and marks.
-let guessed = null;
-let oldWords = [];
-let shownWord = null;
-
-export async function sentence(i = text.last) {
-  const view = $('sentence-view');
-  if (text.words.length === 0) {
-    view.textContent = 'No text yet. Press i to add text.';
-    return;
-  }
-  if (i === null) {
-    view.textContent = 'Open a word in the text first, then come back here.';
-    return;
-  }
-  try {
-    const inspector = await inspectorBuild(view);
-    if (guessed !== text.words) {
-      view.textContent = `Reading ${count(text.words.length)} words …`;
-      await drawn();
-      inspector.text(text.words);
-      oldWords = wordsOf(text.source);
-      console.assert(oldWords.length === text.words.length, 'sentence/text.js and text.js split the words alike');
-      highlights.load(text.source, oldWords, inspector.marks());
-      guessed = text.words;
-    }
-    shownWord = i;
-    sentenceView.render(view, { text: text.source, words: oldWords, i, readingsHtmlOf: j => inspector.readings(j) });
-  } catch (error) {
-    view.textContent = `Could not read the text into the trace build: ${error.message}`;
-  }
-}
-
-// NOTE: The word or its sentence as a question for a search, copied; if the browser won't copy, shown to copy by hand.
-export async function ask(whole, button) {
-  if (shownWord === null || guessed !== text.words) return;
-  const inspector = await debug.load(() => {});
-  const book = $('text-name').textContent;
-  const readingsHtmlOf = j => inspector.readings(j);
-  const asked = whole
-    ? sentenceQuestion({ text: text.source, words: oldWords, i: shownWord, book, readingsHtmlOf,
-                         isVerbal: j => highlights.isVerbal(j) })
-    : question({ text: text.source, words: oldWords, i: shownWord, book, readingsHtml: readingsHtmlOf(shownWord) });
-  if (await copy(asked)) {
-    const label = button.textContent;
-    button.textContent = 'Copied ✓';
-    setTimeout(() => { button.textContent = label; }, 1500);
-    return;
-  }
-  $('sentence-view').replaceChildren(element('pre', 'asked', asked));
 }

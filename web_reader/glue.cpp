@@ -73,23 +73,6 @@ template <typename E, typename T> [[nodiscard]] const char* nameOf(T value) {
   }
   return nullptr;
 }
-[[nodiscard]] const char* kindName(latin::Part part, unsigned kind) {
-  if (!kind)
-    return nullptr;
-  const auto value = static_cast<std::uint8_t>(kind);
-  switch (part) {
-    case latin::Part::noun:
-      return latin::name(latin::NounKind{value});
-    case latin::Part::pronoun:
-      return latin::name(latin::PronounKind{value});
-    case latin::Part::packon:
-      return latin::name(latin::PackonKind{value});
-    case latin::Part::verb:
-      return latin::name(latin::VerbKind{value});
-    default:
-      return nullptr;
-  }
-}
 enum class Field : unsigned char {
   part,
   caseOf,
@@ -157,51 +140,6 @@ template <typename T> [[nodiscard]] std::string_view inWords(Field field, T valu
     if (w.field == field && w.value == byte(value))
       return brief ? w.brief : w.full;
   return "";
-}
-
-[[nodiscard]] std::string ordinal(unsigned n) {
-  if (n < 1 || n > 9)
-    return "";
-  return std::to_string(n) + (n == 1 ? "st" : n == 2 ? "nd" : n == 3 ? "rd" : "th");
-}
-
-void append(std::string& out, std::string_view word) {
-  if (word.empty())
-    return;
-  if (!out.empty())
-    out += ' ';
-  out += word;
-}
-
-[[nodiscard]] std::string formInWords(const latin::Analysis& g, bool brief = false) {
-  std::string out;
-  if (g.person.value)
-    append(out, brief ? std::to_string(g.person.value) : ordinal(g.person.value) + " person");
-  else
-    append(out, inWords(Field::caseOf, g.caseOf, brief));
-  append(out, inWords(Field::number, g.number, brief));
-  append(out, inWords(Field::gender, g.gender, brief));
-  append(out, inWords(Field::comparison, g.comparison, brief));
-  append(out, inWords(Field::tense, g.tense, brief));
-  append(out, inWords(Field::voice, g.voice, brief));
-  append(out, inWords(Field::mood, g.mood, brief));
-  if (g.part == latin::Part::supine)
-    append(out, "supine");
-  return out;
-}
-
-[[nodiscard]] std::string classInWords(const latin::DictionaryWord& word) {
-  std::string out{inWords(Field::part, word.part)};
-  const std::string nth = ordinal(word.which.value);
-  if (nth.empty() || out.empty())
-    return out;
-  if (word.part == latin::Part::verb)
-    out += ", " + nth + " conjugation";
-  else if (word.part == latin::Part::adjective && word.which.value == 1)
-    out += ", 1st/2nd declension";
-  else if (word.part == latin::Part::noun || word.part == latin::Part::adjective || word.part == latin::Part::pronoun)
-    out += ", " + nth + " declension";
-  return out;
 }
 
 [[nodiscard]] std::string_view stemInWords(latin::Part part, std::uint8_t key) {
@@ -433,14 +371,6 @@ struct PassRun {
   return out;
 }
 
-[[nodiscard]] std::string stemsLine(const whitaker::DictionaryWordStems& stems) {
-  std::string out;
-  for (unsigned i = 0; i < stems.count; ++i)
-    if (i == 0 || std::string_view{stems.stems[i].spelling} != stems.stems[i - 1].spelling)
-      out += (out.empty() ? "stems " : ", ") + std::string{stems.stems[i].spelling};
-  return out;
-}
-
 struct Value {
   std::string_view field;
   std::string value;
@@ -520,57 +450,6 @@ void reading(std::size_t n, const whitaker::Form& form) {
       .element("span", "n", std::to_string(n))
       .element("span", "split", *form.ending ? std::string{form.stemSpelling} + "|" + form.ending : form.stemSpelling)
       .open("div", "body");
-}
-
-void readable(const Word& word) {
-  Html& h = html;
-  if (readingCount(word) == 0 && word.status == whitaker::Status::ok) {
-    h.element("p", "none", "Not in whitakerLib's dictionary.");
-    return;
-  }
-  if (readingCount(word) == 0)
-    return noReadings(word, "");
-  std::size_t n = 0;
-  for (const Block& record : recordsOf(word)) {
-    const latin::DictionaryWord& e = head(record).dictionaryWord;
-    const whitaker::DictionaryWordId id = head(record).dictionaryWordId;
-    const std::string route = routeOf(record), addons = addonsLine(record), cls = classInWords(e);
-    const std::string meaning{orEmpty(head(record).meaning)};
-    h.open("div", "record")
-        .element("div", "meaning",
-                 id == whitaker::kNoDictionaryWord ? std::to_string(e.numeralValue.value) + " " + meaning : meaning);
-    h.element(
-        "div", "meta",
-        joined({cls.empty() ? orEmpty(head(record).partName) : cls, stemsLine(whitaker::stems(id)),
-                route == "direct" ? "" : route, spellingLine(record), addons.empty() ? "" : "add-ons: " + addons}));
-    for (std::size_t f = record.first; f < record.first + record.count; ++f) {
-      const whitaker::Form& form = loadedText.details[f].form;
-      const std::uint8_t stem = loadedText.details[f].stemKey;
-      const std::string_view stemWords = stem == 0 ? "" : stemInWords(e.part, stem);
-      const std::string grammar = grammarOf(form), words = formInWords(form.grammar);
-      const char* age = nameOf<latin::Age>(form.inflectionAge);
-      const char* frequency = nameOf<latin::Frequency>(form.inflectionFrequency);
-      reading(++n, form);
-      h.element("div", "in-words", words.empty() ? grammar : words);
-      h.element("div", "meta",
-                joined({grammar, stemWords.empty() ? "" : std::string{stemWords} + " (" + std::to_string(stem) + ")",
-                        age ? "age " + std::string{age} : "", frequency ? "frequency " + std::string{frequency} : ""}));
-      h.close("div").close("div");
-    }
-    const auto labelled = [](std::string_view label, const char* value) {
-      return value ? std::string{label} + " " + value : std::string{};
-    };
-    h.element("div", "meta entry",
-              joined({id == whitaker::kNoDictionaryWord ? "no dictionary word"
-                                                        : "dictionary word " + std::to_string(std::to_underlying(id)),
-                      orEmpty(kindName(e.part, e.kind.value)), labelled("age", nameOf<latin::Age>(e.age)),
-                      labelled("frequency", nameOf<latin::Frequency>(e.frequency)),
-                      labelled("area", nameOf<latin::Area>(e.area)),
-                      labelled("geography", nameOf<latin::Geography>(e.geography)),
-                      labelled("source", nameOf<latin::Source>(e.source)),
-                      e.numeralValue.value ? "value " + std::to_string(e.numeralValue.value) : ""}));
-    h.close("div");
-  }
 }
 
 void traced(const Word& word) {
@@ -909,60 +788,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char* inspector_view(unsigned view, unsign
           .add(word.spelling)
           .element("span", "count", " ×" + std::to_string(g.count))
           .close("div");
-    if (view == 0)
-      readable(word);
-    else
-      traced(word);
+    traced(word);
   }
   return h.text();
-}
-
-// INFO: For the sentence window's guesses (site/sentence/highlights.js, sentence.js): four hex digits a word in
-//  the text, its flags, from its readings. Which reading is right in its sentence is the page's guess, not this.
-constexpr unsigned kFinite = 1; // some reading is a verb with a person (indicative, subjunctive, imperative)
-constexpr unsigned kInfinitive = 4;
-constexpr unsigned kUnknown = 8;
-constexpr unsigned kParticiple = 16;
-constexpr unsigned kQue = 32; // some reading carries the tackon -que
-constexpr unsigned kAblative = 64;
-constexpr unsigned kNotVerb = 128;        // some reading is another part of speech (a participle counts as one)
-constexpr unsigned kOnlyNominative = 256; // every reading is a nominative: a likely subject
-constexpr unsigned kNominative = 512;     // some reading is
-
-extern "C" EMSCRIPTEN_KEEPALIVE const char* inspector_marks() {
-  std::vector<unsigned> marks(loadedText.words.size(), 0);
-  for (std::size_t w = 0; w < loadedText.words.size(); ++w) {
-    unsigned m = 0;
-    std::size_t nominative = 0;
-    std::size_t all = 0;
-    for (const Block& record : recordsOf(loadedText.words[w]))
-      for (std::size_t f = record.first; f < record.first + record.count; ++f) {
-        const whitaker::ReadingDetail& d = loadedText.details[f];
-        const latin::Mood mood = d.form.grammar.mood;
-        const bool isFinite =
-            d.form.grammar.part == latin::Part::verb &&
-            (mood == latin::Mood::indicative || mood == latin::Mood::subjunctive || mood == latin::Mood::imperative);
-        nominative += d.form.grammar.caseOf == latin::Case::nominative;
-        m |= d.form.grammar.caseOf == latin::Case::nominative ? kNominative : 0;
-        ++all;
-        m |= isFinite ? kFinite : 0;
-        m |= mood == latin::Mood::infinitive ? kInfinitive : 0;
-        m |= d.form.grammar.part == latin::Part::participle ? kParticiple : 0;
-        m |= d.form.grammar.caseOf == latin::Case::ablative ? kAblative : 0;
-        m |= d.form.grammar.part != latin::Part::verb ? kNotVerb : 0;
-        for (const whitaker::AddonStep& step : std::span{d.addons, d.addonCount})
-          m |= orEmpty(whitaker::addonSpelling(step.id)) == "que" ? kQue : 0;
-      }
-    m |= all == 0 ? kUnknown : 0;
-    m |= all && nominative == all ? kOnlyNominative : 0;
-    marks[w] = m;
-  }
-  reply.clear();
-  constexpr std::string_view kHex = "0123456789abcdef";
-  for (const std::uint32_t w : loadedText.occurrences)
-    for (int shift = 12; shift >= 0; shift -= 4)
-      reply += kHex[(marks[w] >> shift) & 15];
-  return reply.c_str();
 }
 
 extern "C" EMSCRIPTEN_KEEPALIVE unsigned inspector_time() {

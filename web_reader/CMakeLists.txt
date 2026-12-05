@@ -33,14 +33,12 @@ foreach(target whitaker_wasm whitaker_inspector_wasm)
     )
 endforeach()
 target_link_options(whitaker_wasm PRIVATE -sEXPORTED_FUNCTIONS=_read_text,_word,_lookup,_api,_malloc,_free)
-set(WHITAKER_INSPECTOR_EXPORTS _inspector_load _inspector_select _inspector_view _inspector_time _inspector_marks
-    _malloc _free)
+set(WHITAKER_INSPECTOR_EXPORTS _inspector_load _inspector_select _inspector_view _inspector_time _malloc _free)
 list(JOIN WHITAKER_INSPECTOR_EXPORTS "," WHITAKER_INSPECTOR_EXPORTS)
 target_link_options(whitaker_inspector_wasm PRIVATE -sEXPORTED_FUNCTIONS=${WHITAKER_INSPECTOR_EXPORTS})
 
 foreach(file index.html style.css icon.svg books.json api.js debug.js dom.js
         finder.js head.js library.js numbers.js page.js panes.js popup.js reading-library.js
-        tei.js text.js wasm.js windows.js sentence/ask.js sentence/highlights.js
-        sentence/sentence.js sentence/text.js)
+        tei.js text.js wasm.js windows.js)
     configure_file(site/${file} ${WHITAKER_SITE}/${file} COPYONLY)
 endforeach()

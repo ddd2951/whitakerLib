@@ -5,6 +5,7 @@
 //  writing it. Checked at compile time: every gate names a step, and no gate waits on itself through others.
 #include "execution_steps/steps.hpp"
 #include "execution_steps/tags.hpp"
+#include "util/reflect_util.hpp"
 
 #include <algorithm>
 #include <array>
@@ -35,8 +36,8 @@ consteval std::vector<info> stepsIn(const info scope) {
 
 consteval std::vector<info> gatesOf(const info step) {
   std::vector<info> gates{};
-  for (const info annotation : std::meta::annotations_of_with_type(step, ^^execution_steps::tag::Gate))
-    gates.push_back(std::meta::extract<execution_steps::tag::Gate>(annotation).step);
+  for (const auto gate : util::tags<execution_steps::tag::Gate>(step))
+    gates.push_back(gate.step);
   return gates;
 }
 
@@ -47,10 +48,10 @@ struct Access {
 
 consteval std::vector<Access> accessesOf(const info step) {
   std::vector<Access> accesses{};
-  for (const info annotation : std::meta::annotations_of_with_type(step, ^^execution_steps::tag::Reads))
-    accesses.push_back({std::meta::extract<execution_steps::tag::Reads>(annotation).value, false});
-  for (const info annotation : std::meta::annotations_of_with_type(step, ^^execution_steps::tag::Writes))
-    accesses.push_back({std::meta::extract<execution_steps::tag::Writes>(annotation).value, true});
+  for (const auto reads : util::tags<execution_steps::tag::Reads>(step))
+    accesses.push_back({reads.value, false});
+  for (const auto writes : util::tags<execution_steps::tag::Writes>(step))
+    accesses.push_back({writes.value, true});
   return accesses;
 }
 

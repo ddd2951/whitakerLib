@@ -6,6 +6,7 @@
 #include <type_traits>
 
 #include "latin.hpp"
+#include "util/reflect_util.hpp"
 
 namespace latin {
 
@@ -183,9 +184,7 @@ static_assert(std::is_trivially_copyable_v<Tackon>);
 using Addon = std::variant<addon::Prefix, addon::Suffix, addon::Tackon>;
 static_assert(std::is_trivially_copyable_v<Addon>);
 
-template <typename T> consteval Part partTag() {
-  return std::meta::extract<Part>(std::meta::annotations_of_with_type(^^T, ^^Part)[0]);
-}
+template <typename T> consteval Part partTag() { return util::onlyTag<Part>(^^T); }
 
 template <typename... Alternative> [[nodiscard]] constexpr Part partOf(const std::variant<Alternative...>& grammar) {
   return std::visit([]<typename T>(const T&) { return partTag<T>(); }, grammar);

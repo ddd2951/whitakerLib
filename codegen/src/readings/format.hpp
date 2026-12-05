@@ -23,12 +23,8 @@ consteval unsigned maximum(const info type, const info field) {
       n = std::max(n, unsigned(util::valueOf(e)));
     return n;
   }
-  auto tags = std::meta::annotations_of_with_type(field, ^^latin::tag::Limit);
-  if (tags.empty())
-    tags = std::meta::annotations_of_with_type(type, ^^latin::tag::Limit);
-  if (tags.size() != 1)
-    std::abort();
-  return std::meta::extract<latin::tag::Limit>(tags[0]).maximum;
+  const info holder = util::tag<latin::tag::Limit>(field) ? field : type;
+  return util::onlyTag<latin::tag::Limit>(holder).maximum;
 }
 
 consteval std::vector<info> fields(latin::Part part) {
@@ -38,8 +34,7 @@ consteval std::vector<info> fields(latin::Part part) {
   for (const auto t : std::meta::members_of(^^latin::inflected, kContext)) {
     if (!std::meta::is_type(t) || !std::meta::is_class_type(t))
       continue;
-    const auto tags = std::meta::annotations_of_with_type(t, ^^latin::Part);
-    if (tags.empty() || std::meta::extract<latin::Part>(tags[0]) != part)
+    if (util::tag<latin::Part>(t) != part)
       continue;
     for (const auto f : std::meta::nonstatic_data_members_of(t, kContext)) {
       auto name = std::meta::identifier_of(f);
@@ -57,12 +52,7 @@ consteval std::vector<info> fields(latin::Part part) {
   return out;
 }
 
-consteval latin::tag::Slot slot(const info field) {
-  const auto tags = std::meta::annotations_of_with_type(field, ^^latin::tag::Slot);
-  if (tags.size() != 1)
-    std::abort();
-  return std::meta::extract<latin::tag::Slot>(tags[0]);
-}
+consteval latin::tag::Slot slot(const info field) { return util::onlyTag<latin::tag::Slot>(field); }
 
 consteval std::string spelled(const info type) {
   return std::meta::is_arithmetic_type(type) ? "std::uint8_t" : std::string(std::meta::display_string_of(type));
@@ -85,17 +75,14 @@ consteval std::string text() {
     if (!is_type(t) || !is_enum_type(t) || !has_identifier(t))
       continue;
     const std::string name(identifier_of(t));
-    out += "[[nodiscard]] constexpr const char* name(" + name + " value) noexcept {\n  switch (value) {\n";
-    for (const auto e : enumerators_of(t))
-      out += "  case " + name + "::" + std::string(identifier_of(e)) + ": return \"" + std::string(util::wordsName(e)) +
-             "\";\n";
-    out += "  }\n  return nullptr;\n}\n";
+    out += util::switchOver(
+        t, "[[nodiscard]] constexpr const char* name(" + name + " value) noexcept", name,
+        [](const info e) { return "\"" + std::string(util::wordsName(e)) + "\""; }, "nullptr");
     if (!util::isReaderFacing(t))
       continue;
-    out += "[[nodiscard]] constexpr const char* label(" + name + " value) noexcept {\n  switch (value) {\n";
-    for (const auto e : enumerators_of(t))
-      out += "  case " + name + "::" + std::string(identifier_of(e)) + ": return \"" + util::label(e) + "\";\n";
-    out += "  }\n  return nullptr;\n}\n";
+    out += util::switchOver(
+        t, "[[nodiscard]] constexpr const char* label(" + name + " value) noexcept", name,
+        [](const info e) { return "\"" + util::label(e) + "\""; }, "nullptr");
   }
   if (maximum(^^latin::Age,
               {

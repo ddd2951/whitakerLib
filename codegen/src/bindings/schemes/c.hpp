@@ -30,7 +30,11 @@ consteval std::string snake(std::string_view name, bool upper) {
 
 consteval std::string structName(info t) { return "Whitaker" + std::string{std::meta::identifier_of(t)}; }
 
-consteval bool hasC(info function) { return !isRange(clean(std::meta::return_type_of(function))); }
+// NOTE: An optional has a begin() too, but comes back through a pointer.
+consteval bool hasC(info function) {
+  const info t = clean(std::meta::return_type_of(function));
+  return !isRange(t) || isOptional(t);
+}
 
 consteval std::vector<info> cFunctions() {
   std::vector<info> out;
@@ -46,6 +50,8 @@ consteval void collectAfterFields(info type, std::vector<info>& structs) {
   const info t = clean(type);
   if (is_array_type(t))
     return collectAfterFields(remove_extent(t), structs);
+  if (isOptional(t))
+    return collectAfterFields(template_arguments_of(t)[0], structs);
   if (!is_class_type(t) || isTypedNumber(t) || t == dealias(^^std::string_view) ||
       std::ranges::find(structs, t) != structs.end())
     return;
@@ -102,8 +108,8 @@ consteval std::string parameter(info p) {
   using namespace std::meta;
   const std::string name{identifier_of(p)};
   const info t = clean(type_of(p));
-  if (t == ^^whitaker::Result)
-    return std::string{is_const(remove_reference(type_of(p))) ? "const " : ""} + "WhitakerResult* " + name;
+  if (isBoundClass(t))
+    return std::string{is_const(remove_reference(type_of(p))) ? "const " : ""} + structName(t) + "* " + name;
   if (t == dealias(^^std::string_view))
     return "const char* " + name + ", size_t " + name + "Size";
   if (is_enum_type(t) && !isHandle(t))
@@ -111,7 +117,17 @@ consteval std::string parameter(info p) {
   return fieldType(t) + " " + name;
 }
 
-// INFO: A tagged call as C spells it; a function returning a range has none.
+// INFO: The C name of a tagged call. A call on any class but Result carries the class name, as in
+//  whitaker_sentence_clear.
+consteval std::string cName(info f) {
+  const info owner = ownerOf(f);
+  const bool prefixed = owner != info{} && owner != ^^whitaker::Result;
+  return "whitaker_" + (prefixed ? snake(std::meta::identifier_of(owner), false) + "_" : std::string{}) +
+         snake(std::meta::identifier_of(f), false);
+}
+
+// INFO: A tagged call as C spells it. A function returning a range has none. An optional comes back through a pointer
+//  named after the call, and the call returns whether there was one.
 consteval std::string call(info f) {
   using namespace std::meta;
   if (!hasC(f))
@@ -122,16 +138,18 @@ consteval std::string call(info f) {
     list += (list.empty() ? "" : ", ") + name +
             (clean(type_of(p)) == dealias(^^std::string_view) ? ", " + name + "Size" : "");
   }
-  return "whitaker_" + snake(identifier_of(f), false) + "(" + list + ")";
+  if (isOptional(clean(return_type_of(f))))
+    list += ", &" + std::string{identifier_of(f)};
+  return cName(f) + "(" + list + ")";
 }
 
 consteval std::string argument(info p) {
   using namespace std::meta;
   const std::string name{identifier_of(p)};
   const info t = clean(type_of(p));
-  if (t == ^^whitaker::Result)
-    return "*reinterpret_cast<" + std::string{is_const(remove_reference(type_of(p))) ? "const " : ""} +
-           "whitaker::Result*>(" + name + ")";
+  if (isBoundClass(t))
+    return "*reinterpret_cast<" + std::string{is_const(remove_reference(type_of(p))) ? "const " : ""} + spelled(t) +
+           "*>(" + name + ")";
   if (t == dealias(^^std::string_view))
     return "std::string_view{" + name + ", " + name + "Size}";
   if (is_enum_type(t) || isTypedNumber(t))
@@ -144,6 +162,8 @@ consteval std::string returnType(info function) {
   const info t = clean(return_type_of(function));
   if (t == ^^void)
     return "void";
+  if (isOptional(t))
+    return "bool";
   if (t == dealias(^^std::string_view))
     return "WhitakerText";
   if (is_enum_type(t) && !isHandle(t))
@@ -156,6 +176,9 @@ consteval std::string returned(info function, const std::string& call) {
   const info t = clean(return_type_of(function));
   if (t == ^^void)
     return call + ";";
+  if (isOptional(t))
+    return "const auto value = " + call + ";\n  if (value)\n    *" + std::string{identifier_of(function)} +
+           " = std::bit_cast<" + fieldType(template_arguments_of(t)[0]) + ">(*value);\n  return value.has_value();";
   if (t == dealias(^^std::string_view))
     return "const std::string_view text = " + call + ";\n  return {text.data(), text.size()};";
   if (is_class_type(t))
@@ -170,8 +193,10 @@ consteval std::string signature(info function) {
   std::string list;
   for (const info p : parameters_of(function))
     list += (list.empty() ? "" : ", ") + parameter(p);
-  return returnType(function) + " whitaker_" + snake(identifier_of(function), false) + "(" +
-         (list.empty() ? "void" : list) + ")";
+  const info t = clean(return_type_of(function));
+  if (isOptional(t))
+    list += ", " + fieldType(template_arguments_of(t)[0]) + "* " + std::string{identifier_of(function)};
+  return returnType(function) + " " + cName(function) + "(" + (list.empty() ? "void" : list) + ")";
 }
 
 // NOTE: A value is spelled in C's upper case unless that would merge two values of its type, as NounKind's WORDS
@@ -223,15 +248,28 @@ consteval std::string labelSignature(info type) {
          " value)";
 }
 
+// INFO: The calls that make and free an object of a bound class, such as whitaker_result_new and whitaker_result_free.
+struct ClassSignatures {
+  std::string made{};
+  std::string freed{};
+};
+
+consteval ClassSignatures classSignatures(info c) {
+  const std::string type = structName(c), name = instanceName(c), snaked = snake(std::meta::identifier_of(c), false);
+  return {type + "* whitaker_" + snaked + "_new(void)",
+          "void whitaker_" + snaked + "_free(" + type + "* " + name + ")"};
+}
+
 consteval std::string header() {
   using namespace std::meta;
   std::string out =
       "// Generated by codegen's `bindings` target from include/whitaker.hpp's WHITAKER_TAG(bind) tags; do not\n"
       "//  edit. gen stops while this file and those declarations disagree\n"
       "//  (check_bindings).\n"
-      "// INFO: The C binding of whitaker.hpp: the same calls and the same fields, by the same names; the promises\n"
-      "//  at the top of whitaker.hpp hold here too. Make a result with whitaker_result_new, give it back with\n"
-      "//  whitaker_result_free; a NULL result is not allowed.\n"
+      "// INFO: The C binding of whitaker.hpp, with the same calls and fields under the same names. The promises at\n"
+      "//  the top of whitaker.hpp hold here too. Make each object with its _new call, such as whitaker_result_new or\n"
+      "//  whitaker_sentence_new, and give it back with its _free call. A NULL object is not allowed.\n"
+      "// clang-format off\n"
       "#ifndef WHITAKER_H\n#define WHITAKER_H\n\n"
       "#include <stdbool.h>\n#include <stddef.h>\n#include <stdint.h>\n\n"
       "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n";
@@ -242,7 +280,9 @@ consteval std::string header() {
       "#define WHITAKER_NO_DICTIONARY_WORD " + util::decimal(std::to_underlying(whitaker::kNoDictionaryWord)) + "\n\n";
   for (const info e : cEnums())
     out += enumeration(e);
-  out += "typedef struct WhitakerResult WhitakerResult;\n\n";
+  for (const info c : boundClasses())
+    out += "typedef struct " + structName(c) + " " + structName(c) + ";\n";
+  out += "\n";
   out += "typedef struct WhitakerText {\n  const char* data;\n  size_t size;\n} WhitakerText;\n\n";
   for (const info s : cStructs()) {
     out += "typedef struct " + structName(s) + " {\n";
@@ -250,7 +290,10 @@ consteval std::string header() {
       out += "  " + field(f) + ";\n";
     out += "} " + structName(s) + ";\n\n";
   }
-  out += "WhitakerResult* whitaker_result_new(void);\nvoid whitaker_result_free(WhitakerResult* result);\n";
+  for (const info c : boundClasses()) {
+    const auto [made, freed] = classSignatures(c);
+    out += made + ";\n" + freed + ";\n";
+  }
   for (const info f : cFunctions())
     out += signature(f) + ";\n";
   for (const info e : cEnums())
@@ -272,6 +315,13 @@ consteval std::string wrappers() {
                std::string{identifier_of(f)} + "));\n";
   }
   out += "\n";
+  for (const info c : boundClasses()) {
+    const auto [made, freed] = classSignatures(c);
+    out += "extern \"C\" " + made + " {\n  return reinterpret_cast<" + structName(c) + "*>(new (std::nothrow) " +
+           spelled(c) + "{});\n}\n\n";
+    out +=
+        "extern \"C\" " + freed + " {\n  delete reinterpret_cast<" + spelled(c) + "*>(" + instanceName(c) + ");\n}\n\n";
+  }
   for (const info f : cFunctions()) {
     std::string arguments;
     for (const info p : parameters_of(f))

@@ -9,6 +9,7 @@
 #include "bindings/schemes/python.hpp"
 #include "util/reflect_util.hpp"
 
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -70,12 +71,15 @@ consteval std::string cNames() {
     for (const bool inC : {true, false}) {
       const std::string qualified =
           std::string{identifier_of(parent_of(type))} + "::" + std::string{identifier_of(type)};
-      out += "[[nodiscard]] constexpr const char* " + std::string{inC ? "cName" : "cppName"} + "(const " + qualified +
-             " value) {\n  switch (value) {\n";
-      for (std::size_t i = 0; i < enumerators.size(); ++i)
-        out += "  case " + qualified + "::" + std::string{identifier_of(enumerators[i])} + ": return " +
-               quoted(inC ? names[i] : std::string{identifier_of(enumerators[i])}) + ";\n";
-      out += "  }\n  return \"?\";\n}\n\n";
+      const auto text = [&](const info e) {
+        return quoted(inC ? names[std::size_t(std::ranges::find(enumerators, e) - enumerators.begin())]
+                          : std::string{identifier_of(e)});
+      };
+      out += util::switchOver(type,
+                              "[[nodiscard]] constexpr const char* " + std::string{inC ? "cName" : "cppName"} +
+                                  "(const " + qualified + " value)",
+                              qualified, text, "\"?\"") +
+             "\n";
     }
   }
   return out;
@@ -100,7 +104,9 @@ consteval std::string text() {
                     rowsOf(^^whitaker::ReadingDetail, "detail", "", "detail") + "}\n\n";
   const auto functions = taggedFunctions(^^whitaker);
   out += "inline constexpr const char* kCalls[][4] = {\n";
-  for (const info f : functions)
+  // TODO: Sentence's calls in the api window once the site shows Sentence.
+  const auto shown = [](const info f) { return ownerOf(f) != ^^whitaker::Sentence; };
+  for (const info f : functions | std::views::filter(shown))
     out += "  {" + quoted(cppCall(f)) + ", " + quoted(c::call(f)) + ", " + quoted(python::call(f)) + ", " +
            quoted(js::call(f)) + "},\n";
   for (const info e : c::cEnums())
