@@ -22,7 +22,7 @@ no runtime table construction.
 files.
 
 ```text
-data/source/DICTLINE.GEN   39,335 lines
+data/source/DICTLINE.GEN   39,337 lines
 data/source/INFLECTS.LAT    3,228 lines, 1,797 records
 data/source/UNIQUES.LAT       237 lines,    79 records
 data/source/ADDONS.LAT      1,200 lines,   343 records
@@ -107,6 +107,13 @@ answers, in WORDS' own order, are the reference `checkImageReadings` compares
 that lookup with, on every spelling. The WORDS rules both need are written once
 and shared (`helpers/adverb_of.hpp`).
 
+How much to pack into the image and how much to leave to run time has been one
+of the most fun parts of this project. Moving even a small part of the work
+into the image can make it explode in size, so it's a matter of finding a good
+middle ground. In one experiment I tried with every finished spelling in the image,
+enclitics included, it grew to about 93 MB. With prefixes and suffixes added
+it passed 1 GB before it was even a tenth done, so those stay at run time.
+
 ## Why reflection?
 
 Reading Whitaker's WORDS from C++ is a problem I keep coming back to, as a place
@@ -181,14 +188,15 @@ untouched, and the failed one stays for inspection.
 Gen reads WORDS' four files from `data/source/`. They are not shipped, only
 their hashes in `data/source/MANIFEST.sha256` and their licence. The library
 itself never reads them, since it builds from the checked-in
-`data/whitaker.dat`. To regenerate the image, fetch them at the upstream
-revision the root README names under "Data and licence" (`1f2f0fb0867a` of
-`mk270/whitakers-words`).
+`data/whitaker.dat`. To regenerate the image, fetch them from `words-data/` in
+whitakerLib-supplemental, at the commit the root README names under "Data and
+licence". They are WORDS' files with whitakerLib's changes, listed in
+`words-data/WORDS_CHANGES.md` there.
 
 ```sh
-git clone https://github.com/mk270/whitakers-words /tmp/whitakers-words
-git -C /tmp/whitakers-words checkout 1f2f0fb0867a
-cp /tmp/whitakers-words/{DICTLINE.GEN,INFLECTS.LAT,UNIQUES.LAT,ADDONS.LAT} data/source/
+git clone https://github.com/ddd2951/whitakerLib-supplemental /tmp/whitakerLib-supplemental
+git -C /tmp/whitakerLib-supplemental checkout 1f7bd7e
+cp /tmp/whitakerLib-supplemental/words-data/{DICTLINE.GEN,INFLECTS.LAT,UNIQUES.LAT,ADDONS.LAT} data/source/
 (cd data/source && sha256sum -c MANIFEST.sha256)
 ```
 

@@ -81,7 +81,7 @@ static_assert(std::is_trivially_copyable_v<AddonStep>);
 
 // INFO: DICTLINE's words first, then UNIQUES', from kFirstUnique.
 enum class DictionaryWordId : std::uint16_t {};
-inline constexpr DictionaryWordId kFirstUnique{39336};
+inline constexpr DictionaryWordId kFirstUnique{39338};
 inline constexpr DictionaryWordId kNoDictionaryWord{0xFFFF};
 
 // INFO: One of a dictionary word's stems: its key, 1 to 4 as a reading's stemKey (0 for a unique's one stem), and

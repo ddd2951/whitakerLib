@@ -136,7 +136,9 @@ export function build(written, answer, { explain = true } = {}) {
   const readings = answer.readings ?? [];
   const popup = element('div', 'wlib-popup');
   const head = element('div', 'wlib-word', written);
-  if (readings.length > 0)
+  if (answer.sentenceTotal !== undefined)
+    head.append(element('span', 'wlib-count', `${readings.length} of ${answer.sentenceTotal} readings on`));
+  else if (readings.length > 0)
     head.append(element('span', 'wlib-count', readings.length === 1 ? '1 reading' : `${readings.length} readings`));
   popup.append(head);
   if (answer.word && answer.word !== written) {
@@ -145,7 +147,8 @@ export function build(written, answer, { explain = true } = {}) {
     popup.append(element('div', 'wlib-note', `read as “${answer.word}”${why}`));
   }
   if (answer.error) popup.append(element('div', 'wlib-note', answer.error));
-  else if (readings.length === 0) popup.append(element('div', 'wlib-note', 'No readings found'));
+  else if (readings.length === 0)
+    popup.append(element('div', 'wlib-note', answer.sentenceTotal ? 'All readings are off' : 'No readings found'));
 
   for (const [path, found] of groups(readings)) {
     const group = element('div', 'wlib-group');
@@ -188,9 +191,10 @@ export function build(written, answer, { explain = true } = {}) {
   return popup;
 }
 
-export function show(written, answer, rect) {
+export function show(written, answer, rect, tools = null) {
   close();
   popup = build(written, answer);
+  if (tools) popup.append(tools);
   popup.id = 'wlib-popup';
   // NOTE: In the box that scrolls (dom.js), so the popup scrolls with its word.
   const box = scroller();

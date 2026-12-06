@@ -26,6 +26,7 @@
   <div class="row keys">
     <span class="session">[whitakerLib]</span>
     <a class="win" data-win="text" href="#text">Text</a>
+    <a class="win" data-win="sentence" href="#sentence">Sentence</a>
     <a class="win" data-win="trace" href="#trace">Trace</a>
     <a class="win" data-win="stats" href="#stats">Stats</a>
     <a class="win" data-win="api" href="#api">API</a>
@@ -48,34 +49,37 @@
   <div class="overlay-content">
     <header><h2 id="info-title">whitakerLib</h2><button type="button" data-close autofocus>Start
     reading</button></header>
-    <p>A place to read Latin. Click a word to see what it could mean and what forms it could take. Once the
-    dictionary has loaded, you can keep reading offline in this tab.</p>
+    <p>A place to read Latin. Click a word to see what it could mean and which forms it could be. Once the dictionary
+    has loaded, you can keep reading offline in this tab.</p>
     <p><a id="open-text" class="win" data-win="text" href="#text">Start with the opening</a> of Caesar’s
     <i>Gallic War</i>, <a class="win" data-win="input" href="#input">bring your own Latin</a>, or pick one of 102
-    books.
-    Your texts and reading positions are remembered, so you can return to where you left off. What you
-    read and look up stays in your browser: only a book you fetch comes from Perseus.</p>
-    <p>The same dictionary runs on a Kindle from 2015. With the
-    <a href="https://github.com/ddd2951/whitakerLib-kindle">KOReader plugin</a>, you can take it with you and read
-    Latin offline. With the <a href="https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/">Firefox
-    extension</a>, you can look up words on other websites without leaving the page, even if you’ve gone offline!</p>
-    <p>Underneath all three is a small C++ library built from William Whitaker’s WORDS. Its
+    books. Your texts and where you were in them are remembered. Everything you read and look up stays in your
+    browser. Only a book you fetch comes from Perseus.</p>
+    <p>You get every reading a word can have, the site doesn’t pick one for you. The popup also shows the dictionary
+    form, like <i>amo, amare, amavi, amatus</i>. Sentence, an early experiment in Settings, lets you link words, like
+    a verb and its subject, and the readings that can’t go together drop out. A bit like a small sudoku.</p>
+    <p>The same dictionary runs on a Kindle from 2015 with the
+    <a href="https://github.com/ddd2951/whitakerLib-kindle">KOReader plugin</a>, so you can take it with you. The
+    <a href="https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/">Firefox extension</a> lets you look
+    up words on any site, offline too.</p>
+    <p>Underneath it all is a small C++ library built on William Whitaker’s WORDS. The
     <a href="https://github.com/ddd2951/whitakerLib#c-python-and-javascript">C, Python and JavaScript bindings</a> are
-    generated from the C++ interface
+    generated from the C++
     <a href="https://github.com/ddd2951/whitakerLib/blob/main/codegen/README.md#why-reflection">using reflection</a>,
-    so all four are easy to keep in sync. They’re there if you’d like to build something of your own.</p>
-    <p>It took 102 Latin books and 4.66 million word lookups to match WORDS,
-    <a href="https://github.com/ddd2951/whitakers-words/tree/combined_fixes">with my fixes to it</a>: every remaining
-    difference is a guess left outside the library or one of three cases where WORDS lost its answer. Now I can start
-    looking at where the readings themselves could be better.
+    so they never drift apart. Sentence works across them too, a rule in JavaScript works together with the ones in
+    C++. Python is on <a href="https://pypi.org/project/whitakerlib/">PyPI</a> and JavaScript on
+    <a href="https://www.npmjs.com/package/whitakerlib">npm</a>.</p>
+    <p>To get here I compared 4.66 million lookups across 102 Latin books with WORDS,
+    <a href="https://github.com/ddd2951/whitakers-words/tree/combined_fixes">with my fixes to it</a>, until every
+    difference was explained. Now I’m trying to see how much of a sentence can be figured out from the data Whitaker
+    already supplied.
     <a href="https://github.com/ddd2951/whitakerLib-supplemental/blob/main/oracle/README.md#where-it-is-now">See the
     comparison</a>.</p>
-    <p>It lists the readings WORDS’ dictionary gives a word, without choosing one for the sentence. That dictionary
-    has gaps of its own: some words, names especially, are missing or incomplete there, so they are here too.
-    The popup shows dictionary forms such as <i>amo, amare, amavi, amatus</i>.</p>
-    <p class="dim keyboard">Keys: <kbd>x</kbd> Text · <kbd>p</kbd> API<span class="needs-trace"> ·
-    <kbd>r</kbd> Trace · <kbd>t</kbd> Stats</span> · <kbd>Space</kbd> Your Library · <kbd>i</kbd> Add Text ·
-    <kbd>n</kbd> Info · <kbd>?</kbd> Help · <kbd>g</kbd> Settings · the arrows to move between words.</p>
+    <p class="dim keyboard">Keys: <kbd>x</kbd> Text<span class="needs-sentence"> · <kbd>e</kbd> Sentence</span> ·
+    <kbd>p</kbd> API<span class="needs-trace"> · <kbd>r</kbd> Trace · <kbd>t</kbd> Stats</span> ·
+    <kbd>Space</kbd> Your Library ·
+    <kbd>i</kbd> Add Text · <kbd>n</kbd> Info · <kbd>?</kbd> Help · <kbd>g</kbd> Settings · the arrows to move
+    between words.</p>
     <p class="dim">This site and the library live in one repository:
     <a href="https://github.com/ddd2951/whitakerLib">whitakerLib on GitHub</a>.</p>
   </div>
@@ -124,7 +128,8 @@
     <section data-help="all" class="keyboard">
       <h3>Keys</h3>
       <p>Press <kbd>Space</kbd> to open Your Library, then pick a text with the arrow keys and <kbd>Enter</kbd>.
-      Press <kbd>x</kbd> for the text, <kbd>p</kbd> for API<span class="needs-trace">, <kbd>r</kbd> for Trace,
+      Press <kbd>x</kbd> for the text<span class="needs-sentence">, <kbd>e</kbd> for Sentence</span>,
+      <kbd>p</kbd> for API<span class="needs-trace">, <kbd>r</kbd> for Trace,
       <kbd>t</kbd> for Statistics</span>, <kbd>i</kbd> to add text, <kbd>n</kbd> for Info, <kbd>g</kbd> for Settings
       and <kbd>?</kbd> for Help.</p>
     </section>
@@ -187,6 +192,34 @@
   <main id="passage">Gallia est omnis divisa in partes tres, quarum unam incolunt Belgae, aliam Aquitani, tertiam qui ipsorum lingua Celtae, nostra Galli appellantur.</main>
 </fieldset>
 
+<fieldset id="sentence" class="window">
+  <legend>Sentence</legend>
+  <p id="sentence-status" role="status"></p>
+  <div id="sentence-controls" hidden>
+    <p class="sentence-warning">Experimental. Use it to test the rules, not to depend on it for a reading.</p>
+    <p id="sentence-words"></p>
+    <p id="sentence-count" role="status"></p>
+    <div id="sentence-hints">
+      <p id="sentence-lazy"></p>
+      <p id="sentence-hint-line" hidden><span id="sentence-hint-question" role="status"></span>
+        <button id="sentence-cancel-hint" type="button" hidden>Cancel hint</button></p>
+      <p id="sentence-individual-hints" role="group" aria-label="Hints">Hints:</p>
+    </div>
+    <p><label><input id="sentence-auto" type="checkbox" autocomplete="off"> Auto-run on change</label></p>
+    <details>
+      <summary>Rules</summary>
+      <p class="dim">Every rule offers a suggestion. Check what it changes against the Latin.</p>
+      <div id="sentence-rules"></div>
+    </details>
+    <p id="sentence-rule-result" role="status"></p>
+    <div id="sentence-history" hidden>
+      <p><button id="sentence-undo" type="button">Undo</button>
+        <button id="sentence-redo" type="button">Redo</button></p>
+      <ul id="sentence-log" aria-label="Sentence history"></ul>
+    </div>
+  </div>
+</fieldset>
+
 <fieldset id="trace" class="window">
   <legend>Trace</legend>
   <p>Follow a word through the dictionary. See which paths it takes, what each finds, and where the library spends
@@ -195,8 +228,8 @@
   <button id="trace-all" type="button" disabled>the whole text</button>
   <a id="trace-back" href="#text" hidden></a></p>
   <p class="dim">If you don’t know where to start, try <a id="trace-example"
-  href="#trace"><i>simplicissimus</i></a>. He has a
-  <a href="https://github.com/ddd2951/whitakerLib#inside">story of his own</a> in the README.</p>
+  href="#trace"><i>simplicissimus</i></a>. He is the
+  <a href="https://github.com/ddd2951/whitakerLib#inside">example in the README</a> too.</p>
   <div id="trace-view" class="debug-view"></div>
 </fieldset>
 
@@ -231,12 +264,21 @@
   <p><label><input type="checkbox" id="trace-build"> Enable trace build</label></p>
   <p class="dim">Loads a separate build of the library with tracing enabled (4 MB). Makes Trace and Statistics
   available.</p>
+  <p><label><input type="checkbox" id="sentence-build"> Enable Sentence</label></p>
+  <p class="dim">Loads the Sentence build (4 MB). Adds the Sentence window, and lets the word popup keep or exclude a
+  reading and link the word to others in its sentence.</p>
+  <p class="sentence-warning">Experimental. Use it to test the rules, not to depend on it for a reading.</p>
   <p class="dim">Settings and texts are saved in this browser.</p>
   <p><button id="clear-library" type="button" disabled>Clear Your Library</button></p>
   <p id="library-settings-status" class="dim" role="status"></p>
 </fieldset>
 
-<footer id="credit">whitakerLib uses the data from Colonel William Whitaker’s WORDS.</footer>
+<footer id="credit">
+  whitakerLib uses the data from Colonel William Whitaker’s WORDS.
+  The source code is on <a href="https://github.com/ddd2951/whitakerLib">GitHub</a>,
+  and the library is available on <a href="https://www.npmjs.com/package/whitakerlib">npm</a>
+  and <a href="https://pypi.org/project/whitakerlib/">PyPI</a>.
+</footer>
 </div>
 
 <script type="module" src="page.js"></script>

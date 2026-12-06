@@ -9,6 +9,7 @@ import { numbers, timing } from './numbers.js';
 import * as panes from './panes.js';
 import * as popup from './popup.js';
 import * as shelf from './reading-library.js';
+import * as sentence from './sentence.js';
 import { TEI_REVISION, teiText } from './tei.js';
 import * as text from './text.js';
 import { current, onLeave, onShow, showWindow, toTop } from './windows.js';
@@ -72,7 +73,10 @@ function showEntry(entry, { replaceEditor = false, resetPosition = false, ...opt
   show(entry.source, entry.name, options);
   pendingPosition = place;
   if (current === 'text') restorePlace();
-  else if (Number.isInteger(place?.last) && place.last >= 0 && place.last < text.words.length) open(place.last, false);
+  else {
+    if (Number.isInteger(place?.last) && place.last >= 0 && place.last < text.words.length) open(place.last, false);
+    if (current === 'sentence') sentence.show();
+  }
 }
 
 function readPassage(source, name) {
@@ -95,6 +99,7 @@ function show(source, name, { parts = [], clicked = performance.now(), reveal = 
   };
   let at = performance.now();
   $('current').hidden = true;
+  sentence.setPassage(source);
   const words = text.split(source);
   at = lap('split', at);
   const counts = library.read(words);
@@ -189,7 +194,7 @@ function showHelp(all) {
 const activeOverlay = () => document.querySelector('.overlay[open]');
 
 // NOTE: The optional windows and the setting each needs (head.js); turned off while one is shown, back to the text.
-const NEEDS = { trace: 'trace-build', stats: 'trace-build' };
+const NEEDS = { trace: 'trace-build', stats: 'trace-build', sentence: 'sentence-build' };
 const available = id => !NEEDS[id] || document.documentElement.hasAttribute(`data-${NEEDS[id]}`);
 for (const option of new Set(Object.values(NEEDS)))
   $(option).addEventListener('change', e => {
@@ -344,6 +349,8 @@ onLeave('text', () => { savePlace(); text.close(); });
 onShow('text', restorePlace);
 onShow('trace', panes.trace);
 onShow('stats', panes.statistics);
+onShow('sentence', sentence.show);
+sentence.setLookup(i => library.word(i));
 onShow('api', api.show);
 const initial = location.hash.slice(1);
 const previousId = shelf.lastId();
@@ -435,7 +442,7 @@ document.addEventListener('mousedown', e => {
 });
 
 // INFO: The keys, as Info and Help list them. None while typing in a field; space not on a button or a link either.
-const WINDOWS = { x: 'text', r: 'trace', t: 'stats', p: 'api', g: 'settings', i: 'input' };
+const WINDOWS = { x: 'text', e: 'sentence', r: 'trace', t: 'stats', p: 'api', g: 'settings', i: 'input' };
 const ARROWS = { ArrowLeft: 'back', ArrowRight: 'on', ArrowDown: 'down', ArrowUp: 'up' };
 const LAYOUTS = {
   arrows: {},

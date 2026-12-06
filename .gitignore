@@ -17,11 +17,13 @@ compile_commands.json
 __pycache__/
 *.py[cod]
 
-# WORDS' four files: fetched from upstream, not shipped (codegen/README.md, "Getting WORDS' files").
+# WORDS' four files, with whitakerLib's changes: fetched from whitakerLib-supplemental, not shipped
+# (codegen/README.md, "Getting WORDS' files").
 data/source/DICTLINE.GEN
 data/source/INFLECTS.LAT
 data/source/UNIQUES.LAT
 data/source/ADDONS.LAT
+
 
 # A failed image isn't cleaned up automatically, so it can be inspected for why, but this keeps git from picking it up.
 data/.whitaker.dat.tmp.*

@@ -62,6 +62,20 @@ export function place(flags) {
   for (const chunk of chunks) watch.observe(chunk);
 }
 
+let sentenceReadings = () => null;
+let popupTools = () => null;
+
+export function setSentenceReadings(readings) { sentenceReadings = readings; }
+export function setPopupTools(tools) { popupTools = tools; }
+
+export function answerAt(i, word) {
+  const answer = word(i);
+  const state = sentenceReadings(i);
+  if (!state || answer.readings?.length !== state.all) return answer;
+  return { ...answer, sentenceTotal: state.all,
+    readings: answer.readings.filter((_, reading) => !state.off.includes(reading)) };
+}
+
 function spanify(c) {
   if (built[c]) return;
   built[c] = true;
@@ -177,7 +191,7 @@ export function open(i, word, showPopup = true) {
   const span = spanAt(i);
   let answer;
   try {
-    answer = word(i);
+    answer = answerAt(i, word);
   } catch (error) {
     answer = { word: span.textContent, error: `whitakerLib: ${error.message}` };
   }
@@ -187,7 +201,7 @@ export function open(i, word, showPopup = true) {
     if (rect.bottom > readingTop() && rect.top < window.innerHeight) {
       span.classList.add('on');
       opened = i;
-      popup.show(span.textContent, answer, rect);
+      popup.show(span.textContent, answer, rect, popupTools(i, () => open(i, word)));
     }
   }
   return { written: span.textContent, answer };

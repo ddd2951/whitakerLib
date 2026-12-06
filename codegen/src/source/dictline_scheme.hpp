@@ -10,7 +10,7 @@ namespace source::scheme::dictline {
 
 inline constexpr std::string_view kPath{"data/source/DICTLINE.GEN"};
 inline constexpr std::size_t kLinesPerEntry{1};
-inline constexpr std::size_t kEntriesPerFile{39'335};
+inline constexpr std::size_t kEntriesPerFile{39'337};
 
 inline constexpr std::size_t kLinesPerFile{kEntriesPerFile * kLinesPerEntry};
 

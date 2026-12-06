@@ -106,10 +106,11 @@ label { margin-right: 1.5ch; cursor: pointer; white-space: nowrap; }
 #clock { margin-left: auto; }
 #status #current { color: var(--accent); }
 /* INFO: The optional windows, their links and their help only with their setting on (head.js): trace and stats with the
-   trace build (html[data-trace-build]). */
+   trace build (html[data-trace-build]), Sentence with the Sentence build (html[data-sentence-build]). */
 html:not([data-trace-build]) :is(#status .win:is([data-win="trace"], [data-win="stats"]), .needs-trace) {
   display: none;
 }
+html:not([data-sentence-build]) :is(#status .win[data-win="sentence"], .needs-sentence) { display: none; }
 input[type="checkbox"] { accent-color: var(--accent); }
 #status .utilities { display: flex; align-items: baseline; gap: 1ch; margin-left: auto; white-space: nowrap; }
 #current .about { color: var(--soft); }
@@ -133,7 +134,7 @@ html[data-touch] #status .keys {
 /* INFO: One window on screen at a time, the one <html data-window> names (head.js, page.js). Without the scripts every
    window shows, one under the other. */
 html[data-window] .window { display: none; }
-html[data-window="text"] #text,
+html[data-window="text"] #text, html[data-window="sentence"] #sentence,
 html[data-window="input"] #input, html[data-window="trace"] #trace, html[data-window="stats"] #stats,
 html[data-window="api"] #api,
 html[data-window="settings"] #settings { display: block; }
@@ -330,3 +331,30 @@ input[type="search"] {
   #stats-view span.value { max-width: 100%; overflow-wrap: anywhere; }
 }
 
+#sentence-status:empty { display: none; }
+#sentence-words { line-height: 2; }
+#sentence .sentence-word {
+  padding: 0 .2ch;
+  border: none;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+}
+#sentence .sentence-word.sentence-anchor { outline: 1px solid var(--accent); }
+#sentence .sentence-word.sentence-answer { color: var(--fg); outline: 1px dashed var(--accent); }
+#sentence .sentence-word.sentence-recommended { outline: 2px solid var(--accent); }
+#sentence .sentence-word.narrowing { color: var(--fg); text-decoration: underline dotted; }
+#sentence .sentence-word.settled { color: var(--fg); text-decoration: underline; }
+#sentence .sentence-word.conflict { color: var(--unknown); text-decoration: underline wavy; }
+.sentence-rule { display: block; margin-block: .4em; }
+.sentence-rule small { display: block; margin-inline-start: 2ch; }
+.sentence-warning { color: var(--soft); border-left: 2px solid var(--accent); padding-left: 1ch; }
+#sentence-individual-hints { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4em 1ch; }
+#sentence-hint-question { margin-right: 1ch; }
+#sentence-rule-result:empty { display: none; }
+#sentence-hints button[aria-pressed="true"] { outline: 1px solid var(--accent); }
+#sentence-log button[aria-current="step"] { outline: 1px solid var(--accent); }
+.wlib-sentence { margin-top: .5em; padding-top: .4em; border-top: 1px solid var(--rule); }
+.wlib-sentence-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3em 1ch; margin-block: .3em; }
+.wlib-sentence button { font: inherit; }
+.wlib-hint-pick { font: inherit; margin-inline: 1ch auto; }

@@ -3,7 +3,7 @@
 'use strict';
 (() => {
   const html = document.documentElement;
-  const OPTIONAL = { 'trace-build': ['trace', 'stats'] };
+  const OPTIONAL = { 'trace-build': ['trace', 'stats'], 'sentence-build': ['sentence'] };
   const WINDOWS = ['text', 'input', 'api', 'settings'];
   for (const [option, windows] of Object.entries(OPTIONAL)) {
     let on = false;
