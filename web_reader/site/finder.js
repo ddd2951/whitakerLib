@@ -1,6 +1,10 @@
 // INFO: Fuzzy title or passage search over recent texts in the library overlay (Your library).
 import { $, element } from './dom.js';
-import { plain } from './popup.js';
+
+// INFO: Titles and searches compared without their marks and ligatures, so Aeneis finds Æneis.
+const plain = text =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/æ/g, 'ae').replace(/Æ/g, 'Ae').replace(/œ/g, 'oe')
+    .replace(/Œ/g, 'Oe');
 
 function score(text, query) {
   const value = plain(text).toLowerCase();

@@ -2,19 +2,22 @@
 //  JavaScript, with what each call returns (library.api, ../page.cpp). Which functions show and in which binding are
 //  picked here and kept in this browser. The word is the one last opened in the text, or one typed in the box.
 import { $, element } from './dom.js';
-import * as popup from './popup.js';
 
 const BINDINGS = ['C++', 'C', 'Python', 'JavaScript'];
-// NOTE: The lines before the calls, as the README's examples write them.
+// NOTE: The lines before the calls, as the README's examples write them. A word with marks is read folded, as the
+//  page reads it; C always says which, and takes the word's size in UTF-8 bytes.
+const marked = w => /[^\x00-\x7F]/.test(w);
 const SETUP = [
-  (w, status) => [`whitaker::Result result;`, `whitaker::analyze(result, "${w}");  // whitaker::Status::${status}`,
+  (w, status) => [`whitaker::Result result;`,
+    `whitaker::analyze(result, "${w}"${marked(w) ? ', whitaker::Marks::folded' : ''});  // whitaker::Status::${status}`,
     'const whitaker::WordId word{0};'],
   (w, status) => ['WhitakerResult* result = whitaker_result_new();',
-    `whitaker_analyze(result, "${w}", ${w.length});  // WHITAKER_STATUS_${status.replace(/[A-Z]/g, c => `_${c}`)
-      .toUpperCase()}`, 'const size_t word = 0;'],
-  (w, status) => ['result = whitakerlib.Result()', `result.analyze('${w}')  # Status.${status}`, 'word = 0'],
-  (w, status) => ['const result = new whitakerLib.Result();', `result.analyze('${w}');  // '${status}'`,
-    'const word = 0;'],
+    `whitaker_analyze(result, "${w}", ${new TextEncoder().encode(w).length}, WHITAKER_MARKS_${marked(w) ? 'FOLDED' : 'KEPT'
+      });  // WHITAKER_STATUS_${status.replace(/[A-Z]/g, c => `_${c}`).toUpperCase()}`, 'const size_t word = 0;'],
+  (w, status) => ['result = whitakerlib.Result()',
+    `result.analyze('${w}'${marked(w) ? ', whitakerlib.Marks.folded' : ''})  # Status.${status}`, 'word = 0'],
+  (w, status) => ['const result = new whitakerLib.Result();',
+    `result.analyze('${w}'${marked(w) ? ", 'folded'" : ''});  // '${status}'`, 'const word = 0;'],
 ];
 const FUNCTIONS = ['spelling', 'trimmed', 'readingCount', 'detail', 'stems', 'addonSpelling', 'addonMeaning'];
 
@@ -69,12 +72,12 @@ export function init(lib) {
 }
 
 export function setWord(written) {
-  $('api-word').value = popup.plain(written);
+  $('api-word').value = written;
 }
 
 export function show() {
   const view = $('api-view');
-  const word = popup.plain($('api-word').value.trim());
+  const word = $('api-word').value.trim();
   if (!library) return;
   if (!word) {
     view.textContent = 'Open a word in the text or type one, then its calls show here.';

@@ -86,12 +86,12 @@ extern "C" void whitaker_sentence_free(WhitakerSentence* sentence) {
   delete reinterpret_cast<whitaker::Sentence*>(sentence);
 }
 
-extern "C" WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* word, size_t wordSize) {
-  return static_cast<WhitakerStatus>(whitaker::analyze(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}));
+extern "C" WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
+  return static_cast<WhitakerStatus>(whitaker::analyze(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
 }
 
-extern "C" WhitakerStatus whitaker_append(WhitakerResult* result, const char* word, size_t wordSize) {
-  return static_cast<WhitakerStatus>(whitaker::append(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}));
+extern "C" WhitakerStatus whitaker_append(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
+  return static_cast<WhitakerStatus>(whitaker::append(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
 }
 
 extern "C" void whitaker_clear(WhitakerResult* result) {
@@ -139,8 +139,8 @@ extern "C" WhitakerSpellingRule whitaker_spelling_rule(uint8_t rule) {
   return std::bit_cast<WhitakerSpellingRule>(whitaker::spellingRule(rule));
 }
 
-extern "C" WhitakerStatus whitaker_sentence_add_word(WhitakerSentence* sentence, const char* spelling, size_t spellingSize) {
-  return static_cast<WhitakerStatus>(whitaker::addWord(*reinterpret_cast<whitaker::Sentence*>(sentence), std::string_view{spelling, spellingSize}));
+extern "C" WhitakerStatus whitaker_sentence_add_word(WhitakerSentence* sentence, const char* spelling, size_t spellingSize, WhitakerMarks marks) {
+  return static_cast<WhitakerStatus>(whitaker::addWord(*reinterpret_cast<whitaker::Sentence*>(sentence), std::string_view{spelling, spellingSize}, static_cast<whitaker::Marks>(marks)));
 }
 
 extern "C" WhitakerStatus whitaker_sentence_disable_reading(WhitakerSentence* sentence, uint16_t reading) {

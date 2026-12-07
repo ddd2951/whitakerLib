@@ -122,6 +122,10 @@ template <typename Owner, typename Set>
 // INFO: A one-byte enum, read by its name. A byte that is no enumerator reads "?", as enumName gives.
 template <typename Enum> [[nodiscard]] val named(const char* const name, const std::size_t at);
 
+// INFO: The enumerator a name gives, as enumName spells it. A name that is no enumerator gives 255, which no enum
+//  the bindings take has, so the library answers InvalidArgument.
+template <typename Enum> [[nodiscard]] Enum enumOf(const std::string& name);
+
 [[nodiscard]] val pointedText(const char* const name, const std::size_t at) { return field(name, at, "pointedText"); }
 
 [[nodiscard]] val chars(const char* const name, const std::size_t at, const std::size_t size) {
@@ -147,6 +151,14 @@ template <typename Enum> [[nodiscard]] val named(const char* const name, const s
 }
 
 #include "whitaker_generated.inc"
+
+template <typename Enum> Enum enumOf(const std::string& name) {
+  static_assert(sizeof(Enum) == 1);
+  for (unsigned v = 0; v < 255; ++v)
+    if (name == enumName(static_cast<Enum>(v)))
+      return static_cast<Enum>(v);
+  return static_cast<Enum>(255);
+}
 
 template <typename Enum> val named(const char* const name, const std::size_t at) {
   static_assert(sizeof(Enum) == 1);

@@ -16,7 +16,7 @@
 extern "C" {
 #endif
 
-#define WHITAKER_VERSION "0.4.1"
+#define WHITAKER_VERSION "0.4.2"
 #define WHITAKER_MAX_WORD_LENGTH 24
 #define WHITAKER_FIRST_UNIQUE 39338
 #define WHITAKER_NO_DICTIONARY_WORD 65535
@@ -287,6 +287,11 @@ typedef enum WhitakerStatus {
   WHITAKER_STATUS_OUT_OF_MEMORY = 3,
 } WhitakerStatus;
 
+typedef enum WhitakerMarks {
+  WHITAKER_MARKS_KEPT = 0,
+  WHITAKER_MARKS_FOLDED = 1,
+} WhitakerMarks;
+
 typedef struct WhitakerResult WhitakerResult;
 typedef struct WhitakerSentence WhitakerSentence;
 
@@ -391,8 +396,8 @@ WhitakerResult* whitaker_result_new(void);
 void whitaker_result_free(WhitakerResult* result);
 WhitakerSentence* whitaker_sentence_new(void);
 void whitaker_sentence_free(WhitakerSentence* sentence);
-WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* word, size_t wordSize);
-WhitakerStatus whitaker_append(WhitakerResult* result, const char* word, size_t wordSize);
+WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks);
+WhitakerStatus whitaker_append(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks);
 void whitaker_clear(WhitakerResult* result);
 size_t whitaker_word_count(const WhitakerResult* result);
 WhitakerText whitaker_spelling(const WhitakerResult* result, size_t word);
@@ -404,7 +409,7 @@ const char* whitaker_addon_meaning(uint16_t id);
 WhitakerDictionaryWordStems whitaker_stems(uint16_t id);
 WhitakerDictionaryForm whitaker_dictionary_form(const WhitakerResult* result, size_t word, size_t readingIndex);
 WhitakerSpellingRule whitaker_spelling_rule(uint8_t rule);
-WhitakerStatus whitaker_sentence_add_word(WhitakerSentence* sentence, const char* spelling, size_t spellingSize);
+WhitakerStatus whitaker_sentence_add_word(WhitakerSentence* sentence, const char* spelling, size_t spellingSize, WhitakerMarks marks);
 WhitakerStatus whitaker_sentence_disable_reading(WhitakerSentence* sentence, uint16_t reading);
 WhitakerStatus whitaker_sentence_enable_reading(WhitakerSentence* sentence, uint16_t reading);
 WhitakerStatus whitaker_sentence_set_link(WhitakerSentence* sentence, uint16_t first, uint16_t second, uint16_t kind, bool possible);

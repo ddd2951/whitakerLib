@@ -397,6 +397,9 @@ void bindGenerated(py::module_& m) {
       .value("invalidArgument", whitaker::Status::invalidArgument)
       .value("inputTooLong", whitaker::Status::inputTooLong)
       .value("outOfMemory", whitaker::Status::outOfMemory);
+  py::enum_<whitaker::Marks>(m, "Marks")
+      .value("kept", whitaker::Marks::kept)
+      .value("folded", whitaker::Marks::folded);
 
   py::class_<whitaker::ReadingDetail>(m, "ReadingDetail")
       .def_property_readonly("dictionaryWord", py::cpp_function([](const whitaker::ReadingDetail& value) -> const latin::DictionaryWord& { return value.dictionaryWord; }, py::return_value_policy::reference_internal))
@@ -464,8 +467,8 @@ void bindGenerated(py::module_& m) {
 
   py::class_<whitaker::Result>(m, "Result")
       .def(py::init<>())
-      .def("analyze", [](whitaker::Result& self, std::string_view word) { return enumValue(static_cast<whitaker::Status>(whitaker::analyze(self, word))); }, py::arg("word"))
-      .def("append", [](whitaker::Result& self, std::string_view word) { return enumValue(static_cast<whitaker::Status>(whitaker::append(self, word))); }, py::arg("word"))
+      .def("analyze", [](whitaker::Result& self, std::string_view word, whitaker::Marks marks) { return enumValue(static_cast<whitaker::Status>(whitaker::analyze(self, word, marks))); }, py::arg("word"), py::arg("marks") = whitaker::Marks{})
+      .def("append", [](whitaker::Result& self, std::string_view word, whitaker::Marks marks) { return enumValue(static_cast<whitaker::Status>(whitaker::append(self, word, marks))); }, py::arg("word"), py::arg("marks") = whitaker::Marks{})
       .def("clear", [](whitaker::Result& self) { whitaker::clear(self); })
       .def("wordCount", [](whitaker::Result& self) { return py::int_(whitaker::wordCount(self)); })
       .def("spelling", [](whitaker::Result& self, std::size_t word) { return py::str(whitaker::spelling(self, static_cast<whitaker::WordId>(word))); }, py::arg("word"))
@@ -477,7 +480,7 @@ void bindGenerated(py::module_& m) {
 
   py::class_<whitaker::Sentence>(m, "Sentence")
       .def(py::init<>())
-      .def("addWord", [](whitaker::Sentence& self, std::string_view spelling) { return enumValue(static_cast<whitaker::Status>(whitaker::addWord(self, spelling))); }, py::arg("spelling"))
+      .def("addWord", [](whitaker::Sentence& self, std::string_view spelling, whitaker::Marks marks) { return enumValue(static_cast<whitaker::Status>(whitaker::addWord(self, spelling, marks))); }, py::arg("spelling"), py::arg("marks") = whitaker::Marks{})
       .def("disableReading", [](whitaker::Sentence& self, std::uint16_t reading) { return enumValue(static_cast<whitaker::Status>(whitaker::disableReading(self, static_cast<whitaker::Cell>(reading)))); }, py::arg("reading"))
       .def("enableReading", [](whitaker::Sentence& self, std::uint16_t reading) { return enumValue(static_cast<whitaker::Status>(whitaker::enableReading(self, static_cast<whitaker::Cell>(reading)))); }, py::arg("reading"))
       .def("setLink", [](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind, bool possible) { return enumValue(static_cast<whitaker::Status>(whitaker::setLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind), possible))); }, py::arg("first"), py::arg("second"), py::arg("kind"), py::arg("possible"))

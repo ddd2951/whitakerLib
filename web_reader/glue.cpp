@@ -402,7 +402,8 @@ void lookUp(const std::string& spelling) {
   Word word;
   word.spelling = spelling;
   [[maybe_unused]] const std::size_t formsBefore = t.details.size();
-  word.status = t.words.empty() ? whitaker::analyze(t.result, spelling) : whitaker::append(t.result, spelling);
+  word.status = t.words.empty() ? whitaker::analyze(t.result, spelling, whitaker::Marks::folded)
+                                : whitaker::append(t.result, spelling, whitaker::Marks::folded);
   if (word.status == whitaker::Status::ok) {
     word.index = whitaker::wordCount(t.result) - 1;
     word.firstBlock = t.blocks.size();
@@ -571,7 +572,8 @@ Timings onceTimings;
   unsigned runs = 0;
   do {
     for (std::size_t i = 0; i < words.size(); ++i)
-      static_cast<void>(i == 0 ? whitaker::analyze(timing, words[i]) : whitaker::append(timing, words[i]));
+      static_cast<void>(i == 0 ? whitaker::analyze(timing, words[i], whitaker::Marks::folded)
+                                    : whitaker::append(timing, words[i], whitaker::Marks::folded));
     ++runs;
     elapsed = emscripten_get_now() - start;
   } while (elapsed < minimumMs);

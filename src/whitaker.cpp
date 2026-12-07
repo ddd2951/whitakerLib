@@ -1,5 +1,6 @@
 #include <whitaker.hpp>
 #include "image_checksum.h"
+#include "marks.hpp"
 #include "parse/adverb.hpp"
 #include "parse/find_readings.hpp"
 #include "parse/respellings.hpp"
@@ -11,6 +12,7 @@
 #include <cstdlib>
 #include <new>
 #include <limits>
+#include <expected>
 #include <type_traits>
 
 namespace whitaker {
@@ -141,20 +143,38 @@ void write(Result& result, const WordData& word, const char* const spelling, con
   return true;
 }
 
+// INFO: A word as the library reads it, copied into `copy`: as written, or with its marks folded. Its size, or the
+//  status saying why there is none.
+[[nodiscard]] std::expected<std::size_t, Status> spell(const std::string_view written, const Marks marks,
+                                                       char (&copy)[kMaxWordLength]) {
+  if (marks != Marks::kept && marks != Marks::folded)
+    return std::unexpected{Status::invalidArgument};
+  if (marks == Marks::folded) {
+    if (const auto size = whitaker::marks::fold(written, copy))
+      return *size;
+    return std::unexpected{Status::inputTooLong};
+  }
+  if (written.size() > kMaxWordLength)
+    return std::unexpected{Status::inputTooLong};
+  std::ranges::copy(written, copy);
+  return written.size();
+}
+
 } // namespace
 
-Status boundary::read(Result& result, const char* const word, const std::size_t size, const bool replace) noexcept {
+Status boundary::read(Result& result, const char* const word, const std::size_t size, const bool replace,
+                      const Marks marks) noexcept {
   if (!word && size)
     return Status::invalidArgument;
-  if (size > kMaxWordLength)
-    return Status::inputTooLong;
   char copy[kMaxWordLength];
-  std::copy_n(word, size, copy);
+  const auto spelled = spell({word, size}, marks, copy);
+  if (!spelled)
+    return spelled.error();
   if (replace)
     clear(result);
   if (!makeStorage(result))
     return Status::outOfMemory;
-  return readWord({copy, size}) && appendWord(result, copy, size) ? Status::ok : Status::outOfMemory;
+  return readWord({copy, *spelled}) && appendWord(result, copy, *spelled) ? Status::ok : Status::outOfMemory;
 }
 
 bool boundary::cloneInto(const Result& result, Result& copy) noexcept {
@@ -254,22 +274,22 @@ Sentence::~Sentence() {
   delete storage;
 }
 
-Status addWord(Sentence& sentence, const std::string_view spelling) noexcept {
+Status addWord(Sentence& sentence, const std::string_view spelling, const Marks marks) noexcept {
   if (spelling.find_first_of(" \t\n\v\f\r") != std::string_view::npos)
     return Status::invalidArgument;
-  if (spelling.size() > kMaxWordLength)
-    return Status::inputTooLong;
   char copy[kMaxWordLength];
-  std::ranges::copy(spelling, copy);
+  const auto spelled = spell(spelling, marks, copy);
+  if (!spelled)
+    return spelled.error();
   auto& words = Access::result(sentence);
-  if (!makeStorage(words) || !makeStorage(sentence) || !readWord({copy, spelling.size()}))
+  if (!makeStorage(words) || !makeStorage(sentence) || !readWord({copy, *spelled}))
     return Status::outOfMemory;
   const auto before = readings(words).size();
   const auto count = static_cast<std::size_t>(work().count);
   if (count > kMaxSentenceReadings - before)
     return Status::inputTooLong;
   if (!reserve(Access::disabled(sentence), Access::storage(sentence)->disabledCapacity, before, count) ||
-      !appendWord(words, copy, spelling.size()))
+      !appendWord(words, copy, *spelled))
     return Status::outOfMemory;
   std::fill_n(Access::disabled(sentence) + before, count, false);
   return Status::ok;

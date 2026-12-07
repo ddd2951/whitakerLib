@@ -560,7 +560,7 @@ function enter(next) {
     const fresh = new library.Sentence();
     for (let i = 0; i < next.written.length; ++i) {
       const word = text.words[next.first + i];
-      const result = fresh.addWord(word);
+      const result = fresh.addWord(word, 'folded');
       if (result !== 'ok') {
         fresh.delete();
         throw new Error(`${word}: ${result}`);

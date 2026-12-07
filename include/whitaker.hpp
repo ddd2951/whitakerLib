@@ -63,7 +63,7 @@ inline constexpr Hide hide;
 
 namespace whitaker {
 
-inline constexpr char kVersion[] = "0.4.1";
+inline constexpr char kVersion[] = "0.4.2";
 inline constexpr std::size_t kMaxWordLength = 24;
 
 enum class Status : unsigned char {
@@ -72,6 +72,14 @@ enum class Status : unsigned char {
   inputTooLong,
   outOfMemory,
 };
+
+// INFO: Whether a word is read as written, or with its long marks, diaereses, accents and ligatures made plain first
+//  (amō as amo, poëta as poeta, cæsar as caesar). WORDS has no vowel length, so a mark never chooses a reading.
+enum class Marks : unsigned char {
+  kept,
+  folded,
+};
+static_assert(Marks{} == Marks::kept, "the bindings' default is Marks{}");
 
 struct AddonStep {
   std::uint16_t id{};
@@ -239,18 +247,21 @@ namespace boundary {
 inline constexpr unsigned char kSpellingSizeMask = 31;
 inline constexpr unsigned char kTrimmedFlag = 32;
 static_assert(kMaxWordLength <= kSpellingSizeMask);
-[[nodiscard]] WHITAKER_TAG(api) Status read(Result& result, const char* word, std::size_t size, bool replace) noexcept;
+[[nodiscard]] WHITAKER_TAG(api) Status read(Result& result, const char* word, std::size_t size, bool replace,
+                                          Marks marks) noexcept;
 [[nodiscard]] WHITAKER_TAG(api) bool cloneInto(const Result& result, Result& copy) noexcept;
 } // namespace boundary
 
 // INFO: Replaces the result's words with this one. Unknown words return Ok with no readings.
-WHITAKER_TAG(bind) [[nodiscard]] inline Status analyze(Result& result, std::string_view word) noexcept {
-  return boundary::read(result, word.data(), word.size(), true);
+WHITAKER_TAG(bind) [[nodiscard]] inline Status analyze(Result& result, std::string_view word,
+                                                       Marks marks = Marks::kept) noexcept {
+  return boundary::read(result, word.data(), word.size(), true, marks);
 }
 
 // INFO: Adds the word after the result's words.
-WHITAKER_TAG(bind) [[nodiscard]] inline Status append(Result& result, std::string_view word) noexcept {
-  return boundary::read(result, word.data(), word.size(), false);
+WHITAKER_TAG(bind) [[nodiscard]] inline Status append(Result& result, std::string_view word,
+                                                      Marks marks = Marks::kept) noexcept {
+  return boundary::read(result, word.data(), word.size(), false, marks);
 }
 
 // INFO: Removes all words without freeing the allocated memory.
@@ -391,10 +402,11 @@ static_assert(!std::is_copy_constructible_v<Sentence>);
 
 // NOTE: The library never checks whether a reading or a link is right.
 
-// INFO: InvalidArgument for a spelling with whitespace. InputTooLong for one past kMaxWordLength or for more than
-//  kMaxSentenceReadings readings. On an error the sentence is unchanged.
-WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status addWord(Sentence& sentence,
-                                                                  std::string_view spelling) noexcept;
+// INFO: InvalidArgument for a spelling with whitespace or a marks that is no Marks. InputTooLong for one past
+//  kMaxWordLength (after folding, when folded) or for more than kMaxSentenceReadings readings. On an error the
+//  sentence is unchanged.
+WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status addWord(Sentence& sentence, std::string_view spelling,
+                                                                  Marks marks = Marks::kept) noexcept;
 WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status disableReading(Sentence& sentence, Cell reading) noexcept;
 WHITAKER_TAG(bind) [[nodiscard]] WHITAKER_TAG(api) Status enableReading(Sentence& sentence, Cell reading) noexcept;
 // INFO: Adds the link, or sets its possible when first, second and kind are already linked.

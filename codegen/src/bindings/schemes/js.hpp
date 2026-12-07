@@ -2,7 +2,7 @@
 
 // INFO: The text of bindings/js/whitaker_generated.inc: a JavaScript binding of what whitaker.hpp tags
 //  WHITAKER_TAG(bind). JavaScript gets copies (a struct as a plain object, an enum as its name), so nothing it holds
-//  can go stale.
+//  can go stale. It has no default arguments: a call with trailing defaults is bound once for each count it can take.
 #include "bindings/reflect.hpp"
 #include "bindings/schemes/c.hpp"
 #include "util/reflect_util.hpp"
@@ -36,15 +36,31 @@ consteval std::string fieldExpression(const info owner, const info field) {
   return toJs(type, "value." + name);
 }
 
-consteval std::string jsParameters(const info function, const std::size_t first = 0) {
+// INFO: The parameters from `first` up to `end`, as JavaScript passes them: text as a string, an enum by its name.
+consteval std::string jsParameters(const info function, const std::size_t first, const std::size_t end) {
   using namespace std::meta;
   std::string out{};
   const auto parameters = parameters_of(function);
-  for (std::size_t i = first; i < parameters.size(); ++i) {
+  for (std::size_t i = first; i < end; ++i) {
     const info t = clean(type_of(parameters[i]));
-    const std::string type =
-        t == dealias(^^std::string_view) ? "const std::string&" : spelled(isHandle(t) ? underlying_type(t) : t);
+    const bool named = t == dealias(^^std::string_view) || (is_enum_type(t) && !isHandle(t));
+    const std::string type = named ? "const std::string&" : spelled(isHandle(t) ? underlying_type(t) : t);
     out += ", " + type + " " + std::string{identifier_of(parameters[i])};
+  }
+  return out;
+}
+
+// INFO: The same parameters passed on to the C++ call: a handle made back from its number, an enum from its name.
+consteval std::string jsArguments(const info function, const std::size_t first, const std::size_t end) {
+  using namespace std::meta;
+  std::string out{};
+  const auto parameters = parameters_of(function);
+  for (std::size_t i = first; i < end; ++i) {
+    const info t = clean(type_of(parameters[i]));
+    const std::string name{identifier_of(parameters[i])};
+    out += ", " + (isHandle(t)                     ? "static_cast<" + spelled(t) + ">(" + name + ")"
+                   : is_enum_type(t)               ? "enumOf<" + spelled(t) + ">(" + name + ")"
+                                                   : name);
   }
   return out;
 }
@@ -185,10 +201,9 @@ consteval std::string text() {
       if (ownerOf(f) != c)
         continue;
       const std::string name{identifier_of(f)};
-      const std::string arguments = argumentList(f, 1);
-      out +=
-          "\n      .function(\"" + name + "\", optional_override([](" + type + "& self" + jsParameters(f, 1) + ") { " +
-          functionBody(f, "whitaker::" + name + "(self" + (arguments.empty() ? "" : ", " + arguments) + ")") + " }))";
+      for (std::size_t end = requiredCount(f); end <= parameters_of(f).size(); ++end)
+        out += "\n      .function(\"" + name + "\", optional_override([](" + type + "& self" + jsParameters(f, 1, end) +
+               ") { " + functionBody(f, "whitaker::" + name + "(self" + jsArguments(f, 1, end) + ")") + " }))";
     }
     out += ";\n\n";
   }
@@ -196,9 +211,13 @@ consteval std::string text() {
     if (ownerOf(f) != info{})
       continue;
     const std::string name{identifier_of(f)};
-    const std::string parameters = jsParameters(f);
-    out += "  function(\"" + name + "\", optional_override([](" + (parameters.empty() ? "" : parameters.substr(2)) +
-           ") { " + functionBody(f, "whitaker::" + name + "(" + argumentList(f) + ")") + " }));\n";
+    for (std::size_t end = requiredCount(f); end <= parameters_of(f).size(); ++end) {
+      const std::string parameters = jsParameters(f, 0, end), arguments = jsArguments(f, 0, end);
+      out += "  function(\"" + name + "\", optional_override([](" +
+             (parameters.empty() ? "" : parameters.substr(2)) + ") { " +
+             functionBody(f, "whitaker::" + name + "(" + (arguments.empty() ? "" : arguments.substr(2)) + ")") +
+             " }));\n";
+    }
   }
   return out + "  function(\"label\", &label);\n}\n";
 }

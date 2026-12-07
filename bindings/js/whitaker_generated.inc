@@ -338,6 +338,14 @@
   return "?";
 }
 
+[[nodiscard]] constexpr const char* enumName(const whitaker::Marks value) {
+  switch (value) {
+  case whitaker::Marks::kept: return "kept";
+  case whitaker::Marks::folded: return "folded";
+  }
+  return "?";
+}
+
 val label(const std::string& type, const std::string& name) {
   if (type == "Part") {
     if (name == "any") return text(latin::label(latin::Part::any));
@@ -636,7 +644,9 @@ EMSCRIPTEN_BINDINGS(whitaker) {
   class_<whitaker::Result>("Result")
       .constructor<>()
       .function("analyze", optional_override([](whitaker::Result& self, const std::string& word) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyze(self, word)))); }))
+      .function("analyze", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyze(self, word, enumOf<whitaker::Marks>(marks))))); }))
       .function("append", optional_override([](whitaker::Result& self, const std::string& word) { return val(enumName(static_cast<whitaker::Status>(whitaker::append(self, word)))); }))
+      .function("append", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::append(self, word, enumOf<whitaker::Marks>(marks))))); }))
       .function("clear", optional_override([](whitaker::Result& self) { whitaker::clear(self); }))
       .function("wordCount", optional_override([](whitaker::Result& self) { return val(+(whitaker::wordCount(self))); }))
       .function("spelling", optional_override([](whitaker::Result& self, std::size_t word) { return val(std::string(whitaker::spelling(self, static_cast<whitaker::WordId>(word)))); }))
@@ -649,6 +659,7 @@ EMSCRIPTEN_BINDINGS(whitaker) {
   class_<whitaker::Sentence>("Sentence")
       .constructor<>()
       .function("addWord", optional_override([](whitaker::Sentence& self, const std::string& spelling) { return val(enumName(static_cast<whitaker::Status>(whitaker::addWord(self, spelling)))); }))
+      .function("addWord", optional_override([](whitaker::Sentence& self, const std::string& spelling, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::addWord(self, spelling, enumOf<whitaker::Marks>(marks))))); }))
       .function("disableReading", optional_override([](whitaker::Sentence& self, std::uint16_t reading) { return val(enumName(static_cast<whitaker::Status>(whitaker::disableReading(self, static_cast<whitaker::Cell>(reading))))); }))
       .function("enableReading", optional_override([](whitaker::Sentence& self, std::uint16_t reading) { return val(enumName(static_cast<whitaker::Status>(whitaker::enableReading(self, static_cast<whitaker::Cell>(reading))))); }))
       .function("setLink", optional_override([](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind, bool possible) { return val(enumName(static_cast<whitaker::Status>(whitaker::setLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind), possible)))); }))

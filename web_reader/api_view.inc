@@ -673,6 +673,22 @@
   return "?";
 }
 
+[[nodiscard]] constexpr const char* cName(const whitaker::Marks value) {
+  switch (value) {
+  case whitaker::Marks::kept: return "WHITAKER_MARKS_KEPT";
+  case whitaker::Marks::folded: return "WHITAKER_MARKS_FOLDED";
+  }
+  return "?";
+}
+
+[[nodiscard]] constexpr const char* cppName(const whitaker::Marks value) {
+  switch (value) {
+  case whitaker::Marks::kept: return "kept";
+  case whitaker::Marks::folded: return "folded";
+  }
+  return "?";
+}
+
 template <typename Rows> void detailRows(Rows& rows, const whitaker::ReadingDetail& detail) {
   rows.enumerated("detail.dictionaryWord.part", "Part", cName(detail.dictionaryWord.part), cppName(detail.dictionaryWord.part), latin::label(detail.dictionaryWord.part));
   rows.number("detail.dictionaryWord.which", detail.dictionaryWord.which.value);
@@ -719,8 +735,8 @@ template <typename Rows> void detailRows(Rows& rows, const whitaker::ReadingDeta
 }
 
 inline constexpr const char* kCalls[][4] = {
-  {"whitaker::analyze(result, word)", "whitaker_analyze(result, word, wordSize)", "result.analyze(word)", "result.analyze(word)"},
-  {"whitaker::append(result, word)", "whitaker_append(result, word, wordSize)", "result.append(word)", "result.append(word)"},
+  {"whitaker::analyze(result, word, marks)", "whitaker_analyze(result, word, wordSize, marks)", "result.analyze(word, marks)", "result.analyze(word, marks)"},
+  {"whitaker::append(result, word, marks)", "whitaker_append(result, word, wordSize, marks)", "result.append(word, marks)", "result.append(word, marks)"},
   {"whitaker::clear(result)", "whitaker_clear(result)", "result.clear()", "result.clear()"},
   {"whitaker::wordCount(result)", "whitaker_word_count(result)", "result.wordCount()", "result.wordCount()"},
   {"whitaker::spelling(result, word)", "whitaker_spelling(result, word)", "result.spelling(word)", "result.spelling(word)"},

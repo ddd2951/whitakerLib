@@ -97,7 +97,7 @@ So as far as single words go, Virgil might be singing of arms and the man, or
 telling you to arm the man for the wicker basket. Or for old age. Or for the
 white one. *cano* won't say which, so the library gives you all of them.
 
-Choosing between readings is left to what is on top. [Sentences](#sentences) is
+Choosing between readings is left to what is on top. [Sentence](#sentence) is
 my exploration of how that is done through exclusions.
 
 ## Inside
@@ -164,14 +164,18 @@ Unlike the C++ API, the bindings may still change before 0.5.0.
 ## Limitations of the word lookup
 
 - One word per call, with no tokenizing, parsing, ranking or translation.
-- ASCII only. Case-insensitive, and `j` folds with `i` and `v` with `u`, except
-  in Roman numerals and, as in WORDS, in the syncope pass. Long marks and
-  ligatures are left to the caller.
+- ASCII only, unless the call is told `Marks::folded`. Then long marks, breves,
+  diaereses, accents and the ligatures æ and œ are read as plain letters first
+  (*amō* as *amo*, *poëta* as *poeta*). By default a word is read as written.
+- Case-insensitive, and `j` folds with `i` and `v` with `u`, except in Roman
+  numerals and, as in WORDS, in the syncope pass. As in WORDS, spelling changes
+  (*ymago* for *imago*) are only tried on a word that doesn't start with a
+  capital.
 - WORDS' word-split and bad Roman numeral guesses are not implemented.
 
 ## Speed and accuracy
 
-Both were measured over the same [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books),
+Both were measured on 0.4.1, over the same [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books),
 4,663,396 word occurrences.
 
 **Speed.** On one thread, the C++ example (`examples/cpp`) analyzes the
@@ -197,57 +201,93 @@ whitakerLib leaves out of the core library and three occurrences of *pilula* and
 whitakerLib returns readings. The comparison and how to reproduce it are in
 [whitakerLib-supplemental](https://github.com/ddd2951/whitakerLib-supplemental).
 
-## Sentences
+## Sentence
 
-WORDS has been the guide for words. Every reading whitakerLib gives was checked
-against it. But WORDS doesn't understand sentences. It gives every reading a
-word can have. It doesn't say which ones fit the words around it. Still, a lot
-of what's needed is already in its data. The readings carry information about
-case, number, gender and person. Much of the work is connecting the dots.
+Sentence is an experiment I'm trying. It's still early, but very fun to build.
+The idea is simple: in a sentence, a reading of one word can rule out readings
+of another. Take Caesar's opening line:
 
-The library was built against Whitaker. The sentence side is built against
-Johannes Sager's [*Tabulae in grammaticam Thomae
+*Gallia est omnis divisa in partes tres*
+
+*Gallia* could be nominative, vocative or ablative. Link it as the subject of
+*est*, and the rules drop the readings that can't be a subject, leaving the
+nominative.
+
+It works in two parts, rules and hints. A rule says what has to hold: if a
+word is the subject of a finite verb, it's nominative. A hint works the other
+way round. It asks which words could be the subject, and then tries its best
+to find them.
+
+Then there's Guide me, which suggests the best hint to start from. All three
+are still at a very early stage.
+
+My long-term plan is to make something like a soft version of sudoku with it.
+The goal is not to have it translate for you, but to apply the rules and do
+the bookkeeping. To put it plainly, if something can be worked out from a set
+rule, I don't want to do the bookkeeping. I want to make the decision.
+
+The rules come from Johannes Sager's [*Tabulae in grammaticam Thomae
 Linacri*](https://doi.org/10.3931/e-rara-2100) (Basel, 1560). It's a small
-schoolbook. Its tables show how Latin words go together, and what has to agree.
+schoolbook with tables of how Latin words go together. He has around thirty
+rules. I've only done a few so far.
 
-The Sentence asks one question. Which readings exclude each other? It doesn't
-try to give you the right reading. It tells you which ones aren't right. Link
-two words, and the readings that can't go together drop out. That can narrow
-other words in turn. What's left is yours to read. To try it, turn on Sentence in
-the web reader's Settings.
-
-Rules are small. Each one is a single file with a single check. To add one,
-write the file, add it to the enrolment header and rebuild. Sager gives around
-thirty. Adding them will take a long time, a little at a time.
-
-For now, think of the Sentence as a fun experiment. Hopefully it turns out
-useful. It isn't only in the reader. It's a stateless interface in the
-library, so npm and Python can get it too. Rules can be written in more than one
-language and still work together.
+It's under Settings in the web reader if you want to see it. The packages only
+have the readings and the links. I don't plan to ship rules and hints in the
+library. The plan is instead that they can be loaded in, so C++, JavaScript
+and Python can all be part of the same rules. The idea is to provide the
+building blocks, so working with grammar becomes easy and something that can
+be seen in 20–30 lines of code.
 
 ## Changes to WORDS' words
 
-Words are fixed one at a time, as they turn up. They're found by testing real
-sentences. In Sager's *Homerus est dictus fons poëtarum*, *Homerus* wasn't
-picked up as the subject. WORDS has no Homer. That's how words get found, and
-that's how it will go on.
+My plan is to slowly keep fixing issues I see in the WORDS data. There won't
+be any mass or bulk fixes. First, it's not that fun, and second, it takes me a
+lot of time to fix a word.
 
-Each fix starts by asking WORDS itself. Is it WORDS' data, or the library? Then
-the smallest change is made. The new library is compared with the old one over
-102 books, word by word. Every word that changed is read in its place. Any
-regression found there is addressed in the same fix. If it can't be, the fix
-isn't ready yet. Adding Homer made Pliny's *Homeritae* read as "Homer-ness".
-They're a people in Arabia, so they went in too.
+Take the first word I changed, *Homerus*, from *Homerus est dictus fons
+poëtarum*. Sager uses this sentence to test one of his rules, so it's one of
+the sentences in my offline regression tests. I try to use the sentences he
+gives as examples.
 
-There won't be any mass fixes. A word only changes when a real passage needs it.
-If you find a word that reads wrong, I'm happy to hear about it.
+*Homerus* wasn't recognized at all, and written in lowercase it was read as an
+upper arm, which is a rather strange fountain of poets.
+
+To fix it, I first look at what the library returns. Then I look for an entry
+in the data files, or whether a reading was dropped. Here there simply was no
+entry for *Homerus*. The next question is how other people's names are
+handled. I took Cicero as my model:
+
+```
+Noun · 3rd declension
+Cicero, Ciceronis
+Cicero; (gens Tullia cognomen; M. Tullius Cicero, Roman orator and statesman);
+masculine, singular: nominative, vocative
+```
+
+and matched it with the help of Lewis & Short:
+
+```
+Noun · 2nd declension
+Homerus, Homeri
+Homer; (Greek epic poet, author of the Iliad and the Odyssey);
+masculine, singular: nominative
+```
+
+Then come the regression tests. Over all 102 books, I check which words the
+change affects, which can take a while. Luckily gen prints the words that
+changed and where. For *Homerus*, Pliny's *Homeritae*, unknown before in both
+the library and WORDS, now read as Homer, which it isn't. They're a people in
+Arabia. So they got an entry too, checked the same way, and then *Homerus*
+could be the subject.
+
+If a change introduces an incorrect reading elsewhere, the fix isn't mature
+enough. A fix has to take care of the regressions it makes. So my plan is
+mostly to fix the words that make my sentences fail, as I explore.
 
 Every change is in
 [WORDS_CHANGES.md](https://github.com/ddd2951/whitakerLib-supplemental/blob/main/words-data/WORDS_CHANGES.md),
-with when, why and how it was found.
-
-A new version can carry word fixes, and they can move a word's reading numbers.
-If you need readings to remain consistent, pin a version.
+with when, why and how it was found. The WORDS data will be corrected in small
+commits, so if you need the exact same output each time, pin a version.
 
 ## Build
 

@@ -7,10 +7,8 @@ import * as popup from './popup.js';
 
 const CHUNK = 64;
 export const WORD = /\p{L}[\p{L}\p{M}]*/gu;
-// NOTE: Most words are plain letters already: popup.plain (the extension's folding) only for the rest.
-const spelling = w => (/^[A-Za-z]+$/.test(w) ? w : popup.plain(w));
 
-// INFO: The text as given, its words as the library reads them, and the words open now and opened last.
+// INFO: The text as given, its words as written (the library folds their marks), and the words open now and opened last.
 export let source = '';
 export let words = [];
 export let opened = null;
@@ -38,7 +36,7 @@ export function split(text) {
   words = [];
   for (let l = 0; l < lines.length; ++l) {
     lineFirst[l] = words.length;
-    for (const m of lines[l].matchAll(WORD)) words.push(spelling(m[0]));
+    for (const m of lines[l].matchAll(WORD)) words.push(m[0]);
   }
   spans = new Array(words.length);
   passage = document.createDocumentFragment();

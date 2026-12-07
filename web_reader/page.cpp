@@ -193,7 +193,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char* read_text(const char* words) {
     if (spelling.empty())
       continue;
     const auto [at, added] = ids.try_emplace(spelling, static_cast<std::uint32_t>(whitaker::wordCount(result)));
-    if (added && whitaker::append(result, spelling) != whitaker::Status::ok)
+    if (added && whitaker::append(result, spelling, whitaker::Marks::folded) != whitaker::Status::ok)
       at->second = kNotRead;
     wordIds.push_back(at->second);
   }
@@ -268,7 +268,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char* word(unsigned i) {
 
 // INFO: One word's answer, outside the text: the popup in Explain this answer.
 extern "C" EMSCRIPTEN_KEEPALIVE const char* lookup(const char* spelling) {
-  return whitaker::analyze(one, spelling) == whitaker::Status::ok ? answer(one, whitaker::WordId{0}) : notTaken();
+  return whitaker::analyze(one, spelling, whitaker::Marks::folded) == whitaker::Status::ok ? answer(one, whitaker::WordId{0}) : notTaken();
 }
 
 extern "C" EMSCRIPTEN_KEEPALIVE const char* api(const char* spelling, unsigned bindingIndex) {
@@ -289,7 +289,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char* api(const char* spelling, unsigned b
   };
   Rows rows;
   reply = "{";
-  const whitaker::Status status = whitaker::analyze(one, spelling);
+  const whitaker::Status status = whitaker::analyze(one, spelling, whitaker::Marks::folded);
   text("status", cppName(status));
   key("calls");
   reply += '[';

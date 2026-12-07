@@ -151,6 +151,15 @@ consteval info ownerOf(const info function) {
              : info{};
 }
 
+// INFO: How many parameters a call must pass: those before the trailing ones with a default.
+consteval std::size_t requiredCount(const info function) {
+  const auto parameters = std::meta::parameters_of(function);
+  std::size_t count = parameters.size();
+  while (count > 0 && std::meta::has_default_argument(parameters[count - 1]))
+    --count;
+  return count;
+}
+
 // INFO: The name a binding's examples give an object of the class, such as result or sentence.
 consteval std::string instanceName(const info type) {
   std::string name{std::meta::identifier_of(type)};

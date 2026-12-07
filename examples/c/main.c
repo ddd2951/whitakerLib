@@ -8,7 +8,7 @@ int main(int argc, char** argv) {
   if (result == NULL)
     return 1;
   for (int i = 1; i < argc; ++i) {
-    if (whitaker_analyze(result, argv[i], strlen(argv[i])) != WHITAKER_STATUS_OK)
+    if (whitaker_analyze(result, argv[i], strlen(argv[i]), WHITAKER_MARKS_KEPT) != WHITAKER_STATUS_OK)
       continue;
     const size_t count = whitaker_reading_count(result, 0);
     printf("%s: %zu readings\n", argv[i], count);

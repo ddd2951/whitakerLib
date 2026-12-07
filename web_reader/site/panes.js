@@ -2,7 +2,6 @@
 //  A text is read into the build once and shared.
 import * as debug from './debug.js';
 import { $, count, element } from './dom.js';
-import * as popup from './popup.js';
 import * as text from './text.js';
 
 const STEP = 50;
@@ -16,7 +15,7 @@ const drawn = () => new Promise(resolve => requestAnimationFrame(() => setTimeou
 
 // INFO: The word opened in the text goes in the trace's box, and its link back to it.
 export function setWord(written) {
-  $('trace-word').value = popup.plain(written);
+  $('trace-word').value = written;
   $('trace-back').hidden = !written;
   $('trace-back').textContent = written ? `↑ back to ${written} in the text` : '';
 }
@@ -29,7 +28,7 @@ export function resetText() {
 }
 
 export async function trace() {
-  const word = popup.plain($('trace-word').value.trim());
+  const word = $('trace-word').value.trim();
   const view = $('trace-view');
   if (!word || view.dataset.shows === word) return;
   view.dataset.shows = word;

@@ -3,11 +3,6 @@
 
 import { readingTop, scroller } from './dom.js';
 
-// TODO: Until the library takes them: long marks and ligatures folded to the plain letters it reads, amō to
-//  amo, cæsar to caesar. WORDS has no vowel length, so the marks cannot choose a reading; the popup says so.
-export const plain = word =>
-  word.normalize('NFD').replace(/\p{M}/gu, '').replace(/æ/g, 'ae').replace(/Æ/g, 'Ae').replace(/œ/g, 'oe')
-    .replace(/Œ/g, 'Oe');
 let popup = null;
 
 export function close() {
@@ -143,7 +138,7 @@ export function build(written, answer, { explain = true } = {}) {
   popup.append(head);
   if (answer.word && answer.word !== written) {
     const marked = /\p{M}/u.test(written.normalize('NFD'));
-    const why = marked ? ': macron marks are ignored during lookup' : '';
+    const why = marked ? ': marks are ignored during lookup' : '';
     popup.append(element('div', 'wlib-note', `read as “${answer.word}”${why}`));
   }
   if (answer.error) popup.append(element('div', 'wlib-note', answer.error));
