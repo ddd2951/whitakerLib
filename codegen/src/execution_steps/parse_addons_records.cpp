@@ -64,8 +64,8 @@ Kind kind(const std::string_view tag, const std::string_view where) {
 // NOTE: The fix line may carry a trailing comment and the meaning line may not, so the cut happens here, not in
 //  source.cpp.
 Fix fix(const std::string_view line, const std::string_view where) {
-  const auto f =
-      split<scheme::kFixMaxFields>(line.substr(0, line.find(scheme::kCommentMarker)), scheme::kWhitespace, where);
+  const auto f = split<Fields<scheme::kFixMaxFields>>(line.substr(0, line.find(scheme::kCommentMarker)),
+                                                      scheme::kWhitespace, where);
   if (f.count < scheme::kFixMinFields)
     error::invalid("fix line without a kind and a fix", where);
   Fix fix{.kind = kind(f.at[0], where), .text = f.at[1], .connect = '\0'};
@@ -86,7 +86,7 @@ latin::Part part(const Line& f, const std::size_t i, const std::string_view wher
 }
 
 Addon grammar(const Fix& fix, const std::string_view line, const std::string_view where) {
-  const Line f = split<scheme::kGrammarMaxFields>(line, scheme::kWhitespace, where);
+  const Line f = split<Line>(line, scheme::kWhitespace, where);
   switch (fix.kind) {
     case Kind::prefix: {
       if (f.count != scheme::kPrefixFields)

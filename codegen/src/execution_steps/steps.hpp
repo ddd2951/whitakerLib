@@ -56,7 +56,7 @@
 #include "storage/row_ids.hpp"
 #include "storage/rows.hpp"
 #include "storage/rules.hpp"
-#include "storage/source.hpp"
+#include "storage/spellings.hpp"
 #include "storage/starts.hpp"
 #include "storage/states.hpp"
 #include "storage/stem_runs.hpp"
@@ -172,11 +172,11 @@ namespace image_data {
   = tag::Reads{^^storage::records<^^source::scheme::dictline>},
   = tag::Reads{^^storage::records<^^source::scheme::inflects>},
   = tag::Reads{^^storage::records<^^source::scheme::uniques>}, = tag::Writes{^^storage::image},
-  = tag::Writes{^^storage::descriptionIds}, = tag::Writes{^^storage::source}
+  = tag::Writes{^^storage::descriptionIds}, = tag::Writes{^^storage::spellings}
 ]] void collectReadings();
 [[
   = tag::Reads{^^storage::kept}, = tag::Reads{^^storage::starts}, = tag::Reads{^^storage::total},
-  = tag::Reads{^^storage::lines<^^source::scheme::uniques>}, = tag::Writes{^^storage::source},
+  = tag::Reads{^^storage::lines<^^source::scheme::uniques>}, = tag::Writes{^^storage::spellings},
   = tag::Writes{^^storage::image}
 ]] void groupSpellings();
 [[

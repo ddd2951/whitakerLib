@@ -6,9 +6,9 @@
 #include "readings/dictionary_form.hpp"
 #include "source/source.hpp"
 #include "storage/image.hpp"
+#include "util/file_write.hpp"
 #include "word/word.hpp"
 
-#include <fstream>
 #include <iostream>
 #include <map>
 #include <set>
@@ -35,14 +35,9 @@ static unsigned suffixBound(const Endings& endings) {
 }
 
 static bool capacityFile(const char* path, const std::string& generated, const bool write) {
-  if (write) {
-    std::ofstream file(path);
-    file << generated;
-    return bool(file);
-  }
-  std::ifstream file(path);
-  const std::string written{std::istreambuf_iterator<char>(file), {}};
-  if (written == generated)
+  if (write)
+    return util::fileWrite(path, generated);
+  if (util::fileCurrent(path, generated))
     return true;
   std::cerr << path << " is stale: build write_reading_capacity\n";
   return false;

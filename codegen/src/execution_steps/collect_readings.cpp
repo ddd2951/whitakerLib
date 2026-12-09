@@ -9,7 +9,7 @@
 #include "source/source.hpp"
 #include "storage/description_ids.hpp"
 #include "storage/image.hpp"
-#include "storage/source.hpp"
+#include "storage/spellings.hpp"
 #include "util/reflect_util.hpp"
 #include "word/word.hpp"
 
@@ -34,7 +34,7 @@ namespace {
 using namespace emitter;
 using helpers::descriptionId;
 using storage::DescriptionIds;
-using storage::SourceRow;
+using storage::SpellingRow;
 
 struct FormAddress {
   std::uint32_t dictionary{};
@@ -150,13 +150,13 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
   return address;
 }
 
-[[nodiscard]] std::vector<SourceRow> collectReadings(ImageData& image, DescriptionIds& descriptionIds) {
+[[nodiscard]] std::vector<SpellingRow> collectReadings(ImageData& image, DescriptionIds& descriptionIds) {
   using FirstResult = std::optional<std::size_t>;
   std::vector<std::array<FirstResult, facts::kStemColumnCount>> orthFirst(image.dictionaries.size());
   std::vector<FirstResult> entryFirst(image.dictionaries.size());
   std::vector<EntryFields> entryFields(image.dictionaries.size());
-  std::vector<SourceRow> source{};
-  source.reserve(expand::resultCount());
+  std::vector<SpellingRow> spellings{};
+  spellings.reserve(expand::resultCount());
   StemPatternIds stemPatternIds{{"", std::uint16_t{0}}};
   image.stemPatterns.push_back(image.strings.intern(""));
   // INFO: The inflection's labels by grammar and ending. Five pairs have two INFLECTS frequencies (A or B, which WORDS
@@ -201,9 +201,9 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
 
     const Analysis analysis{static_cast<std::uint16_t>(address.dictionary), static_cast<std::uint8_t>(slot),
                             descriptionId(rendered.analysis, image, descriptionIds)};
-    source.push_back(SourceRow{normalize(spelling), analysis});
-    labels.try_emplace({analysis.description, source.back().word.substr(rendered.orth.size())}, reading.inflectionAge,
-                       reading.inflectionFrequency);
+    spellings.push_back(SpellingRow{normalize(spelling), analysis});
+    labels.try_emplace({analysis.description, spellings.back().word.substr(rendered.orth.size())},
+                       reading.inflectionAge, reading.inflectionFrequency);
   }
   // INFO: Try_Tackons sweeps only what a tackon accepts, and the regular tackons take PRON and ADJ: those readings
   //  List_Sweep trimmed from a spelling alone are kept apart (familias' N is left out). Stems, descriptions and labels
@@ -267,7 +267,7 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
       image.dictionaries[index].stems[slot] = rel::kMissingStemCode;
     }
   }
-  return source;
+  return spellings;
 }
 
 } // namespace
@@ -276,6 +276,6 @@ void execution_steps::image_data::collectReadings() {
   using ::collectReadings;
   using storage::descriptionIds;
   using storage::image;
-  using storage::source;
-  source = collectReadings(image, descriptionIds);
+  using storage::spellings;
+  spellings = collectReadings(image, descriptionIds);
 }

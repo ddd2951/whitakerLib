@@ -56,7 +56,7 @@ word::Stem stem(const std::string_view slice, const std::string_view where) {
 }
 
 Entry grammar(const latin::Part part, const std::string_view slice, const std::string_view where) {
-  const auto f = split<scheme::kGrammarMaxFields>(slice, std::string_view{&scheme::kFieldSeparator, 1}, where);
+  const auto f = split<Fields<scheme::kGrammarMaxFields>>(slice, std::string_view{&scheme::kFieldSeparator, 1}, where);
   const Parsed<Entry> parsed = byPart<Entry>(part, f, 0, where);
   done(f, parsed.fields, where);
   return parsed.value;

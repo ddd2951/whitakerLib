@@ -87,8 +87,7 @@ template <typename R> R sequence(const Line& f, const std::string_view where) {
 }
 
 InflectsEntry parse(const std::string_view text, const std::string_view where) {
-  const Line f =
-      split<scheme::kMaxFields>(text.substr(0, text.find(scheme::kCommentMarker)), scheme::kWhitespace, where);
+  const Line f = split<Line>(text.substr(0, text.find(scheme::kCommentMarker)), scheme::kWhitespace, where);
   if (f.count == 0)
     error::invalid("record without fields", where);
   const InflectsEntry entry = sequence<InflectsEntry>(f, where);

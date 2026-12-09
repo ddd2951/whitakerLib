@@ -244,6 +244,7 @@ install(TARGETS whitaker EXPORT WhitakerTargets)
 install(FILES
     include/whitaker.hpp
     include/dictionary_form_capacity.hpp
+    include/word_source_config.hpp
     bindings/c/whitaker.h
     include/latin_types.hpp
     include/latin_generated.hpp

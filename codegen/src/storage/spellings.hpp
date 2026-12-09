@@ -9,11 +9,11 @@ namespace storage {
 
 using emitter::Analysis;
 
-struct SourceRow {
+struct SpellingRow {
   std::string word{};
   Analysis analysis{};
 };
 
-inline std::vector<SourceRow> source{};
+inline std::vector<SpellingRow> spellings{};
 
 } // namespace storage

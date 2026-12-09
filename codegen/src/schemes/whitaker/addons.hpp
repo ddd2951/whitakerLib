@@ -4,14 +4,16 @@
 #include <cstddef>
 #include <string_view>
 
+#include <word_source_config.hpp>
+
 #include "latin.hpp"
 
 namespace source::scheme::addons {
 
 inline constexpr std::string_view kPath{"data/source/ADDONS.LAT"};
 inline constexpr std::size_t kLinesPerEntry{3};
-inline constexpr std::size_t kEntriesPerFile{343};
-inline constexpr std::size_t kLinesPerFile{1'200};
+inline constexpr std::size_t kEntriesPerFile{whitaker::word_source::kAddonsEntries};
+inline constexpr std::size_t kLinesPerFile{whitaker::word_source::kAddonsLines};
 
 enum class Line : std::size_t {
   fix = 0,

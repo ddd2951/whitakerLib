@@ -1,8 +1,4 @@
 #include "readings/format.hpp"
-#include <fstream>
+#include "util/file_write.hpp"
 
-int main() {
-  std::ofstream out("include/latin_generated.hpp", std::ios::binary);
-  out << reading_format::kText;
-  return out ? 0 : 1;
-}
+int main() { return util::fileWrite("include/latin_generated.hpp", reading_format::kText) ? 0 : 1; }

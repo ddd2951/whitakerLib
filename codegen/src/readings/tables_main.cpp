@@ -3,39 +3,29 @@
 #include "execution_steps/run.hpp"
 #include "emitter/relationship_emitter/image_writer.hpp"
 #include "storage/image.hpp"
-#include <fstream>
+#include "util/file_write.hpp"
 #include <iostream>
+#include <span>
+#include <string_view>
 int main(const int argc, char** const argv) {
-  if (argc != 2)
+  const std::string_view mode = argc == 2 ? argv[1] : "";
+  if (mode != "--check" && mode != "--write")
     return 2;
   runner::run<^^execution_steps::dictline, ^^execution_steps::inflects, ^^execution_steps::uniques,
               ^^execution_steps::addons>();
+  runner::run<^^execution_steps::candidates, ^^execution_steps::expansion, ^^execution_steps::image_data,
+              ^^execution_steps::lookup_tables, ^^execution_steps::finish_image_data>();
   constexpr const char* path = "src/search/two_ended_bounds.hpp";
-  if (std::string_view(argv[1]) == "--check") {
-    runner::run<^^execution_steps::candidates, ^^execution_steps::expansion, ^^execution_steps::image_data,
-                ^^execution_steps::lookup_tables, ^^execution_steps::finish_image_data>();
-    const auto& data = storage::image;
-    std::ifstream in(path, std::ios::binary);
-    const std::string written((std::istreambuf_iterator<char>(in)), {});
-    if (written != data.twoEnded.metadata) {
-      std::cerr << path << " is stale: build write_two_ended\n";
-      return 1;
-    }
-    const auto expected = emitter::encodeImage(data);
-    std::ifstream image("data/whitaker.dat", std::ios::binary);
-    const std::vector<unsigned char> stored((std::istreambuf_iterator<char>(image)), {});
-    if (stored != expected.bytes) {
-      std::cerr << "data/whitaker.dat is stale: build image\n";
-      return 1;
-    }
-  } else if (std::string_view(argv[1]) == "--write") {
-    std::ofstream out(path, std::ios::binary);
-    runner::run<^^execution_steps::candidates, ^^execution_steps::expansion, ^^execution_steps::image_data,
-                ^^execution_steps::lookup_tables, ^^execution_steps::finish_image_data>();
-    const auto& data = storage::image;
-    out << data.twoEnded.metadata;
-    if (!out)
-      return 1;
-  } else
-    return 2;
+  const auto& data = storage::image;
+  if (mode == "--write")
+    return util::fileWrite(path, data.twoEnded.metadata) ? 0 : 1;
+  if (!util::fileCurrent(path, data.twoEnded.metadata)) {
+    std::cerr << path << " is stale: build write_two_ended\n";
+    return 1;
+  }
+  const auto expected = emitter::encodeImage(data);
+  if (!util::fileCurrent("data/whitaker.dat", std::as_bytes(std::span(expected.bytes)))) {
+    std::cerr << "data/whitaker.dat is stale: build image\n";
+    return 1;
+  }
 }

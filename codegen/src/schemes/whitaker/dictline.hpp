@@ -4,13 +4,15 @@
 #include <cstddef>
 #include <string_view>
 
+#include <word_source_config.hpp>
+
 #include "latin.hpp"
 
 namespace source::scheme::dictline {
 
 inline constexpr std::string_view kPath{"data/source/DICTLINE.GEN"};
 inline constexpr std::size_t kLinesPerEntry{1};
-inline constexpr std::size_t kEntriesPerFile{39'337};
+inline constexpr std::size_t kEntriesPerFile{whitaker::word_source::kDictlineEntries};
 
 inline constexpr std::size_t kLinesPerFile{kEntriesPerFile * kLinesPerEntry};
 

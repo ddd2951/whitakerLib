@@ -1,8 +1,8 @@
 // INFO: Perseus' TEI as plain text: notes and apparatus dropped,
 //  one verse a line, one prose chapter a paragraph, a book's head on a line of its own. The XML's own line breaks
 //  are layout: only those elements make lines.
-export const TEI_REVISION = 1;
-const DROP = new Set(['note', 'bibl', 'ref', 'figure', 'del', 'orig', 'sic', 'gap', 'teiHeader']);
+export const TEI_REVISION = 2;
+const DROP = new Set(['note', 'bibl', 'ref', 'figure', 'del', 'orig', 'sic', 'gap', 'teiHeader', 'ex']);
 // NOTE: NUL cannot appear in XML. It becomes a space only when dropping a boundary would join words.
 const BOUNDARY = '\0';
 // NOTE: Perseus files use HTML entities XML doesn't define; ligatures are kept as letters, the rest become a space.

@@ -6,14 +6,16 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
 
 namespace helpers {
 
-template <std::size_t max>
-Fields<max> split(const std::string_view text, const std::string_view separators, const std::string_view where) {
-  static_assert(std::is_trivially_copyable_v<Fields<max>>);
-  Fields<max> fields{};
+template <typename F>
+F split(const std::string_view text, const std::string_view separators, const std::string_view where) {
+  static_assert(std::is_trivially_copyable_v<F>);
+  constexpr std::size_t max = std::tuple_size_v<decltype(F::at)>;
+  F fields{};
   std::size_t begin = text.find_first_not_of(separators);
   while (begin != std::string_view::npos) {
     if (fields.count == max)

@@ -20,12 +20,12 @@ using InflectsIndex = Index<^^scheme::inflects>;
 using UniquesIndex = Index<^^scheme::uniques>;
 using AddonsIndex = Index<^^scheme::addons>;
 static_assert(std::is_trivially_copyable_v<DictlineIndex>);
-static_assert(std::is_trivially_copyable_v<InflectsIndex>);
-static_assert(std::is_trivially_copyable_v<UniquesIndex>);
-static_assert(std::is_trivially_copyable_v<AddonsIndex>);
 
-using UniquesLines = std::array<std::string_view, scheme::uniques::kLinesPerEntry>;
-using AddonsLines = std::array<std::string_view, scheme::addons::kLinesPerEntry>;
+// clang-format off
+template <std::meta::info file> using Lines = std::array<std::string_view, [:file:] ::kLinesPerEntry>;
+// clang-format on
+using UniquesLines = Lines<^^scheme::uniques>;
+using AddonsLines = Lines<^^scheme::addons>;
 
 std::string_view dictline(DictlineIndex entry);
 std::string_view inflects(InflectsIndex entry);

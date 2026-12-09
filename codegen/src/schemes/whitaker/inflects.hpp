@@ -4,14 +4,16 @@
 #include <cstddef>
 #include <string_view>
 
+#include <word_source_config.hpp>
+
 #include "latin.hpp"
 
 namespace source::scheme::inflects {
 
 inline constexpr std::string_view kPath{"data/source/INFLECTS.LAT"};
 inline constexpr std::size_t kLinesPerEntry{1};
-inline constexpr std::size_t kEntriesPerFile{1'797};
-inline constexpr std::size_t kLinesPerFile{3'228};
+inline constexpr std::size_t kEntriesPerFile{whitaker::word_source::kInflectsEntries};
+inline constexpr std::size_t kLinesPerFile{whitaker::word_source::kInflectsLines};
 
 inline constexpr std::string_view kWhitespace{" \t"};
 inline constexpr std::string_view kCommentMarker{"--"};
