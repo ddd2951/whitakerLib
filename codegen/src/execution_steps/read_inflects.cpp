@@ -1,5 +1,5 @@
 #include "execution_steps/steps.hpp"
 
-#include "helpers/read.hpp"
+#include "source/load.hpp"
 
-void execution_steps::inflects::readInflects() { helpers::read<^^source::scheme::inflects>(); }
+void execution_steps::inflects::readInflects() { source::load<word::InflectsEntry>(); }

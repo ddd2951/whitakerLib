@@ -1,5 +1,5 @@
 #include "execution_steps/steps.hpp"
 
-#include "helpers/read.hpp"
+#include "source/load.hpp"
 
-void execution_steps::addons::readAddons() { helpers::read<^^source::scheme::addons>(); }
+void execution_steps::addons::readAddons() { source::load<word::AddonsEntry>(); }

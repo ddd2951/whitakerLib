@@ -11,7 +11,7 @@
 // NOTE: A unique licenses only its finished form; the spelling is the source's.
 expand::Uniques expand::uniques() {
   Uniques uniques{};
-  for (std::uint32_t row = 0; row < source::scheme::uniques::kEntriesPerFile; ++row)
+  for (std::uint32_t row = 0; row < word::count<word::UniquesEntry>(); ++row)
     uniques.forms.push_back(Form{word::entry(UniquesRow{row}).form, Unique{UniquesRow{row}}});
   return uniques;
 }

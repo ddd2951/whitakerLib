@@ -21,7 +21,7 @@ set(WHITAKER_INSPECTOR_EXPORTS _inspector_load _inspector_select _inspector_view
 list(JOIN WHITAKER_INSPECTOR_EXPORTS "," WHITAKER_INSPECTOR_EXPORTS)
 target_link_options(whitaker_inspector_wasm PRIVATE -sEXPORTED_FUNCTIONS=${WHITAKER_INSPECTOR_EXPORTS})
 
-foreach(file index.html style.css icon.svg books.json api.js debug.js dom.js
+foreach(file index.html style.css icon.svg books.json sitemap.xml api.js debug.js dom.js
         finder.js head.js library.js numbers.js page.js panes.js popup.js reading-library.js sentence.js
         tei.js text.js wasm.js windows.js)
     configure_file(site/${file} ${WHITAKER_SITE}/${file} COPYONLY)

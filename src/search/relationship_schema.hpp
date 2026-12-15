@@ -48,11 +48,12 @@ enum class Section : std::uint32_t {
   DictionaryStemRuns,
   DictionaryStems,
   StemLetters,
+  Licence,
   count,
 };
 
 inline constexpr std::array<char, 8> kMagic{'W', 'H', 'I', 'T', 'R', 'E', 'L', '\0'};
-inline constexpr std::uint32_t kVersion = 12;
+inline constexpr std::uint32_t kVersion = 13;
 inline constexpr std::uint32_t kSectionCount = static_cast<std::uint32_t>(Section::count);
 
 // INFO: Record sizes. Every section but Strings is an array of one record.
@@ -879,10 +880,12 @@ inline constexpr std::size_t kEndingBytes = recordBytes<EndingRecord>();
 inline constexpr std::size_t kInflectionLabelBytes = recordBytes<InflectionLabelRecord>();
 inline constexpr std::size_t kTrimmedReadingBytes = recordBytes<TrimmedReadingRecord>();
 
-// INFO: One byte for the instruction stream and the string pool: their directory counts are not records.
+// INFO: One byte for the instruction stream, the string pool and the licence text: their directory counts are not
+//  records.
 [[nodiscard]] constexpr std::size_t widthOf(const Section section) {
   switch (section) {
     case Section::Strings:
+    case Section::Licence:
       return 1;
     case Section::Dictionaries:
       return kDictionaryBytes;

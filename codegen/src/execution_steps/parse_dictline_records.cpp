@@ -12,7 +12,7 @@
 #include "helpers/trimmed.hpp"
 #include "helpers/where.hpp"
 #include "source/schemes.hpp"
-#include "storage/dictline.hpp"
+#include "storage/entries.hpp"
 #include "util/reflect_util.hpp"
 
 #include <algorithm>
@@ -137,9 +137,8 @@ DictlineEntry parse(const std::string_view text, const std::string_view where) {
 } // namespace
 
 void execution_steps::dictline::parseDictlineRecords() {
-  using storage::dictline;
-  for (std::size_t i = 0; i < dictlineScheme::kEntriesPerFile; ++i) {
-    const source::DictlineIndex entry{i};
-    dictline[i] = dict::parse(source::dictline(entry), where(dictlineScheme::kPath, entry));
-  }
+  auto& dictline = storage::entries<word::DictlineEntry>;
+  dictline.resize(source::count<word::DictlineEntry>());
+  for (word::DictlineRow entry{}; entry.value < dictline.size(); ++entry.value)
+    dictline[entry.value] = dict::parse(source::lines(entry)[0], where(entry));
 }

@@ -5,12 +5,12 @@
 #include <string_view>
 
 #include "latin.hpp"
+#include "source/file.hpp"
 #include "word/entries.hpp"
 
 namespace source::scheme::uniques {
 
-inline constexpr std::string_view kPath{"data/source/UNIQUES.LAT"};
-inline constexpr std::size_t kLinesPerEntry{word::linesOf<word::UniquesEntry>()};
+inline constexpr std::string_view kPath{pathOf<word::UniquesEntry>()};
 
 inline constexpr char kTrailingPadding{' '};
 inline constexpr std::string_view kWhitespace{" "};

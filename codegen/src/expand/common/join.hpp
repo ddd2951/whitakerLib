@@ -8,6 +8,7 @@
 
 #include "expand/common/licensing.hpp"
 #include "expand/common/stem_column.hpp"
+#include "source/source.hpp"
 #include "types/grammar.hpp"
 #include "word/word.hpp"
 
@@ -27,10 +28,10 @@ struct Licensed {
 //  is reached by the pass that made it, never by the join.
 template <typename Visit> void forEachLicensed(Visit&& visit) {
   std::array<std::vector<std::uint32_t>, kInflectionCount> byAlternative{};
-  for (std::uint32_t row = 0; row < source::scheme::inflects::kEntriesPerFile; ++row)
+  for (std::uint32_t row = 0; row < source::count<word::InflectsEntry>(); ++row)
     byAlternative[word::entry(InflectsRow{row}).grammar.index()].push_back(row);
 
-  for (std::uint32_t d = 0; d < word::kDictlineWords; ++d) {
+  for (std::uint32_t d = 0; d < word::count<word::DictlineEntry>(); ++d) {
     const DictlineRow entryRow{d};
     const word::DictlineEntry& dictionary = word::entry(entryRow);
     const std::size_t alternative = dictionary.grammar.index();

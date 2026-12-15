@@ -11,8 +11,8 @@ void execution_steps::lookup_tables::addUniqueRules() {
   using helpers::rule;
   using storage::byStem;
   using storage::candidateCounts;
-  for (unsigned i = 0; i < source::scheme::uniques::kEntriesPerFile; ++i) {
+  for (unsigned i = 0; i < word::count<word::UniquesEntry>(); ++i) {
     ++candidateCounts[emitter::normalize(word::entry(word::UniquesRow{i}).form)];
-    byStem[{word::kUniqueBase + i, 1}].push_back(rule(expand::Unique{word::UniquesRow{i}}, i, "", "", -1));
+    byStem[{word::uniqueBase() + i, 1}].push_back(rule(expand::Unique{word::UniquesRow{i}}, i, "", "", -1));
   }
 }

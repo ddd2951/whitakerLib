@@ -2,6 +2,7 @@
 
 #include "emitter/relationship_emitter/rendered_analysis.hpp"
 #include "storage/ending_order.hpp"
+#include "source/source.hpp"
 #include "storage/image.hpp"
 #include "word/word.hpp"
 
@@ -28,8 +29,8 @@ using storage::EndingOrder;
 // INFO: Run_Inflections scans INFLECTS.LAT rows only, never the synthetic ones.
 [[nodiscard]] EndingOrder orderInflections(ImageData& image) {
   EndingOrder endingOrder{};
-  endingOrder.reserve(source::scheme::inflects::kEntriesPerFile);
-  for (std::uint32_t row = 0; row < source::scheme::inflects::kEntriesPerFile; ++row)
+  endingOrder.reserve(source::count<word::InflectsEntry>());
+  for (std::uint32_t row = 0; row < source::count<word::InflectsEntry>(); ++row)
     endingOrder.emplace_back(normalize(word::entry(word::InflectsRow{row}).ending), row);
   std::ranges::sort(endingOrder);
 

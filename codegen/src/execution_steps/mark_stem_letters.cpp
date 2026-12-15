@@ -41,8 +41,8 @@ void execution_steps::finish_image_data::markStemLetters() {
   using storage::image;
   image.stemLetters.clear();
   for (const auto& stem : image.stems) {
-    if (stem.dictionary >= word::kUniqueBase) {
-      image.stemLetters.push_back(lettersOf(word::entry(word::UniquesRow{stem.dictionary - word::kUniqueBase}).form));
+    if (stem.dictionary >= word::uniqueBase()) {
+      image.stemLetters.push_back(lettersOf(word::entry(word::UniquesRow{stem.dictionary - word::uniqueBase()}).form));
       continue;
     }
     const auto column = latin::StemKey{static_cast<unsigned char>(whitaker::relationship::column(stem) + 1)};

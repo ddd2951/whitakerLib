@@ -133,7 +133,7 @@ void orderParseArray(std::vector<ParseRecord>& sl, const std::vector<Form>& form
 [[nodiscard]] bool fixAdverb(const Form& form) {
   const auto* const joined = std::get_if<Joined>(&form.origin);
   return joined != nullptr &&
-         (joined->inflection == word::kAdverbPositive || joined->inflection == word::kAdverbSuperlative);
+         (joined->inflection == word::adverbPositive() || joined->inflection == word::adverbSuperlative());
 }
 
 // INFO: List_Sweep's last chance to weed out duplicates.

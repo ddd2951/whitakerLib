@@ -1,7 +1,6 @@
 #include "execution_steps/steps.hpp"
 
 #include "emitter/relationship_emitter/rendered_analysis.hpp"
-#include "helpers/addon_at.hpp"
 #include "helpers/addon_value.hpp"
 #include "storage/addon_rows.hpp"
 #include "storage/image.hpp"
@@ -20,7 +19,6 @@ namespace rel = whitaker::relationship;
 namespace {
 
 using namespace emitter;
-using helpers::addonAt;
 using helpers::addonValue;
 using storage::AddonRows;
 
@@ -103,9 +101,9 @@ void writeAddonTarget(rel::AddonRecord& result, const latin::addon::Target& valu
 }
 
 std::size_t internAddons(const AddonRows& addonRows, ImageData& image) {
-  for (const std::vector<std::size_t>& rows : addonRows)
-    for (const std::size_t row : rows) {
-      const word::AddonsEntry& addon = addonAt(row);
+  for (const std::vector<word::AddonsRow>& rows : addonRows)
+    for (const word::AddonsRow row : rows) {
+      const word::AddonsEntry& addon = word::entry(row);
       image.addons.push_back(
           std::visit([&](const auto& value) { return addonRecord(value, addon.meaning, addon.kind, image.strings); },
                      addon.addon));

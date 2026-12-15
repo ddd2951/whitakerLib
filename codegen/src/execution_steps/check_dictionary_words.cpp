@@ -40,13 +40,13 @@ template <typename Parsed> void validateEntry(const std::uint32_t index, const P
 }
 
 void validateEntries() {
-  const std::uint32_t uniques = source::scheme::uniques::kEntriesPerFile;
-  const std::uint32_t count = word::kDictlineWords + uniques;
+  const std::uint32_t uniques = word::count<word::UniquesEntry>();
+  const std::uint32_t count = word::count<word::DictlineEntry>() + uniques;
   check(rel::section(rel::Section::Entries).count == count, "an entry for every parsed word");
-  for (std::uint32_t index = 0; index < word::kDictlineWords; ++index)
+  for (std::uint32_t index = 0; index < word::count<word::DictlineEntry>(); ++index)
     validateEntry(index, word::entry(word::DictlineRow{index}));
   for (std::uint32_t index = 0; index < uniques; ++index)
-    validateEntry(word::kDictlineWords + index, word::entry(word::UniquesRow{index}));
+    validateEntry(word::count<word::DictlineEntry>() + index, word::entry(word::UniquesRow{index}));
 }
 
 } // namespace

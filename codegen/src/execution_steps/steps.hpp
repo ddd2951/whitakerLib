@@ -16,7 +16,7 @@
 #include "execution_steps/tags.hpp"
 #include "search/image.hpp"
 #include "storage/addon_rows.hpp"
-#include "storage/addons.hpp"
+#include "storage/entries.hpp"
 #include "storage/array_order.hpp"
 #include "storage/back.hpp"
 #include "storage/below.hpp"
@@ -29,7 +29,6 @@
 #include "storage/classes.hpp"
 #include "storage/compression_duplicates.hpp"
 #include "storage/description_ids.hpp"
-#include "storage/dictline.hpp"
 #include "storage/encoded_image.hpp"
 #include "storage/ending_ids.hpp"
 #include "storage/ending_order.hpp"
@@ -39,7 +38,6 @@
 #include "storage/image.hpp"
 #include "storage/image_destination.hpp"
 #include "storage/image_spellings.hpp"
-#include "storage/inflects.hpp"
 #include "storage/kept.hpp"
 #include "storage/lines.hpp"
 #include "storage/loaded_image.hpp"
@@ -62,80 +60,77 @@
 #include "storage/stems.hpp"
 #include "storage/suffix_base.hpp"
 #include "storage/temporary_image.hpp"
-#include "storage/uniques.hpp"
+#include "word/entries.hpp"
 
 namespace execution_steps {
 
 namespace dictline {
-[[= tag::Writes{^^storage::lines<^^source::scheme::dictline>}]] void readDictline();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
-  = tag::Writes{^^storage::records<^^source::scheme::dictline>}
-]] void indexDictlineRecords();
+  = tag::Writes{^^storage::lines<word::DictlineEntry>}, = tag::Writes{^^storage::records<word::DictlineEntry>}
+]] void readDictline();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
-  = tag::Reads{^^storage::records<^^source::scheme::dictline>}, = tag::Writes{^^storage::dictline}
+  = tag::Reads{^^storage::lines<word::DictlineEntry>},
+  = tag::Reads{^^storage::records<word::DictlineEntry>}, = tag::Writes{^^storage::entries<word::DictlineEntry>}
 ]] void parseDictlineRecords();
-[[= tag::Writes{^^storage::dictline}]] void addEsse();
+[[= tag::Writes{^^storage::entries<word::DictlineEntry>}]] void addEsse();
 } // namespace dictline
 
 namespace inflects {
-[[= tag::Writes{^^storage::lines<^^source::scheme::inflects>}]] void readInflects();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::inflects>},
-  = tag::Writes{^^storage::records<^^source::scheme::inflects>}
-]] void indexInflectsRecords();
+  = tag::Writes{^^storage::lines<word::InflectsEntry>}, = tag::Writes{^^storage::records<word::InflectsEntry>}
+]] void readInflects();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::inflects>},
-  = tag::Reads{^^storage::records<^^source::scheme::inflects>}, = tag::Writes{^^storage::inflects}
+  = tag::Reads{^^storage::lines<word::InflectsEntry>},
+  = tag::Reads{^^storage::records<word::InflectsEntry>}, = tag::Writes{^^storage::entries<word::InflectsEntry>}
 ]] void parseInflectsRecords();
-[[= tag::Writes{^^storage::inflects}]] void addAdverbInflections();
+[[= tag::Writes{^^storage::entries<word::InflectsEntry>}]] void addAdverbInflections();
 } // namespace inflects
 
 namespace uniques {
-[[= tag::Writes{^^storage::lines<^^source::scheme::uniques>}]] void readUniques();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
-  = tag::Writes{^^storage::records<^^source::scheme::uniques>}
-]] void indexUniquesRecords();
+  = tag::Writes{^^storage::lines<word::UniquesEntry>}, = tag::Writes{^^storage::records<word::UniquesEntry>}
+]] void readUniques();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
-  = tag::Reads{^^storage::records<^^source::scheme::uniques>}, = tag::Writes{^^storage::uniques}
+  = tag::Reads{^^storage::lines<word::UniquesEntry>},
+  = tag::Reads{^^storage::records<word::UniquesEntry>}, = tag::Writes{^^storage::entries<word::UniquesEntry>}
 ]] void parseUniquesRecords();
 } // namespace uniques
 
 namespace addons {
-[[= tag::Writes{^^storage::lines<^^source::scheme::addons>}]] void readAddons();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::addons>}, = tag::Writes{^^storage::records<^^source::scheme::addons>}
-]] void indexAddonsRecords();
+  = tag::Writes{^^storage::lines<word::AddonsEntry>}, = tag::Writes{^^storage::records<word::AddonsEntry>}
+]] void readAddons();
 [[
-  = tag::Reads{^^storage::lines<^^source::scheme::addons>}, = tag::Reads{^^storage::records<^^source::scheme::addons>},
-  = tag::Writes{^^storage::addons}
+  = tag::Reads{^^storage::lines<word::AddonsEntry>}, = tag::Reads{^^storage::records<word::AddonsEntry>},
+  = tag::Writes{^^storage::entries<word::AddonsEntry>}
 ]] void parseAddonsRecords();
 } // namespace addons
 
 namespace candidates {
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::inflects},
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
-  = tag::Reads{^^storage::lines<^^source::scheme::inflects>}, = tag::Writes{^^storage::kept}
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::InflectsEntry>},
+  = tag::Reads{^^storage::lines<word::DictlineEntry>},
+  = tag::Reads{^^storage::lines<word::InflectsEntry>}, = tag::Reads{^^storage::records<word::InflectsEntry>},
+  = tag::Writes{^^storage::kept}
 ]] void makeCandidates();
 } // namespace candidates
 
 namespace expansion {
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::inflects}, = tag::Reads{^^storage::uniques},
-  = tag::Reads{^^storage::lines<^^source::scheme::uniques>}, = tag::Writes{^^storage::kept}
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::InflectsEntry>},
+  = tag::Reads{^^storage::entries<word::UniquesEntry>},
+  = tag::Reads{^^storage::lines<word::UniquesEntry>}, = tag::Reads{^^storage::records<word::InflectsEntry>},
+  = tag::Writes{^^storage::kept}
 ]] void prepareForms();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::inflects}, = tag::Reads{^^storage::uniques},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::InflectsEntry>},
+  = tag::Reads{^^storage::entries<word::UniquesEntry>},
   = tag::Writes{^^storage::kept}
 ]] void makeReadings();
 [[
-  = tag::Reads{^^storage::inflects}, = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
-  = tag::Reads{^^storage::lines<^^source::scheme::inflects>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
-  = tag::Writes{^^storage::kept}
+  = tag::Reads{^^storage::entries<word::InflectsEntry>}, = tag::Reads{^^storage::lines<word::DictlineEntry>},
+  = tag::Reads{^^storage::lines<word::InflectsEntry>}, = tag::Reads{^^storage::lines<word::UniquesEntry>},
+  = tag::Reads{^^storage::records<word::InflectsEntry>}, = tag::Writes{^^storage::kept}
 ]] void sweepReadings();
 } // namespace expansion
 
@@ -144,58 +139,64 @@ namespace image_destination {
 } // namespace image_destination
 
 namespace image_data {
-[[ = tag::Reads{^^storage::addons}, = tag::Writes{^^storage::addonRows} ]] void classifyAddons();
+[[ = tag::Reads{^^storage::entries<word::AddonsEntry>}, = tag::Writes{^^storage::addonRows} ]] void classifyAddons();
 [[
-  = tag::Reads{^^storage::addons}, = tag::Reads{^^storage::addonRows},
-  = tag::Reads{^^storage::lines<^^source::scheme::addons>}, = tag::Writes{^^storage::image},
+  = tag::Reads{^^storage::entries<word::AddonsEntry>}, = tag::Reads{^^storage::addonRows},
+  = tag::Reads{^^storage::lines<word::AddonsEntry>}, = tag::Writes{^^storage::image},
   = tag::Writes{^^storage::suffixBase}
 ]] void storeAddons();
-[[ = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::uniques},
+[[ = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
    = tag::Writes{^^storage::image} ]] void storeDictionaryWords();
 [[
-  = tag::Reads{^^storage::addonRows}, = tag::Reads{^^storage::addons},
-  = tag::Reads{^^storage::lines<^^source::scheme::addons>}, = tag::Writes{^^storage::packons}
+  = tag::Reads{^^storage::addonRows}, = tag::Reads{^^storage::entries<word::AddonsEntry>},
+  = tag::Reads{^^storage::lines<word::AddonsEntry>}, = tag::Writes{^^storage::packons}
 ]] void numberPackons();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::lines<word::DictlineEntry>},
   = tag::Reads{^^storage::packons}, = tag::Writes{^^storage::classGrammars}, = tag::Writes{^^storage::image}
 ]] void buildDictionaryClasses();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::kept},
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
-  = tag::Reads{^^storage::lines<^^source::scheme::inflects>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
-  = tag::Reads{^^storage::records<^^source::scheme::dictline>},
-  = tag::Reads{^^storage::records<^^source::scheme::inflects>},
-  = tag::Reads{^^storage::records<^^source::scheme::uniques>}, = tag::Writes{^^storage::image},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::InflectsEntry>},
+  = tag::Reads{^^storage::kept},
+  = tag::Reads{^^storage::lines<word::DictlineEntry>},
+  = tag::Reads{^^storage::lines<word::InflectsEntry>}, = tag::Reads{^^storage::lines<word::UniquesEntry>},
+  = tag::Reads{^^storage::records<word::DictlineEntry>},
+  = tag::Reads{^^storage::records<word::InflectsEntry>},
+  = tag::Reads{^^storage::records<word::UniquesEntry>}, = tag::Writes{^^storage::image},
   = tag::Writes{^^storage::descriptionIds}, = tag::Writes{^^storage::spellings}
 ]] void collectReadings();
 [[ = tag::Reads{^^storage::kept}, = tag::Reads{^^storage::spellings},
    = tag::Writes{^^storage::image} ]] void countSpellings();
 [[
-  = tag::Reads{^^storage::inflects}, = tag::Reads{^^storage::lines<^^source::scheme::inflects>},
+  = tag::Reads{^^storage::entries<word::InflectsEntry>}, = tag::Reads{^^storage::lines<word::InflectsEntry>},
+  = tag::Reads{^^storage::records<word::InflectsEntry>},
   = tag::Writes{^^storage::endingOrder}, = tag::Writes{^^storage::image}
 ]] void orderInflections();
 [[
-  = tag::Reads{^^storage::classGrammars}, = tag::Reads{^^storage::endingOrder}, = tag::Reads{^^storage::inflects},
+  = tag::Reads{^^storage::classGrammars}, = tag::Reads{^^storage::endingOrder},
+  = tag::Reads{^^storage::entries<word::InflectsEntry>},
   = tag::Writes{^^storage::image}, = tag::Writes{^^storage::descriptionIds}
 ]] void licenseDictionaryClasses();
 [[
-  = tag::Reads{^^storage::addonRows}, = tag::Reads{^^storage::addons}, = tag::Reads{^^storage::endingOrder},
-  = tag::Reads{^^storage::suffixBase}, = tag::Reads{^^storage::inflects}, = tag::Writes{^^storage::image},
+  = tag::Reads{^^storage::addonRows}, = tag::Reads{^^storage::entries<word::AddonsEntry>},
+  = tag::Reads{^^storage::endingOrder},
+  = tag::Reads{^^storage::suffixBase}, = tag::Reads{^^storage::entries<word::InflectsEntry>},
+  = tag::Writes{^^storage::image},
   = tag::Writes{^^storage::descriptionIds}
 ]] void licenseSuffixes();
 } // namespace image_data
 
 namespace lookup_tables {
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::inflects},
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
-  = tag::Reads{^^storage::lines<^^source::scheme::inflects>}, = tag::Writes{^^storage::byStem},
-  = tag::Writes{^^storage::candidateCounts}, = tag::Writes{^^storage::mixed},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::InflectsEntry>},
+  = tag::Reads{^^storage::lines<word::DictlineEntry>},
+  = tag::Reads{^^storage::lines<word::InflectsEntry>}, = tag::Reads{^^storage::records<word::InflectsEntry>},
+  = tag::Writes{^^storage::byStem}, = tag::Writes{^^storage::candidateCounts}, = tag::Writes{^^storage::mixed},
   = tag::Writes{^^storage::compressionDuplicates}, = tag::Writes{^^storage::rows}, = tag::Writes{^^storage::rules}
 ]] void makeLookupRules();
 [[
-  = tag::Reads{^^storage::uniques}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
+  = tag::Reads{^^storage::lines<word::UniquesEntry>},
   = tag::Writes{^^storage::candidateCounts}, = tag::Writes{^^storage::byStem}, = tag::Writes{^^storage::rows},
   = tag::Writes{^^storage::rules}
 ]] void addUniqueRules();
@@ -204,13 +205,13 @@ namespace lookup_tables {
 [[ = tag::Writes{^^storage::candidateCapacity},
    = tag::Writes{^^storage::candidateCounts} ]] void measureCandidateCapacity();
 [[
-  = tag::Reads{^^storage::byStem}, = tag::Reads{^^storage::rows}, = tag::Reads{^^storage::dictline},
-  = tag::Reads{^^storage::inflects}, = tag::Reads{^^storage::uniques},
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
+  = tag::Reads{^^storage::byStem}, = tag::Reads{^^storage::rows}, = tag::Reads{^^storage::entries<word::DictlineEntry>},
+  = tag::Reads{^^storage::entries<word::InflectsEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
+  = tag::Reads{^^storage::lines<word::DictlineEntry>}, = tag::Reads{^^storage::lines<word::UniquesEntry>},
   = tag::Writes{^^storage::classes}, = tag::Writes{^^storage::stems}
 ]] void buildLookupClasses();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::lines<word::DictlineEntry>},
   = tag::Writes{^^storage::stems}
 ]] void addAffixStems();
 [[= tag::Writes{^^storage::stems}]] void sortLookupStems();
@@ -236,6 +237,7 @@ namespace lookup_tables {
   = tag::Reads{^^storage::front}, = tag::Reads{^^storage::back}, = tag::Reads{^^storage::maxRows},
   = tag::Reads{^^storage::cells}, = tag::Reads{^^storage::rowIds}, = tag::Reads{^^storage::rows},
   = tag::Reads{^^storage::classes}, = tag::Reads{^^storage::mixed}, = tag::Reads{^^storage::compressionDuplicates},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
   = tag::Writes{^^storage::out}
 ]] void deriveLookupBounds();
 [[
@@ -274,13 +276,14 @@ namespace finish_image_data {
 [[= tag::Writes{^^storage::image}]] void copyLookupStems();
 [[= tag::Writes{^^storage::image}]] void groupDictionaryStems();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::uniques},
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
+  = tag::Reads{^^storage::lines<word::DictlineEntry>}, = tag::Reads{^^storage::lines<word::UniquesEntry>},
   = tag::Writes{^^storage::image}
 ]] void markStemLetters();
 [[ = tag::Writes{^^storage::image}, = tag::Writes{^^storage::descriptionIds} ]] void assignRuleDescriptions();
 [[= tag::Writes{^^storage::image}]] void assignRuleLabels();
 [[= tag::Writes{^^storage::image}]] void buildAffixTables();
+[[= tag::Writes{^^storage::image}]] void writeLicence();
 } // namespace finish_image_data
 
 namespace encoding {
@@ -301,19 +304,22 @@ namespace image_file {
 ]] void enumerateImageSpellings();
 [[
   = tag::Reads{^^storage::imageSpellings}, = tag::Reads{^^storage::kept},
-  = tag::Reads{^^storage::lines<^^source::scheme::dictline>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
+  = tag::Reads{^^storage::lines<word::DictlineEntry>}, = tag::Reads{^^storage::lines<word::UniquesEntry>},
   = tag::Reads{^^storage::loadedImage}, = tag::Reads{^^whitaker::relationship::sImage}
 ]] void checkImageReadings();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::uniques}, = tag::Reads{^^storage::loadedImage},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
+  = tag::Reads{^^storage::loadedImage},
   = tag::Reads{^^whitaker::relationship::sImage}
 ]] void checkDictionaryWords();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::uniques}, = tag::Reads{^^storage::loadedImage},
-  = tag::Reads{^^whitaker::relationship::sImage}
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
+  = tag::Reads{^^storage::loadedImage},
+  = tag::Reads{^^whitaker::relationship::sImage}, = tag::Reads{^^storage::records<word::DictlineEntry>}
 ]] void checkDictionaryWordStems();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::uniques}, = tag::Reads{^^storage::loadedImage},
+  = tag::Reads{^^storage::entries<word::DictlineEntry>}, = tag::Reads{^^storage::entries<word::UniquesEntry>},
+  = tag::Reads{^^storage::loadedImage},
   = tag::Reads{^^whitaker::relationship::sImage}
 ]] void checkDictionaryForms();
 [[ = tag::Reads{^^storage::loadedImage}, = tag::Reads{^^whitaker::relationship::sImage} ]] void checkAddonTables();

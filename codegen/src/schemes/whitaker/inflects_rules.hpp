@@ -5,11 +5,12 @@
 #include <string_view>
 
 #include "latin.hpp"
+#include "source/file.hpp"
+#include "word/entries.hpp"
 
 namespace source::scheme::inflects {
 
-inline constexpr std::string_view kPath{"data/source/INFLECTS.LAT"};
-inline constexpr std::size_t kLinesPerEntry{1};
+inline constexpr std::string_view kPath{pathOf<word::InflectsEntry>()};
 
 inline constexpr std::string_view kWhitespace{" \t"};
 inline constexpr std::string_view kCommentMarker{"--"};

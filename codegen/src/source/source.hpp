@@ -1,40 +1,29 @@
 #pragma once
 
+#include "storage/lines.hpp"
+#include "storage/records.hpp"
+#include "word/entries.hpp"
+
 #include <array>
 #include <cstddef>
-#include <meta>
 #include <string_view>
-#include <type_traits>
-
-#include "source/schemes.hpp"
 
 namespace source {
 
-template <std::meta::info file> struct Index {
-  std::size_t value{};
-  friend constexpr bool operator==(Index, Index) = default;
-};
+template <typename R> using Lines = std::array<std::string_view, word::linesOf<R>()>;
 
-using DictlineIndex = Index<^^scheme::dictline>;
-using InflectsIndex = Index<^^scheme::inflects>;
-using UniquesIndex = Index<^^scheme::uniques>;
-using AddonsIndex = Index<^^scheme::addons>;
-static_assert(std::is_trivially_copyable_v<DictlineIndex>);
+// INFO: The entries load<R> found in the file, without the ones gen adds.
+template <typename R> std::size_t count() { return storage::records<R>.size() / word::linesOf<R>(); }
 
-// clang-format off
-template <std::meta::info file> using Lines = std::array<std::string_view, [:file:] ::kLinesPerEntry>;
-// clang-format on
-using UniquesLines = Lines<^^scheme::uniques>;
-using AddonsLines = Lines<^^scheme::addons>;
+template <typename R> Lines<R> lines(const word::Row<R> entry) {
+  Lines<R> out{};
+  for (std::size_t part = 0; part < out.size(); ++part)
+    out[part] = storage::lines<R>[storage::records<R>[entry.value * out.size() + part]];
+  return out;
+}
 
-std::string_view dictline(DictlineIndex entry);
-std::string_view inflects(InflectsIndex entry);
-UniquesLines uniques(UniquesIndex entry);
-AddonsLines addons(AddonsIndex entry);
-
-std::size_t lineNumber(DictlineIndex entry);
-std::size_t lineNumber(InflectsIndex entry);
-std::size_t lineNumber(UniquesIndex entry);
-std::size_t lineNumber(AddonsIndex entry);
+template <typename R> std::size_t lineNumber(const word::Row<R> entry) {
+  return storage::records<R>[entry.value * word::linesOf<R>()] + 1;
+}
 
 } // namespace source

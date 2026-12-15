@@ -14,7 +14,7 @@
 #include "helpers/trimmed.hpp"
 #include "helpers/where.hpp"
 #include "source/schemes.hpp"
-#include "storage/uniques.hpp"
+#include "storage/entries.hpp"
 #include "util/reflect_util.hpp"
 #include "word/entries.hpp"
 
@@ -105,7 +105,7 @@ word::Labels labels(const Line& f, std::size_t at, const std::string_view where)
   return out;
 }
 
-UniquesEntry parse(const source::UniquesLines& lines, const std::string_view where) {
+UniquesEntry parse(const source::Lines<word::UniquesEntry>& lines, const std::string_view where) {
   const Line f = split<Line>(lines[lineOf(^^UniquesEntry::inflection)], scheme::kWhitespace, where);
   if (f.count == 0)
     error::invalid("attribute line without fields", where);
@@ -128,7 +128,8 @@ UniquesEntry parse(const source::UniquesLines& lines, const std::string_view whe
 } // namespace
 
 void execution_steps::uniques::parseUniquesRecords() {
-  using storage::uniques;
-  for (source::UniquesIndex i{}; i.value < uniques.size(); ++i.value)
-    uniques[i.value] = unique::parse(source::uniques(i), where(scheme::kPath, i));
+  auto& uniques = storage::entries<word::UniquesEntry>;
+  uniques.resize(source::count<word::UniquesEntry>());
+  for (word::UniquesRow entry{}; entry.value < uniques.size(); ++entry.value)
+    uniques[entry.value] = unique::parse(source::lines(entry), where(entry));
 }

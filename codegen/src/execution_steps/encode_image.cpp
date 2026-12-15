@@ -121,6 +121,9 @@ void appendWord(std::vector<unsigned char>& out, const std::uint64_t word, const
   section(rel::Section::DictionaryStemRuns, imageData.dictionaryStemRuns.size(), all(imageData.dictionaryStemRuns));
   section(rel::Section::DictionaryStems, imageData.dictionaryStems.size(), all(imageData.dictionaryStems));
   section(rel::Section::StemLetters, imageData.stemLetters.size(), all(imageData.stemLetters));
+  section(rel::Section::Licence, imageData.licence.size(), [&](std::vector<unsigned char>& out) {
+    out.insert(out.end(), imageData.licence.begin(), imageData.licence.end());
+  });
 
   rel::storeRecord(image.bytes.data(), rel::HeaderRecord{.magic = rel::kMagic,
                                                          .version = rel::kVersion,

@@ -2,10 +2,12 @@
 
 #include "latin.hpp"
 #include "types/grammar.hpp"
+#include "types/source_types.hpp"
 #include "util/reflect_util.hpp"
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <meta>
 #include <optional>
 #include <string_view>
@@ -35,18 +37,16 @@ struct OnLine {
 static_assert(std::is_trivially_copyable_v<OnLine>);
 
 struct PresentIf {
-  char member[24]{};
-  consteval PresentIf(const char* name) {
-    for (std::size_t i = 0; name[i] != '\0'; ++i)
-      member[i] = name[i];
-  }
+  const char* member{};
+  consteval PresentIf(const char* name) : member{std::define_static_string(std::string_view{name})} {}
 };
 static_assert(std::is_trivially_copyable_v<PresentIf>);
 
 template <typename R> consteval std::size_t linesOf() {
-  std::size_t lines{};
+  std::size_t lines{1};
   for (const std::meta::info member : util::kMembers<R>)
-    lines = std::max(lines, util::onlyTag<OnLine>(member).line + 1);
+    if (const std::optional<OnLine> onLine = util::tag<OnLine>(member))
+      lines = std::max(lines, onLine->line + 1);
   return lines;
 }
 
@@ -59,7 +59,8 @@ struct Labels {
 };
 static_assert(std::is_trivially_copyable_v<Labels>);
 
-struct DictlineEntry {
+struct [[= source::From<source::Whitaker>{"data/source/DICTLINE.GEN", source::SourceKind::foundation,
+                                          source::SourceInputKind::lines}]] DictlineEntry {
   [[= Column{0, 19}]] Stem stem1{};
   [[= Column{19, 19}]] Stem stem2{};
   [[= Column{38, 19}]] Stem stem3{};
@@ -71,7 +72,8 @@ struct DictlineEntry {
 };
 static_assert(std::is_trivially_copyable_v<DictlineEntry>);
 
-struct InflectsEntry {
+struct [[= source::From<source::Whitaker>{"data/source/INFLECTS.LAT", source::SourceKind::foundation,
+                                          source::SourceInputKind::lines}]] InflectsEntry {
   latin::Inflection grammar{};
   latin::StemKey stemKey{};
   latin::CharacterCount characterCount{};
@@ -81,7 +83,8 @@ struct InflectsEntry {
 };
 static_assert(std::is_trivially_copyable_v<InflectsEntry>);
 
-struct UniquesEntry {
+struct [[= source::From<source::Whitaker>{"data/source/UNIQUES.LAT", source::SourceKind::foundation,
+                                          source::SourceInputKind::lines}]] UniquesEntry {
   [[= OnLine{0}]] std::string_view form{};
   [[= OnLine{1}]] latin::Inflection inflection{};
   [[= OnLine{1}]] latin::Entry grammar{};
@@ -90,11 +93,23 @@ struct UniquesEntry {
 };
 static_assert(std::is_trivially_copyable_v<UniquesEntry>);
 
-struct AddonsEntry {
+struct [[= source::From<source::Whitaker>{"data/source/ADDONS.LAT", source::SourceKind::foundation,
+                                          source::SourceInputKind::lines}]] AddonsEntry {
   latin::Addon addon{};
-  std::string_view meaning{};
+  [[= OnLine{2}]] std::string_view meaning{};
   latin::AddonKind kind{};
 };
 static_assert(std::is_trivially_copyable_v<AddonsEntry>);
+
+template <typename R> struct Row {
+  std::uint32_t value{};
+  friend constexpr bool operator==(Row, Row) = default;
+};
+
+using DictlineRow = Row<DictlineEntry>;
+using InflectsRow = Row<InflectsEntry>;
+using UniquesRow = Row<UniquesEntry>;
+using AddonsRow = Row<AddonsEntry>;
+static_assert(std::is_trivially_copyable_v<DictlineRow>);
 
 } // namespace word

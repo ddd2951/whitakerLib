@@ -23,7 +23,7 @@ void execution_steps::lookup_tables::addAffixStems() {
   assert(std::ranges::adjacent_find(stems, std::greater_equal{}, address) == stems.end());
   const std::size_t originalSize = stems.size();
   std::size_t existing{};
-  for (unsigned dictionary = 0; dictionary < word::kDictlineWords; ++dictionary) {
+  for (unsigned dictionary = 0; dictionary < word::count<word::DictlineEntry>(); ++dictionary) {
     const auto& entry = word::entry(word::DictlineRow{dictionary});
     for (unsigned column = 1; column <= facts::kStemColumnCount; ++column) {
       const auto text = expand::stemAt(entry, latin::StemKey{static_cast<unsigned char>(column)});

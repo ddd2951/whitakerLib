@@ -5,11 +5,12 @@
 #include <string_view>
 
 #include "latin.hpp"
+#include "source/file.hpp"
+#include "word/entries.hpp"
 
 namespace source::scheme::addons {
 
-inline constexpr std::string_view kPath{"data/source/ADDONS.LAT"};
-inline constexpr std::size_t kLinesPerEntry{3};
+inline constexpr std::string_view kPath{pathOf<word::AddonsEntry>()};
 
 enum class Line : std::size_t {
   fix = 0,

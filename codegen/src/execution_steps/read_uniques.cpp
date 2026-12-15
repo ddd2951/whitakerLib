@@ -1,5 +1,5 @@
 #include "execution_steps/steps.hpp"
 
-#include "helpers/read.hpp"
+#include "source/load.hpp"
 
-void execution_steps::uniques::readUniques() { helpers::read<^^source::scheme::uniques>(); }
+void execution_steps::uniques::readUniques() { source::load<word::UniquesEntry>(); }

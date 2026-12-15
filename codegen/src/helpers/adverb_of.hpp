@@ -20,9 +20,9 @@ using namespace expand;
   const auto& declared = std::get<latin::Adjective>(reading.entry);
   const latin::Comparison degree = internal::adjectiveDegree(declared, reading.key);
   if (degree == latin::Comparison::superlative)
-    return word::kAdverbSuperlative;
+    return word::adverbSuperlative();
   if (degree == latin::Comparison::positive && declared.declension.value == 1 && declared.declensionVariant.value == 1)
-    return word::kAdverbPositive;
+    return word::adverbPositive();
   return std::nullopt;
 }
 

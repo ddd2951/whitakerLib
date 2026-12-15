@@ -10,7 +10,7 @@
 #include "helpers/split.hpp"
 #include "helpers/where.hpp"
 #include "source/schemes.hpp"
-#include "storage/inflects.hpp"
+#include "storage/entries.hpp"
 #include "util/reflect_util.hpp"
 
 #include <cstddef>
@@ -103,9 +103,8 @@ InflectsEntry parse(const std::string_view text, const std::string_view where) {
 } // namespace
 
 void execution_steps::inflects::parseInflectsRecords() {
-  using storage::inflects;
-  for (std::size_t i = 0; i < inflectsScheme::kEntriesPerFile; ++i) {
-    const source::InflectsIndex entry{i};
-    inflects[i] = inflect::parse(source::inflects(entry), where(inflectsScheme::kPath, entry));
-  }
+  auto& inflects = storage::entries<word::InflectsEntry>;
+  inflects.resize(source::count<word::InflectsEntry>());
+  for (word::InflectsRow entry{}; entry.value < inflects.size(); ++entry.value)
+    inflects[entry.value] = inflect::parse(source::lines(entry)[0], where(entry));
 }

@@ -5,6 +5,7 @@
 #include "readings/tables.hpp"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace emitter {
@@ -30,6 +31,8 @@ struct ImageData {
   std::vector<std::uint16_t> dictionaryStemRuns{}, dictionaryStems{};
   // INFO: For each stem row, what folding took from its source spelling (markStemLetters).
   std::vector<std::uint16_t> stemLetters{};
+  // INFO: Who made each source and its licence, as each source words it (writeLicence).
+  std::string licence{};
   std::uint32_t spellingCount{}, resultCount{};
 };
 

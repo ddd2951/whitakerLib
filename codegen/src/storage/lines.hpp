@@ -1,15 +1,10 @@
 #pragma once
 
-#include "source/schemes.hpp"
-
-#include <array>
-#include <meta>
 #include <string>
+#include <vector>
 
 namespace storage {
 
-// clang-format off
-template <std::meta::info file> inline std::array<std::string, [:file:] ::kLinesPerFile> lines{};
-// clang-format on
+template <typename R> inline std::vector<std::string> lines{};
 
 } // namespace storage

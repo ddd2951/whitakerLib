@@ -23,8 +23,6 @@ namespace rel = whitaker::relationship;
 
 namespace {
 
-constexpr std::uint32_t kDictionaryWords = word::kDictlineWords + source::scheme::uniques::kEntriesPerFile;
-
 [[nodiscard]] lines::Record referenceRecord(const latin::Entry& grammar, std::array<std::string, 4> stems) {
   lines::Record record{.stems = std::move(stems)};
   record.part = latin::name(latin::partOf(grammar));
@@ -53,8 +51,8 @@ constexpr std::uint32_t kDictionaryWords = word::kDictlineWords + source::scheme
 }
 
 [[nodiscard]] lines::Record referenceWord(const std::uint32_t index) {
-  if (index >= word::kUniqueBase) {
-    const auto& word = word::entry(word::UniquesRow{index - word::kUniqueBase});
+  if (index >= word::uniqueBase()) {
+    const auto& word = word::entry(word::UniquesRow{index - word::uniqueBase()});
     return referenceRecord(word.grammar, {std::string{word.form}});
   }
   const auto& word = word::entry(word::DictlineRow{index});
@@ -82,15 +80,15 @@ constexpr std::uint32_t kDictionaryWords = word::kDictlineWords + source::scheme
 
 std::size_t readings::dictionaryFormMaximum() {
   std::size_t maximum{};
-  for (std::uint32_t index = 0; index < kDictionaryWords; ++index)
+  for (std::uint32_t index = 0; index < word::dictionaryWords(); ++index)
     maximum = std::max(maximum, lines::dictionaryForm(referenceWord(index)).size());
   return maximum;
 }
 
 void execution_steps::image_file::checkDictionaryForms() {
-  if (rel::section(rel::Section::Dictionaries).count != kDictionaryWords)
+  if (rel::section(rel::Section::Dictionaries).count != word::dictionaryWords())
     error::fatal("image: dictionary form check has a different count of dictionary words");
-  for (std::uint32_t index = 0; index < kDictionaryWords; ++index) {
+  for (std::uint32_t index = 0; index < word::dictionaryWords(); ++index) {
     const auto reference = referenceWord(index);
     for (const auto& stem : reference.stems) {
       if (stem.size() > rel::kMaxDictionaryFormPartLength)

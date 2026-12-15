@@ -1,16 +1,11 @@
 #pragma once
 
-#include "source/schemes.hpp"
-
-#include <array>
 #include <cstddef>
-#include <meta>
+#include <vector>
 
 namespace storage {
 
-// clang-format off
-template <std::meta::info file>
-inline std::array<std::size_t, [:file:] ::kEntriesPerFile * [:file:] ::kLinesPerEntry> records{};
-// clang-format on
+// INFO: Where each record line sits in lines<R>. An entry is linesOf<R> of them in a row.
+template <typename R> inline std::vector<std::size_t> records{};
 
 } // namespace storage

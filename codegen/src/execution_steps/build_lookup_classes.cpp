@@ -25,9 +25,9 @@ void execution_steps::lookup_tables::buildLookupClasses() {
   std::map<ClassKey, unsigned> classIds{};
   for (const auto& [address, ids] : byStem) {
     const auto [dictionary, column] = address;
-    const bool unique = dictionary >= word::kUniqueBase;
+    const bool unique = dictionary >= word::uniqueBase();
     const auto r =
-        expand::readingOf(unique ? expand::Origin{expand::Unique{word::UniquesRow{dictionary - word::kUniqueBase}}}
+        expand::readingOf(unique ? expand::Origin{expand::Unique{word::UniquesRow{dictionary - word::uniqueBase()}}}
                                  : expand::Origin{expand::Joined{word::DictlineRow{dictionary}, word::InflectsRow{0},
                                                                  latin::StemKey{static_cast<unsigned char>(column)}}});
     // INFO: Empty + empty can only spell the rejected empty input. Empty stems with real endings stay.

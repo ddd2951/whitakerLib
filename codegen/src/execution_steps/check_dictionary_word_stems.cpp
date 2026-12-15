@@ -42,7 +42,7 @@ void validateStems(const std::uint32_t index, const Stems& expected) {
 void validateStemMarkers(const std::uint32_t index) {
   const auto stored = rel::dictionary(static_cast<std::uint16_t>(index));
   for (unsigned char column = 1; column <= stored.stems.size(); ++column) {
-    const bool expected = index < word::kDictlineWords &&
+    const bool expected = index < word::count<word::DictlineEntry>() &&
                           expand::sourceStemAt(word::entry(word::DictlineRow{index}), latin::StemKey{column}) ==
                               word::kMissingStem;
     const bool found = stored.stems[std::size_t{column} - 1] == rel::kMissingStemCode;
@@ -59,7 +59,7 @@ void validateStemMarkers(const std::uint32_t index) {
   for (unsigned char key = 1; key <= 4; ++key) {
     const auto column = expand::internal::columnForKey(entry, latin::StemKey{key});
     const auto text = expand::stemAt(entry, column);
-    if (text && (!text->empty() || index == word::kEsse.value))
+    if (text && (!text->empty() || index == word::esse().value))
       out.emplace_back(key, std::string{*text});
   }
   return out;
@@ -68,11 +68,11 @@ void validateStemMarkers(const std::uint32_t index) {
 } // namespace
 
 void execution_steps::image_file::checkDictionaryWordStems() {
-  const std::uint32_t uniques = source::scheme::uniques::kEntriesPerFile;
-  for (std::uint32_t index = 0; index < word::kDictlineWords + uniques; ++index)
+  const std::uint32_t uniques = word::count<word::UniquesEntry>();
+  for (std::uint32_t index = 0; index < word::count<word::DictlineEntry>() + uniques; ++index)
     validateStemMarkers(index);
-  for (std::uint32_t index = 0; index < word::kDictlineWords; ++index)
+  for (std::uint32_t index = 0; index < word::count<word::DictlineEntry>(); ++index)
     validateStems(index, dictlineStems(index));
   for (std::uint32_t index = 0; index < uniques; ++index)
-    validateStems(word::kDictlineWords + index, {{0, std::string{word::entry(word::UniquesRow{index}).form}}});
+    validateStems(word::uniqueBase() + index, {{0, std::string{word::entry(word::UniquesRow{index}).form}}});
 }

@@ -66,7 +66,7 @@ using GrammarKey = std::array<std::uint16_t, 4>;
                                                       ImageData& image) {
   std::map<GrammarKey, std::uint16_t> classIds{};
   std::vector<latin::Entry> classGrammars{};
-  for (std::uint32_t index = 0; index < word::kDictlineWords; ++index) {
+  for (std::uint32_t index = 0; index < word::count<word::DictlineEntry>(); ++index) {
     const word::DictlineEntry& dictionary = word::entry(word::DictlineRow{index});
     std::uint16_t packon = 0;
     if (partOf(dictionary.grammar) == latin::Part::packon) {

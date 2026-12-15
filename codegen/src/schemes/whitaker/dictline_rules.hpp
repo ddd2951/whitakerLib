@@ -5,11 +5,12 @@
 #include <string_view>
 
 #include "latin.hpp"
+#include "source/file.hpp"
+#include "word/entries.hpp"
 
 namespace source::scheme::dictline {
 
-inline constexpr std::string_view kPath{"data/source/DICTLINE.GEN"};
-inline constexpr std::size_t kLinesPerEntry{1};
+inline constexpr std::string_view kPath{pathOf<word::DictlineEntry>()};
 
 inline constexpr std::size_t kGrammarMaxFields{4};
 

@@ -1,18 +1,13 @@
 set(GEN_STEP_SOURCES
-    src/source/source.cpp
     src/execution_steps/read_dictline.cpp
-    src/execution_steps/index_dictline_records.cpp
     src/execution_steps/parse_dictline_records.cpp
     src/execution_steps/add_esse.cpp
     src/execution_steps/read_inflects.cpp
-    src/execution_steps/index_inflects_records.cpp
     src/execution_steps/parse_inflects_records.cpp
     src/execution_steps/add_adverb_inflections.cpp
     src/execution_steps/read_uniques.cpp
-    src/execution_steps/index_uniques_records.cpp
     src/execution_steps/parse_uniques_records.cpp
     src/execution_steps/read_addons.cpp
-    src/execution_steps/index_addons_records.cpp
     src/execution_steps/parse_addons_records.cpp
     src/execution_steps/make_candidates.cpp
     src/execution_steps/prepare_forms.cpp
@@ -42,6 +37,7 @@ set(GEN_STEP_SOURCES
     src/execution_steps/prepare_image_destination.cpp
     src/execution_steps/attach_lookup_tables.cpp
     src/execution_steps/build_affix_tables.cpp
+    src/execution_steps/write_licence.cpp
     src/execution_steps/assign_rule_labels.cpp
     src/execution_steps/assign_rule_descriptions.cpp
     src/execution_steps/copy_lookup_stems.cpp

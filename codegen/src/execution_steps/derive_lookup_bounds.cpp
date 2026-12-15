@@ -67,7 +67,7 @@ void execution_steps::lookup_tables::deriveLookupBounds() {
       << "ull <= 4294967295ull);\n";
   out << "static_assert(" << maxRows << " <= 64);\nstatic_assert(" << cells.size() << " <= 65536);\nstatic_assert("
       << rowIds.size() << " <= 65536);\nstatic_assert(" << rows.size() << " <= 32768);\nstatic_assert("
-      << classes.size() << " < 65536);\nstatic_assert(" << word::kUniqueBase + source::scheme::uniques::kEntriesPerFile
+      << classes.size() << " < 65536);\nstatic_assert(" << word::dictionaryWords()
       << " <= 65535);\n";
   out << "static_assert(" << mixed << " == 0, \"mixed ending lengths require Array_Stems ordering\");\n";
   out << "static_assert(" << compressionDuplicates

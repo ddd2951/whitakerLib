@@ -1,7 +1,6 @@
 #include "execution_steps/steps.hpp"
 
 #include "expand/common/licensing.hpp"
-#include "helpers/addon_at.hpp"
 #include "helpers/class_row.hpp"
 #include "helpers/grammar_rules.hpp"
 #include "storage/addon_rows.hpp"
@@ -24,7 +23,6 @@ namespace rel = whitaker::relationship;
 namespace {
 
 using namespace emitter;
-using helpers::addonAt;
 using helpers::classRow;
 using helpers::grammarRules;
 using storage::AddonRows;
@@ -45,9 +43,9 @@ using storage::EndingOrder;
 
 void licenseSuffixes(const AddonRows& addonRows, const std::size_t suffixBase, const EndingOrder& endingOrder,
                      ImageData& image, DescriptionIds& descriptionIds) {
-  const std::vector<std::size_t>& suffixes = addonRows[std::to_underlying(latin::AddonKind::suffix)];
+  const std::vector<word::AddonsRow>& suffixes = addonRows[std::to_underlying(latin::AddonKind::suffix)];
   for (std::size_t index = 0; index < suffixes.size(); ++index) {
-    const auto suffix = std::get<latin::addon::Suffix>(addonAt(suffixes[index]).addon);
+    const auto suffix = std::get<latin::addon::Suffix>(word::entry(suffixes[index]).addon);
     const std::optional<latin::Entry> target = addonGrammar(suffix.grammar);
     rel::AddonRecord& record = image.addons[suffixBase + index];
     if (!target)

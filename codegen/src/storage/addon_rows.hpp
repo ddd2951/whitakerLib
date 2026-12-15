@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types/grammar.hpp"
+#include "word/entries.hpp"
 #include "util/reflect_util.hpp"
 
 #include <array>
@@ -9,7 +10,7 @@
 
 namespace storage {
 
-using AddonRows = std::array<std::vector<std::size_t>, util::kEnumerators<latin::AddonKind>.size()>;
+using AddonRows = std::array<std::vector<word::AddonsRow>, util::kEnumerators<latin::AddonKind>.size()>;
 
 inline AddonRows addonRows{};
 

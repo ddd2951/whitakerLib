@@ -1,20 +1,19 @@
 #include "execution_steps/steps.hpp"
 
-#include "helpers/addon_at.hpp"
 #include "storage/addon_rows.hpp"
+#include "storage/entries.hpp"
 
 #include <cstddef>
 #include <utility>
 
 namespace {
 
-using helpers::addonAt;
 using storage::AddonRows;
 
 [[nodiscard]] AddonRows classifyAddons() {
   AddonRows result{};
-  for (std::size_t row = 0; row < source::scheme::addons::kEntriesPerFile; ++row)
-    result[std::to_underlying(addonAt(row).kind)].push_back(row);
+  for (word::AddonsRow row{}; row.value < word::count<word::AddonsEntry>(); ++row.value)
+    result[std::to_underlying(word::entry(row).kind)].push_back(row);
   return result;
 }
 

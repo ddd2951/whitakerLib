@@ -1,9 +1,9 @@
 #include "execution_steps/steps.hpp"
 
-#include "storage/dictline.hpp"
+#include "storage/entries.hpp"
 
 void execution_steps::dictline::addEsse() {
-  storage::dictline[word::kEsse.value] = {
+  storage::entries<word::DictlineEntry>.push_back({
       .stem1 = "s",
       .stem2 = "",
       .stem3 = "fu",
@@ -16,5 +16,5 @@ void execution_steps::dictline::addEsse() {
                  .source = latin::Source::X},
       .senses = "be; exist; (also used to form verb perfect passive tenses) with NOM PERF PPL",
       .packon = {},
-  };
+  });
 }

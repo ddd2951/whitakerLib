@@ -112,6 +112,4 @@ static_assert(everyLayoutMatches<rel::entryLayout, true>(std::type_identity<lati
 static_assert(fitsField<latin::Area>(rel::Field::area) && fitsField<latin::Geography>(rel::Field::geography) &&
               fitsField<latin::Source>(rel::Field::source));
 
-static_assert(word::kDictlineWords == std::to_underlying(whitaker::kFirstUnique));
-
 } // namespace

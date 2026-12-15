@@ -47,29 +47,29 @@ static_assert(std::is_trivially_copyable_v<FormAddress>);
         if constexpr (std::is_same_v<T, expand::Joined>)
           return {value.entry.value, value.column.value};
         else
-          return {word::kUniqueBase + value.entry.value, 1};
+          return {word::uniqueBase() + value.entry.value, 1};
       },
       origin);
 }
 
 [[nodiscard]] std::string dictlineLine(const expand::DictlineRow row) {
-  if (row.value >= source::scheme::dictline::kEntriesPerFile)
+  if (row.value >= source::count<word::DictlineEntry>())
     return std::format("    DICTLINE synthetic row {}\n", row.value);
-  const source::DictlineIndex index{row.value};
-  return std::format("    DICTLINE.GEN:{}  {}\n", source::lineNumber(index), source::dictline(index));
+  const word::DictlineRow index{row.value};
+  return std::format("    DICTLINE.GEN:{}  {}\n", source::lineNumber(index), source::lines(index)[0]);
 }
 
 [[nodiscard]] std::string inflectsLine(const expand::InflectsRow row) {
-  if (row.value >= source::scheme::inflects::kEntriesPerFile)
+  if (row.value >= source::count<word::InflectsEntry>())
     return std::format("    INFLECTS synthetic row {}\n", row.value);
-  const source::InflectsIndex index{row.value};
-  return std::format("    INFLECTS.LAT:{}  {}\n", source::lineNumber(index), source::inflects(index));
+  const word::InflectsRow index{row.value};
+  return std::format("    INFLECTS.LAT:{}  {}\n", source::lineNumber(index), source::lines(index)[0]);
 }
 
 [[nodiscard]] std::string uniquesLines(const expand::UniquesRow row) {
-  const source::UniquesIndex index{row.value};
+  const word::UniquesRow index{row.value};
   std::string out = std::format("    UNIQUES.LAT:{}\n", source::lineNumber(index));
-  for (const std::string_view line : source::uniques(index))
+  for (const std::string_view line : source::lines(index))
     out += std::format("      {}\n", line);
   return out;
 }
@@ -254,7 +254,7 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
                                                                 .age = value.first,
                                                                 .frequency = value.second});
   // INFO: A column DICTLINE writes as zzz has no stem and no reading; WORDS prints it as "-" in the dictionary form.
-  for (std::uint32_t index = 0; index < word::kDictlineWords; ++index) {
+  for (std::uint32_t index = 0; index < word::count<word::DictlineEntry>(); ++index) {
     const auto& entry = word::entry(word::DictlineRow{index});
     for (unsigned char column = 1; column <= facts::kStemColumnCount; ++column) {
       if (expand::sourceStemAt(entry, latin::StemKey{column}) != word::kMissingStem)

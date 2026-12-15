@@ -12,7 +12,7 @@
 #include "helpers/trimmed.hpp"
 #include "helpers/where.hpp"
 #include "source/schemes.hpp"
-#include "storage/addons.hpp"
+#include "storage/entries.hpp"
 
 #include <cstddef>
 #include <string>
@@ -128,7 +128,7 @@ AddonKind kindOf(const Addon& addon, const std::string_view meaning) {
   return packon != nullptr && latin::isPackon(packon->declension, meaning) ? AddonKind::packon : AddonKind::tackon;
 }
 
-AddonsEntry parse(const source::AddonsLines& lines, const std::string_view where) {
+AddonsEntry parse(const source::Lines<word::AddonsEntry>& lines, const std::string_view where) {
   const Addon addon = grammar(fix(lines[std::to_underlying(scheme::Line::fix)], where),
                               lines[std::to_underlying(scheme::Line::partEntry)], where);
   const std::string_view meaning =
@@ -141,9 +141,8 @@ AddonsEntry parse(const source::AddonsLines& lines, const std::string_view where
 } // namespace
 
 void execution_steps::addons::parseAddonsRecords() {
-  using storage::addons;
-  for (std::size_t i = 0; i < addons.size(); ++i) {
-    const source::AddonsIndex entry{i};
-    addons[i] = affix::parse(source::addons(entry), where(addonsScheme::kPath, entry));
-  }
+  auto& addons = storage::entries<word::AddonsEntry>;
+  addons.resize(source::count<word::AddonsEntry>());
+  for (word::AddonsRow entry{}; entry.value < addons.size(); ++entry.value)
+    addons[entry.value] = affix::parse(source::lines(entry), where(entry));
 }

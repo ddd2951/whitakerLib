@@ -1,0 +1,3 @@
+WORDS, a Latin dictionary, by Colonel William Whitaker (USAF, Retired).
+https://github.com/mk270/whitakers-words revision 1f2f0fb0867a (2026-08-26): DICTLINE.GEN, INFLECTS.LAT, UNIQUES.LAT, ADDONS.LAT
+With whitakerLib's changes, each listed in https://github.com/ddd2951/whitakerLib-supplemental/blob/main/words-data/WORDS_CHANGES.md
