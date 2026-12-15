@@ -1,41 +1,12 @@
 #include "dictionary.hpp"
 
 #include <algorithm>
-#include <charconv>
+#include <cstddef>
 #include <format>
-#include <fstream>
-#include <iterator>
-#include <stdexcept>
 #include <string_view>
 
 namespace lines {
 namespace {
-
-namespace fs = std::filesystem;
-
-// INFO: Max_Meaning_Size
-constexpr std::size_t kMeaningSize = 80;
-// INFO: Max_Stem_Size
-constexpr std::size_t kStemSize = 18;
-// INFO: makedict's Start_Part, from 0
-constexpr std::size_t kPartColumn = 76;
-
-std::string readFile(const fs::path& path) {
-  std::ifstream in(path, std::ios::binary);
-  if (!in)
-    throw std::runtime_error("cannot read " + path.string());
-  return {std::istreambuf_iterator<char>(in), {}};
-}
-
-std::vector<std::string_view> fileLines(std::string_view text) {
-  std::vector<std::string_view> out{};
-  while (!text.empty()) {
-    const auto end = text.find('\n');
-    out.push_back(text.substr(0, end));
-    text = end == std::string_view::npos ? std::string_view() : text.substr(end + 1);
-  }
-  return out;
-}
 
 std::string trim(std::string_view s) {
   while (!s.empty() && (s.front() == ' ' || s.front() == '\r'))
@@ -45,120 +16,7 @@ std::string trim(std::string_view s) {
   return std::string(s);
 }
 
-std::pair<std::size_t, std::size_t> token(const std::string_view s, std::size_t at) {
-  while (at < s.size() && s[at] == ' ')
-    ++at;
-  auto end = at;
-  while (end < s.size() && s[end] != ' ' && s[end] != '\r')
-    ++end;
-  if (at == end)
-    throw std::runtime_error(std::format("a field is missing: {}", s));
-  return {at, end};
-}
-
-int number(const std::string_view s) {
-  int n = 0;
-  if (std::from_chars(s.data(), s.data() + s.size(), n).ec != std::errc{})
-    throw std::runtime_error("not a number: " + std::string(s));
-  return n;
-}
-
-// INFO: makedict: the four stem columns, then Part_Entry_IO.Get, the five codes, a spacer and the meaning (Head (S (L +
-//  2 .. Last), 80): blanks after the spacer are kept).
-Record dictlineRecord(const std::string_view line) {
-  Record r{};
-  for (std::size_t k = 0; k < 4; ++k)
-    r.stems[k] = trim(line.substr(std::min(line.size(), k * (kStemSize + 1)), kStemSize));
-  auto at = std::min(line.size(), kPartColumn);
-  const auto next = [&] {
-    const auto [from, to] = token(line, at);
-    at = to;
-    return line.substr(from, to - from);
-  };
-  r.part = std::string(next());
-  const auto decl = [&] { r.which = number(next()), r.variant = number(next()); };
-  if (r.part == "N")
-    decl(), r.gender = next(), r.kind = next();
-  else if (r.part == "PRON" || r.part == "PACK" || r.part == "V")
-    decl(), r.kind = next();
-  else if (r.part == "ADJ")
-    decl(), r.comparison = next();
-  // INFO: sort, value
-  else if (r.part == "NUM")
-    decl(), r.kind = next(), next();
-  else if (r.part == "ADV")
-    r.comparison = next();
-  else if (r.part == "PREP")
-    r.object = next();
-  else if (r.part != "CONJ" && r.part != "INTERJ")
-    throw std::runtime_error("unknown part: " + std::string(line));
-  for (int code = 0; code < 5; ++code) {
-    const auto c = next();
-    if (c.size() != 1)
-      throw std::runtime_error("a code is not one letter: " + std::string(line));
-    r.codes += c;
-  }
-  r.meaning = std::string(line.substr(std::min(line.size(), at + 1), kMeaningSize));
-  return r;
-}
-
-// INFO: Load_Uniques uses the word as its stem, the qualifier and kind for its part, and DICTLINE-style codes.
-Record uniqueRecord(const std::string_view word, const std::string_view qualifier, const std::string_view meaning) {
-  Record r{};
-  r.stems[0] = trim(word);
-  std::size_t at = 0;
-  const auto next = [&] {
-    const auto [from, to] = token(qualifier, at);
-    at = to;
-    return qualifier.substr(from, to - from);
-  };
-  r.part = std::string(next());
-  r.which = number(next()), r.variant = number(next());
-  // INFO: case number gender kind; case number gender comparison; case number gender kind; tense voice mood person
-  //  number kind
-  if (r.part == "N")
-    next(), next(), r.gender = next(), r.kind = next();
-  else if (r.part == "ADJ")
-    next(), next(), next(), r.comparison = next();
-  else if (r.part == "PRON")
-    next(), next(), next(), r.kind = next();
-  else if (r.part == "V")
-    next(), next(), next(), next(), next(), r.kind = next();
-  else
-    throw std::runtime_error("a unique of a part UNIQUES.LAT has none of: " + std::string(qualifier));
-  for (int code = 0; code < 5; ++code) {
-    const auto c = next();
-    if (c.size() != 1)
-      throw std::runtime_error("a code is not one letter: " + std::string(qualifier));
-    r.codes += c;
-  }
-  r.meaning = std::string(meaning.substr(0, kMeaningSize));
-  return r;
-}
-
 } // namespace
-
-Dictionary::Dictionary(const fs::path& data) {
-  const auto dictline = readFile(data / "DICTLINE.GEN");
-  for (const auto line : fileLines(dictline))
-    // INFO: makedict skips blank lines only
-    if (!trim(line).empty())
-      records.push_back(dictlineRecord(line));
-  // INFO: makedict's ESSE, after DICTLINE: (V, Be_Ve), stems s, -, fu, fut.
-  Record esse{};
-  esse.stems = {"s", "", "fu", "fut"};
-  esse.part = "V", esse.which = 5, esse.variant = 1, esse.kind = "TO_BE", esse.codes = "XXXAX";
-  esse.meaning = "be; exist; (also used to form verb perfect passive tenses) with NOM PERF PPL";
-  records.push_back(esse);
-  generalCount = records.size();
-  // INFO: UNIQUES.LAT: the word, its qualifier, kind and codes, its meaning.
-  const auto uniqueText = readFile(data / "UNIQUES.LAT");
-  const auto uniques = fileLines(uniqueText);
-  for (std::size_t i = 0; i + 2 < uniques.size(); i += 3)
-    records.push_back(uniqueRecord(uniques[i], uniques[i + 1], uniques[i + 2]));
-}
-
-const Record* Dictionary::record(const std::uint16_t id) const { return id < records.size() ? &records[id] : nullptr; }
 
 // INFO: Support_Utils.Dictionary_Form (support_utils-dictionaryForm.adb), line for line: Ox (1 .. 4) are the principal
 //  parts, "" for Null_Ox; Not_Found is "".

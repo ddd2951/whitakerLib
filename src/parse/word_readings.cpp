@@ -94,9 +94,7 @@ static_assert(std::is_trivially_copyable_v<Labels>);
 
 // NOTE: Returns whether it trimmed one.
 bool sweepOnlyWhatTackonTakes(Work& out, const std::string_view base, const int before, const rel::Addon& tackon) {
-  std::array<char, facts::kMaxWordCharacters> folded{};
-  for (std::size_t i = 0; i < base.size(); ++i)
-    folded[i] = facts::foldLetter(base[i]);
+  const auto folded = facts::foldedLetters(base);
   const rel::Run run = rel::trimmedReadingRange({folded.data(), base.size()});
   if (rel::empty(run))
     return false;

@@ -34,7 +34,6 @@ namespace {
 using namespace emitter;
 using helpers::descriptionId;
 using storage::DescriptionIds;
-using storage::SpellingRow;
 
 struct FormAddress {
   std::uint32_t dictionary{};
@@ -150,12 +149,12 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
   return address;
 }
 
-[[nodiscard]] std::vector<SpellingRow> collectReadings(ImageData& image, DescriptionIds& descriptionIds) {
+[[nodiscard]] std::vector<std::string> collectReadings(ImageData& image, DescriptionIds& descriptionIds) {
   using FirstResult = std::optional<std::size_t>;
   std::vector<std::array<FirstResult, facts::kStemColumnCount>> orthFirst(image.dictionaries.size());
   std::vector<FirstResult> entryFirst(image.dictionaries.size());
   std::vector<EntryFields> entryFields(image.dictionaries.size());
-  std::vector<SpellingRow> spellings{};
+  std::vector<std::string> spellings{};
   spellings.reserve(expand::resultCount());
   StemPatternIds stemPatternIds{{"", std::uint16_t{0}}};
   image.stemPatterns.push_back(image.strings.intern(""));
@@ -199,11 +198,10 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
                index);
     }
 
-    const Analysis analysis{static_cast<std::uint16_t>(address.dictionary), static_cast<std::uint8_t>(slot),
-                            descriptionId(rendered.analysis, image, descriptionIds)};
-    spellings.push_back(SpellingRow{normalize(spelling), analysis});
-    labels.try_emplace({analysis.description, spellings.back().word.substr(rendered.orth.size())},
-                       reading.inflectionAge, reading.inflectionFrequency);
+    const std::uint16_t description = descriptionId(rendered.analysis, image, descriptionIds);
+    spellings.push_back(normalize(spelling));
+    labels.try_emplace({description, spellings.back().substr(rendered.orth.size())}, reading.inflectionAge,
+                       reading.inflectionFrequency);
   }
   // INFO: Try_Tackons sweeps only what a tackon accepts, and the regular tackons take PRON and ADJ: those readings
   //  List_Sweep trimmed from a spelling alone are kept apart (familias' N is left out). Stems, descriptions and labels

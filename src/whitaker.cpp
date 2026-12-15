@@ -160,21 +160,46 @@ void write(Result& result, const WordData& word, const char* const spelling, con
   return written.size();
 }
 
+[[nodiscard]] std::expected<std::size_t, Status> start(Result& result, const char* const word, const std::size_t size,
+                                                       const bool replace, const Marks marks,
+                                                       char (&copy)[kMaxWordLength]) {
+  if (!word && size)
+    return std::unexpected{Status::invalidArgument};
+  const auto spelled = spell({word, size}, marks, copy);
+  if (!spelled)
+    return spelled;
+  if (replace)
+    clear(result);
+  if (!makeStorage(result))
+    return std::unexpected{Status::outOfMemory};
+  return spelled;
+}
+
 } // namespace
 
 Status boundary::read(Result& result, const char* const word, const std::size_t size, const bool replace,
                       const Marks marks) noexcept {
-  if (!word && size)
-    return Status::invalidArgument;
-  char copy[kMaxWordLength];
-  const auto spelled = spell({word, size}, marks, copy);
+  char copy[kMaxWordLength]{};
+  const auto spelled = start(result, word, size, replace, marks, copy);
   if (!spelled)
     return spelled.error();
-  if (replace)
-    clear(result);
-  if (!makeStorage(result))
-    return Status::outOfMemory;
   return readWord({copy, *spelled}) && appendWord(result, copy, *spelled) ? Status::ok : Status::outOfMemory;
+}
+
+Status boundary::readTrimmed(Result& result, const char* const word, const std::size_t size,
+                             const Marks marks) noexcept {
+  char copy[kMaxWordLength]{};
+  const auto spelled = start(result, word, size, true, marks, copy);
+  if (!spelled)
+    return spelled.error();
+  if (!readWord({copy, *spelled}))
+    return Status::outOfMemory;
+  if (work().trimmed)
+    addTrimmedReadings(work(), work().word);
+  else
+    work().count = 0;
+  work().trimmed = 0;
+  return !work().outOfMemory && appendWord(result, copy, *spelled) ? Status::ok : Status::outOfMemory;
 }
 
 bool boundary::cloneInto(const Result& result, Result& copy) noexcept {
@@ -277,7 +302,7 @@ Sentence::~Sentence() {
 Status addWord(Sentence& sentence, const std::string_view spelling, const Marks marks) noexcept {
   if (spelling.find_first_of(" \t\n\v\f\r") != std::string_view::npos)
     return Status::invalidArgument;
-  char copy[kMaxWordLength];
+  char copy[kMaxWordLength]{};
   const auto spelled = spell(spelling, marks, copy);
   if (!spelled)
     return spelled.error();

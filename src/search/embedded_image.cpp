@@ -1,10 +1,11 @@
 // NOTE: The string pool is embedded as char so its pointers are constant
 #include "image.hpp"
 
-#include "image_layout.h"
+#include "../../data/image_layout.h"
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -22,13 +23,13 @@ namespace whitaker::relationship {
 
 // NOTE: extern, named outside this file, so each section's start is a link-time constant (image.hpp).
 extern constexpr unsigned char kImageBefore[WHITAKER_IMAGE_STRINGS_AT] = {
-#embed WHITAKER_IMAGE_FILE limit(WHITAKER_IMAGE_STRINGS_AT)
+#embed "../../data/whitaker.dat" limit(WHITAKER_IMAGE_STRINGS_AT)
 };
 extern constexpr char kImageStrings[WHITAKER_IMAGE_STRINGS_BYTES] = {
-#embed WHITAKER_IMAGE_FILE WHITAKER_EMBED_OFFSET(WHITAKER_IMAGE_STRINGS_AT) limit(WHITAKER_IMAGE_STRINGS_BYTES)
+#embed "../../data/whitaker.dat" WHITAKER_EMBED_OFFSET(WHITAKER_IMAGE_STRINGS_AT) limit(WHITAKER_IMAGE_STRINGS_BYTES)
 };
 extern constexpr unsigned char kImageAfter[] = {
-#embed WHITAKER_IMAGE_FILE WHITAKER_EMBED_OFFSET(WHITAKER_IMAGE_STRINGS_AT + WHITAKER_IMAGE_STRINGS_BYTES)
+#embed "../../data/whitaker.dat" WHITAKER_EMBED_OFFSET(WHITAKER_IMAGE_STRINGS_AT + WHITAKER_IMAGE_STRINGS_BYTES)
 };
 
 namespace {
@@ -94,6 +95,24 @@ static_assert(
       return true;
     }(),
     "a node uses a folded-away letter's bit, which two_ended's decode no longer reads as count");
+static_assert(
+    [] {
+      // NOTE: Children are numbered after their parent, so one pass in order gives every node its depth.
+      std::array<std::size_t, sectionOf(kFramed, Section::Back).count> depth{};
+      for (std::size_t i = 0; i < depth.size(); ++i) {
+        const std::uint64_t bits = readWord(recordAt(kFramed, Section::Back, i), kNodeBytes);
+        const auto mask = static_cast<std::uint32_t>(bits & ((std::uint64_t{1} << kNodeMaskBits) - 1));
+        const auto first =
+            static_cast<std::uint32_t>((bits >> kNodeMaskBits) & ((std::uint64_t{1} << kNodeFirstBits) - 1));
+        const auto endings = static_cast<std::uint32_t>(bits >> (kNodeMaskBits + kNodeFirstBits + kNodeRunBits));
+        if (endings != 0 && depth[i] > facts::kMaxEndingLength)
+          return false;
+        for (unsigned child = 0; child < static_cast<unsigned>(std::popcount(mask)); ++child)
+          depth[first + child] = depth[i] + 1;
+      }
+      return true;
+    }(),
+    "an ending is longer than facts::kMaxEndingLength");
 constexpr bool fitsSteps(const Addon& addon) {
   return addon.kind == latin::AddonKind::prefix || addon.kind == latin::AddonKind::suffix || addon.fix.size() >= 2;
 }

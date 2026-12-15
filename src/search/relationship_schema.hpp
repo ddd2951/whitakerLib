@@ -56,7 +56,6 @@ inline constexpr std::uint32_t kVersion = 12;
 inline constexpr std::uint32_t kSectionCount = static_cast<std::uint32_t>(Section::count);
 
 // INFO: Record sizes. Every section but Strings is an array of one record.
-inline constexpr std::size_t kTargetBytes = 2;
 inline constexpr std::size_t kStemPatternBytes = 4;
 inline constexpr std::size_t kGrammarBytes = 4;
 // INFO: Source entries use ten numeral bits; Roman readings never enter the image.
@@ -76,10 +75,7 @@ inline constexpr std::uint16_t kClassIdMask = 0x0fffu;
 inline constexpr std::uint16_t kClassVerbKindShift = 12;
 inline constexpr std::uint16_t kClassVerbKindMask = 0xfu;
 
-inline constexpr std::uint8_t kLexemeChange = 0x80u;
-inline constexpr std::uint8_t kRelationshipMask = 0x7fu;
 inline constexpr std::size_t kMaximumResultsPerSpelling = 127;
-inline constexpr std::size_t kMaximumTargetsPerParadigm = kRelationshipMask;
 
 struct DirectoryEntry {
   std::uint64_t offset{};
@@ -740,12 +736,13 @@ struct TrimmedReadingRecord {
 };
 static_assert(std::is_trivially_copyable_v<TrimmedReadingRecord>);
 
-// INFO: Shared by the plain pass and affixes. 255 marks a stem used only by the plain pass.
 inline constexpr std::uint16_t kNoLookupClass = 65535;
+inline constexpr std::uint8_t kPlainPassOnly = 255;
 static_assert(kPartBits == 4 && facts::kStemColumnCount == 4);
+// INFO: Shared by the plain pass and affixes.
 struct StemRecord {
   std::uint16_t dictionary{};
-  std::uint8_t stemKey = 255, partColumnFlags{};
+  std::uint8_t stemKey = kPlainPassOnly, partColumnFlags{};
   std::uint16_t klass = kNoLookupClass;
   constexpr auto fields(this auto& self) {
     return std::tie(self.dictionary, self.stemKey, self.partColumnFlags, self.klass);

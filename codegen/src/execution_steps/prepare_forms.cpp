@@ -4,20 +4,15 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <string_view>
 
-#include "facts.hpp"
 #include "expand/facts/uniques.hpp"
 #include "word/word.hpp"
 
 // NOTE: A unique licenses only its finished form; the spelling is the source's.
 expand::Uniques expand::uniques() {
   Uniques uniques{};
-  for (std::uint32_t row = 0; row < source::scheme::uniques::kEntriesPerFile; ++row) {
-    const std::string_view form = word::entry(UniquesRow{row}).form;
-    const auto index = static_cast<std::size_t>(facts::letterIndex(form.front()));
-    uniques.byLetter[index].push_back(Form{form, Unique{UniquesRow{row}}});
-  }
+  for (std::uint32_t row = 0; row < source::scheme::uniques::kEntriesPerFile; ++row)
+    uniques.forms.push_back(Form{word::entry(UniquesRow{row}).form, Unique{UniquesRow{row}}});
   return uniques;
 }
 
@@ -25,7 +20,6 @@ expand::Uniques expand::uniques() {
 #include <cstddef>
 #include <variant>
 
-#include "facts.hpp"
 #include "expand/facts/sorted.hpp"
 
 namespace {
@@ -45,6 +39,9 @@ bool originLess(const Origin& a, const Origin& b) {
 }
 
 bool formLess(const Form& a, const Form& b) {
+  const unsigned la = keyCharacter(a.spelling.front()), lb = keyCharacter(b.spelling.front());
+  if (la != lb)
+    return la < lb;
   if (a.spelling.size() != b.spelling.size())
     return a.spelling.size() < b.spelling.size();
   if (!spellingEqual(a.spelling, b.spelling))
@@ -56,13 +53,11 @@ bool formLess(const Form& a, const Form& b) {
 
 expand::Sorted expand::sorted(const Candidates& candidates, const Uniques& uniques) {
   Sorted sorted{};
-  for (std::size_t letter = 0; letter < facts::kLetterCount; ++letter) {
-    auto& forms = sorted.byLetter[letter];
-    forms.reserve(candidates.byLetter[letter].size() + uniques.byLetter[letter].size());
-    forms.insert(forms.end(), candidates.byLetter[letter].begin(), candidates.byLetter[letter].end());
-    forms.insert(forms.end(), uniques.byLetter[letter].begin(), uniques.byLetter[letter].end());
-    std::ranges::sort(forms, formLess);
-  }
+  auto& forms = sorted.forms;
+  forms.reserve(candidates.forms.size() + uniques.forms.size());
+  forms.insert(forms.end(), candidates.forms.begin(), candidates.forms.end());
+  forms.insert(forms.end(), uniques.forms.begin(), uniques.forms.end());
+  std::ranges::sort(forms, formLess);
   return sorted;
 }
 
@@ -75,7 +70,6 @@ expand::Sorted expand::sorted(const Candidates& candidates, const Uniques& uniqu
 #include <vector>
 #include <type_traits>
 
-#include "facts.hpp"
 #include "emitter/relationship_emitter/rendered_analysis.hpp"
 #include "expand/common/reading.hpp"
 #include "expand/facts/order_stems.hpp"
@@ -157,20 +151,18 @@ void orderGroup(std::vector<Form>& forms, const std::size_t begin, const std::si
 } // namespace
 
 void expand::orderStems(Sorted& sorted) {
-  for (std::size_t letter = 0; letter < facts::kLetterCount; ++letter) {
-    std::vector<Form>& forms = sorted.byLetter[letter];
-    std::vector<Form> out{};
-    out.reserve(forms.size());
-    std::size_t begin = 0;
-    while (begin < forms.size()) {
-      std::size_t end = begin;
-      while (end < forms.size() && spellingEqual(forms[end].spelling, forms[begin].spelling))
-        ++end;
-      orderGroup(forms, begin, end, out);
-      begin = end;
-    }
-    forms = std::move(out);
+  std::vector<Form>& forms = sorted.forms;
+  std::vector<Form> out{};
+  out.reserve(forms.size());
+  std::size_t begin = 0;
+  while (begin < forms.size()) {
+    std::size_t end = begin;
+    while (end < forms.size() && spellingEqual(forms[end].spelling, forms[begin].spelling))
+      ++end;
+    orderGroup(forms, begin, end, out);
+    begin = end;
   }
+  forms = std::move(out);
 }
 
 #include <algorithm>
@@ -179,7 +171,6 @@ void expand::orderStems(Sorted& sorted) {
 #include <variant>
 #include <vector>
 
-#include "facts.hpp"
 #include "helpers/adverb_of.hpp"
 #include "expand/common/reading.hpp"
 #include "expand/common/stem_column.hpp"
@@ -227,16 +218,14 @@ void correctGroup(const std::vector<Form>& forms, const std::size_t begin, const
 
 expand::AdverbCorrections expand::adverbCorrections(const Sorted& sorted) {
   AdverbCorrections corrections{};
-  for (std::size_t letter = 0; letter < facts::kLetterCount; ++letter) {
-    const std::vector<Form>& forms = sorted.byLetter[letter];
-    std::size_t begin = 0;
-    while (begin < forms.size()) {
-      std::size_t end = begin;
-      while (end < forms.size() && spellingEqual(forms[end].spelling, forms[begin].spelling))
-        ++end;
-      correctGroup(forms, begin, end, corrections.byLetter[letter]);
-      begin = end;
-    }
+  const std::vector<Form>& forms = sorted.forms;
+  std::size_t begin = 0;
+  while (begin < forms.size()) {
+    std::size_t end = begin;
+    while (end < forms.size() && spellingEqual(forms[end].spelling, forms[begin].spelling))
+      ++end;
+    correctGroup(forms, begin, end, corrections.corrections);
+    begin = end;
   }
   return corrections;
 }
@@ -244,23 +233,20 @@ expand::AdverbCorrections expand::adverbCorrections(const Sorted& sorted) {
 #include <cstddef>
 #include <vector>
 
-#include "facts.hpp"
 #include "expand/facts/forms.hpp"
 
 expand::Forms expand::forms(const Sorted& sorted, const AdverbCorrections& corrections) {
   Forms result{};
-  for (std::size_t letter = 0; letter < facts::kLetterCount; ++letter) {
-    const std::vector<Form>& forms = sorted.byLetter[letter];
-    const auto& added = corrections.byLetter[letter];
-    std::vector<Form>& out = result.byLetter[letter];
-    out.reserve(forms.size() + added.size());
+  const std::vector<Form>& forms = sorted.forms;
+  const auto& added = corrections.corrections;
+  std::vector<Form>& out = result.forms;
+  out.reserve(forms.size() + added.size());
 
-    std::size_t next = 0;
-    for (std::size_t i = 0; i < forms.size(); ++i) {
-      out.push_back(forms[i]);
-      while (next < added.size() && added[next].after == i)
-        out.push_back(added[next++].form);
-    }
+  std::size_t next = 0;
+  for (std::size_t i = 0; i < forms.size(); ++i) {
+    out.push_back(forms[i]);
+    while (next < added.size() && added[next].after == i)
+      out.push_back(added[next++].form);
   }
   return result;
 }

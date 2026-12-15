@@ -122,15 +122,14 @@ void appendWord(std::vector<unsigned char>& out, const std::uint64_t word, const
   section(rel::Section::DictionaryStems, imageData.dictionaryStems.size(), all(imageData.dictionaryStems));
   section(rel::Section::StemLetters, imageData.stemLetters.size(), all(imageData.stemLetters));
 
-  rel::storeRecord(image.bytes.data(),
-                   rel::HeaderRecord{.magic = rel::kMagic,
-                                     .version = rel::kVersion,
-                                     .headerBytes = std::uint32_t{rel::kHeaderBytes},
-                                     .imageBytes = image.bytes.size(),
-                                     .sectionCount = rel::kSectionCount,
-                                     .maximumWordLength = facts::kMaxWordCharacters,
-                                     .spellingCount = static_cast<std::uint32_t>(imageData.words.size()),
-                                     .resultCount = static_cast<std::uint32_t>(imageData.analyses.size())});
+  rel::storeRecord(image.bytes.data(), rel::HeaderRecord{.magic = rel::kMagic,
+                                                         .version = rel::kVersion,
+                                                         .headerBytes = std::uint32_t{rel::kHeaderBytes},
+                                                         .imageBytes = image.bytes.size(),
+                                                         .sectionCount = rel::kSectionCount,
+                                                         .maximumWordLength = facts::kMaxWordCharacters,
+                                                         .spellingCount = imageData.spellingCount,
+                                                         .resultCount = imageData.resultCount});
   for (std::size_t i = 0; i < entries.size(); ++i)
     rel::storeRecord(image.bytes.data() + rel::kHeaderBytes + i * rel::kDirectoryBytes, entries[i]);
   return image;

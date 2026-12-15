@@ -3,6 +3,7 @@
 #include "storage/kept.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -199,19 +200,15 @@ void sweepGroup(std::vector<Form>& forms, std::vector<Reading>& readings, const 
 
 expand::Swept expand::listSweep(Forms& listed, Readings& readings) {
   Swept swept{};
-  for (std::size_t letter = 0; letter < facts::kLetterCount; ++letter) {
-    std::vector<Form>& forms = listed.byLetter[letter];
-    std::vector<Reading>& read = readings.byLetter[letter];
-    std::vector<Fate>& fates = swept.byLetter[letter];
-    fates.reserve(forms.size());
-    std::size_t begin = 0;
-    while (begin < forms.size()) {
-      std::size_t end = begin;
-      while (end < forms.size() && spellingEqual(forms[end].spelling, forms[begin].spelling))
-        ++end;
-      sweepGroup(forms, read, begin, end, fates);
-      begin = end;
-    }
+  std::vector<Form>& forms = listed.forms;
+  swept.fates.reserve(forms.size());
+  std::size_t begin = 0;
+  while (begin < forms.size()) {
+    std::size_t end = begin;
+    while (end < forms.size() && spellingEqual(forms[end].spelling, forms[begin].spelling))
+      ++end;
+    sweepGroup(forms, readings.readings, begin, end, swept.fates);
+    begin = end;
   }
   return swept;
 }
@@ -220,4 +217,6 @@ void execution_steps::expansion::sweepReadings() {
   using expand::listSweep;
   using storage::kept;
   kept.swept = listSweep(kept.forms, kept.readings);
+  const std::size_t count = kept.forms.forms.size();
+  assert(kept.readings.readings.size() == count && kept.swept.fates.size() == count);
 }

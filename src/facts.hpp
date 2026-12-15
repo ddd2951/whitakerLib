@@ -2,6 +2,7 @@
 
 #include "latin.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -23,14 +24,24 @@ inline constexpr std::size_t kMaxWordCharacters{24};
 
 // INFO: Fold one character to the letter it is filed under: upper case to lower, j to i, v to u. A character outside
 //  a-z is returned unchanged and has no bucket of its own.
+[[nodiscard]] constexpr char lowerLetter(const char c) {
+  return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+}
+
 [[nodiscard]] constexpr char foldLetter(char c) {
-  if (c >= 'A' && c <= 'Z')
-    c = static_cast<char>(c - 'A' + 'a');
+  c = lowerLetter(c);
   if (c == 'j')
     c = 'i';
   if (c == 'v')
     c = 'u';
   return c;
+}
+
+[[nodiscard]] constexpr std::array<char, kMaxWordCharacters> foldedLetters(const std::string_view word) {
+  std::array<char, kMaxWordCharacters> folded{};
+  for (std::size_t i = 0; i < word.size(); ++i)
+    folded[i] = foldLetter(word[i]);
+  return folded;
 }
 
 // INFO: Positions no folded input byte can test in a letter mask. Their payload does not change letter indices.
@@ -55,6 +66,8 @@ inline constexpr std::uint32_t kFoldedAwayMask = ((std::uint32_t{1} << kLetterCo
 // NOTE: Tickon, tackon and packon steps each remove at least two letters, and the library does not build otherwise;
 //  prefix and suffix steps come alone, two at most.
 inline constexpr std::size_t kMaxAddonSteps = kMaxWordCharacters / 2;
+
+inline constexpr std::size_t kMaxEndingLength = 7;
 
 inline constexpr bool kOmitArchaic{true};
 inline constexpr bool kOmitMedieval{false};

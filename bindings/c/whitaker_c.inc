@@ -90,6 +90,10 @@ extern "C" WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* w
   return static_cast<WhitakerStatus>(whitaker::analyze(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
 }
 
+extern "C" WhitakerStatus whitaker_analyze_trimmed(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
+  return static_cast<WhitakerStatus>(whitaker::analyzeTrimmed(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
+}
+
 extern "C" WhitakerStatus whitaker_append(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
   return static_cast<WhitakerStatus>(whitaker::append(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
 }

@@ -33,7 +33,7 @@
 #include "storage/encoded_image.hpp"
 #include "storage/ending_ids.hpp"
 #include "storage/ending_order.hpp"
-#include "storage/ending_runs.hpp"
+#include "storage/ending_spellings.hpp"
 #include "storage/endings.hpp"
 #include "storage/front.hpp"
 #include "storage/image.hpp"
@@ -57,13 +57,11 @@
 #include "storage/rows.hpp"
 #include "storage/rules.hpp"
 #include "storage/spellings.hpp"
-#include "storage/starts.hpp"
 #include "storage/states.hpp"
 #include "storage/stem_runs.hpp"
 #include "storage/stems.hpp"
 #include "storage/suffix_base.hpp"
 #include "storage/temporary_image.hpp"
-#include "storage/total.hpp"
 #include "storage/uniques.hpp"
 
 namespace execution_steps {
@@ -139,8 +137,6 @@ namespace expansion {
   = tag::Reads{^^storage::lines<^^source::scheme::inflects>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
   = tag::Writes{^^storage::kept}
 ]] void sweepReadings();
-[[ = tag::Reads{^^storage::kept}, = tag::Writes{^^storage::starts},
-   = tag::Writes{^^storage::total} ]] void indexResults();
 } // namespace expansion
 
 namespace image_destination {
@@ -165,8 +161,7 @@ namespace image_data {
   = tag::Reads{^^storage::packons}, = tag::Writes{^^storage::classGrammars}, = tag::Writes{^^storage::image}
 ]] void buildDictionaryClasses();
 [[
-  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::kept}, = tag::Reads{^^storage::starts},
-  = tag::Reads{^^storage::total},
+  = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::kept},
   = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
   = tag::Reads{^^storage::lines<^^source::scheme::inflects>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
   = tag::Reads{^^storage::records<^^source::scheme::dictline>},
@@ -174,11 +169,8 @@ namespace image_data {
   = tag::Reads{^^storage::records<^^source::scheme::uniques>}, = tag::Writes{^^storage::image},
   = tag::Writes{^^storage::descriptionIds}, = tag::Writes{^^storage::spellings}
 ]] void collectReadings();
-[[
-  = tag::Reads{^^storage::kept}, = tag::Reads{^^storage::starts}, = tag::Reads{^^storage::total},
-  = tag::Reads{^^storage::lines<^^source::scheme::uniques>}, = tag::Writes{^^storage::spellings},
-  = tag::Writes{^^storage::image}
-]] void groupSpellings();
+[[ = tag::Reads{^^storage::kept}, = tag::Reads{^^storage::spellings},
+   = tag::Writes{^^storage::image} ]] void countSpellings();
 [[
   = tag::Reads{^^storage::inflects}, = tag::Reads{^^storage::lines<^^source::scheme::inflects>},
   = tag::Writes{^^storage::endingOrder}, = tag::Writes{^^storage::image}
@@ -226,10 +218,10 @@ namespace lookup_tables {
    = tag::Writes{^^storage::arrayOrder} ]] void rankLookupRules();
 [[
   = tag::Reads{^^storage::stems}, = tag::Reads{^^storage::classes}, = tag::Reads{^^storage::rows},
-  = tag::Writes{^^storage::stemRuns}, = tag::Writes{^^storage::endingRuns}
+  = tag::Writes{^^storage::stemRuns}, = tag::Writes{^^storage::endingSpellings}
 ]] void groupStemSpellings();
 [[
-  = tag::Writes{^^storage::endingRuns}, = tag::Writes{^^storage::endings}, = tag::Writes{^^storage::endingIds},
+  = tag::Reads{^^storage::endingSpellings}, = tag::Writes{^^storage::endings}, = tag::Writes{^^storage::endingIds},
   = tag::Writes{^^storage::reversed}
 ]] void numberEndings();
 [[ = tag::Reads{^^storage::stemRuns}, = tag::Writes{^^storage::front} ]] void buildStemTrie();
@@ -308,10 +300,9 @@ namespace image_file {
   = tag::Writes{^^storage::imageSpellings}
 ]] void enumerateImageSpellings();
 [[
-  = tag::Reads{^^storage::imageSpellings}, = tag::Reads{^^storage::kept}, = tag::Reads{^^storage::starts},
-  = tag::Reads{^^storage::total}, = tag::Reads{^^storage::lines<^^source::scheme::dictline>},
-  = tag::Reads{^^storage::lines<^^source::scheme::uniques>}, = tag::Reads{^^storage::loadedImage},
-  = tag::Reads{^^whitaker::relationship::sImage}
+  = tag::Reads{^^storage::imageSpellings}, = tag::Reads{^^storage::kept},
+  = tag::Reads{^^storage::lines<^^source::scheme::dictline>}, = tag::Reads{^^storage::lines<^^source::scheme::uniques>},
+  = tag::Reads{^^storage::loadedImage}, = tag::Reads{^^whitaker::relationship::sImage}
 ]] void checkImageReadings();
 [[
   = tag::Reads{^^storage::dictline}, = tag::Reads{^^storage::uniques}, = tag::Reads{^^storage::loadedImage},
@@ -333,6 +324,10 @@ namespace image_file {
   = tag::Gate{^^image_file::checkDictionaryForms},
   = tag::Reads{^^storage::destination}, = tag::Reads{^^storage::temporaryImage}
 ]] void publishImage();
+[[
+  = tag::Gate{^^image_file::publishImage}, = tag::Reads{^^storage::destination}, = tag::Reads{^^storage::loadedImage},
+  = tag::Reads{^^whitaker::relationship::sImage}
+]] void writeImageLayout();
 } // namespace image_file
 
 } // namespace execution_steps

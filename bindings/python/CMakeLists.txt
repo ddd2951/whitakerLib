@@ -1,7 +1,3 @@
-# INFO: The whitakerlib Python module.
-#  - configure: cmake -S . -B build-python -DCMAKE_BUILD_TYPE=Release -DWHITAKER_BUILD_PYTHON=ON \
-#      -Dpybind11_DIR=$(python3 -m pybind11 --cmakedir)
-#  - build into build-python: cmake --build build-python --target whitaker_python
 find_package(pybind11 CONFIG REQUIRED)
 pybind11_add_module(whitaker_python module.cpp)
 target_link_libraries(whitaker_python PRIVATE whitaker)
@@ -18,7 +14,7 @@ if(SKBUILD)
         else()
             set_target_properties(whitaker_python PROPERTIES INSTALL_RPATH "$ORIGIN")
         endif()
-        # NOTE: Wheels need the actual library file under its loader name, without symlinks.
+        # NOTE: Wheels need the library file itself under its loader name, without symlinks.
         install(FILES "$<TARGET_FILE:whitaker>" DESTINATION . RENAME "$<TARGET_SONAME_FILE_NAME:whitaker>")
     endif()
 endif()

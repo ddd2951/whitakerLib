@@ -40,7 +40,7 @@ extern const Image* sImage;
 #ifdef WHITAKER_EMBEDDED_FRAME
 // INFO: The embedded image's place is fixed at link time, so a section's start and count are constants, not loads.
 } // namespace whitaker::relationship
-#include "image_layout.h"
+#include "../../data/image_layout.h"
 namespace whitaker::relationship {
 inline constexpr std::array<DirectoryEntry, kSectionCount> kDirectory{{WHITAKER_IMAGE_DIRECTORY}};
 inline constexpr std::uint64_t kImageAfterAt = WHITAKER_IMAGE_STRINGS_AT + WHITAKER_IMAGE_STRINGS_BYTES;

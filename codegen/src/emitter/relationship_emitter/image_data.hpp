@@ -5,25 +5,9 @@
 #include "readings/tables.hpp"
 
 #include <cstdint>
-#include <string>
 #include <vector>
-#include <type_traits>
 
 namespace emitter {
-
-struct Word {
-  std::string text{};
-  std::uint32_t analysisFirst{};
-  std::uint16_t analysisCount{};
-  bool trimmed{};
-};
-
-struct Analysis {
-  std::uint16_t dictionary{};
-  std::uint8_t stem{};
-  std::uint16_t description{};
-};
-static_assert(std::is_trivially_copyable_v<Analysis>);
 
 namespace rel = whitaker::relationship;
 
@@ -46,8 +30,7 @@ struct ImageData {
   std::vector<std::uint16_t> dictionaryStemRuns{}, dictionaryStems{};
   // INFO: For each stem row, what folding took from its source spelling (markStemLetters).
   std::vector<std::uint16_t> stemLetters{};
-  std::vector<Word> words{};
-  std::vector<Analysis> analyses{};
+  std::uint32_t spellingCount{}, resultCount{};
 };
 
 } // namespace emitter

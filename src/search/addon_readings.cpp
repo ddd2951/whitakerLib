@@ -24,10 +24,6 @@ namespace rel = whitaker::relationship;
 
 using Part = latin::Part;
 
-[[nodiscard]] constexpr char lower(const char value) {
-  return value >= 'A' && value <= 'Z' ? static_cast<char>(value - 'A' + 'a') : value;
-}
-
 struct Query {
   std::string_view folded{};
   std::string_view lowered{};
@@ -106,13 +102,13 @@ using rel::StemEntry;
 [[nodiscard]] auto entriesWithStem(const std::string_view stem) {
   const rel::Run stems = rel::stemRange(stem);
   return std::views::iota(stems.first, rel::end(stems)) | std::views::transform(rel::stemEntry) |
-         std::views::filter([](const auto& entry) { return entry.stemKey != 255; });
+         std::views::filter([](const auto& entry) { return entry.stemKey != rel::kPlainPassOnly; });
 }
 
 [[nodiscard]] auto entriesWithStem(const Query& query, const std::uint32_t start, const std::uint32_t length) {
   const rel::Run stems = affix().marks.stems(query.folded, start, length);
   return std::views::iota(stems.first, rel::end(stems)) | std::views::transform(rel::stemEntry) |
-         std::views::filter([](const auto& entry) { return entry.stemKey != 255; });
+         std::views::filter([](const auto& entry) { return entry.stemKey != rel::kPlainPassOnly; });
 }
 
 [[nodiscard]] bool isPackonOrQuPronoun(const StemEntry& entry) {
@@ -159,14 +155,6 @@ using rel::StemEntry;
   return latin::stemKeyAdmits(entry.stemKey, rel::inflection(row.inflect).stemKey, entry.part);
 }
 
-[[nodiscard]] auto rowsWithEnding(const rel::Run rows, const Split& split) {
-  const auto ids = std::views::iota(rows.first, rel::end(rows));
-  const auto inflectOf = [](const std::uint32_t id) { return rel::classRow(id).inflect; };
-  const auto first = std::ranges::lower_bound(ids, split.inflectionsOfEnding.first, {}, inflectOf);
-  const auto last = std::ranges::lower_bound(first, ids.end(), rel::end(split.inflectionsOfEnding), {}, inflectOf);
-  return std::ranges::subrange(first, last) | std::views::transform(rel::classRow);
-}
-
 [[nodiscard]] bool stemAllowed(const rel::ClassRowRecord& row, const StemEntry& entry, const std::uint16_t rules,
                                const std::string_view stem) {
   return latin::allowedStem(latin::AllowSet{rel::inflection(row.inflect).allow}, entry.verbKind,
@@ -187,7 +175,7 @@ using rel::StemEntry;
     for (const StemEntry& entry : entriesWithStem(query, 0, split.stemLength)) {
       if (isPackonOrQuPronoun(entry))
         continue;
-      for (const rel::ClassRowRecord& row : rowsWithEnding(entry.rows, split))
+      for (const rel::ClassRowRecord& row : rel::rowsWithEnding(entry.rows, split.inflectionsOfEnding))
         if (rowFitsStem(row, entry) && !stemAllowed(row, entry, entry.rules, stem))
           return true;
     }
@@ -298,7 +286,8 @@ bool addPrefixReadings(const Query& query, const std::span<const Split> splits,
         if (!prefixAttaches(prefix, part, rules))
           continue;
 
-        for (const rel::ClassRowRecord& row : rowsWithEnding(suffix ? suffix->rows : entry.rows, split)) {
+        for (const rel::ClassRowRecord& row :
+             rel::rowsWithEnding(suffix ? suffix->rows : entry.rows, split.inflectionsOfEnding)) {
           // NOTE: A suffix's rows are keyed to it already.
           if (!suffix && !rowFitsStem(row, entry))
             continue;
@@ -349,7 +338,7 @@ bool addSuffixReadings(const Query& query, const std::span<const Split> splits) 
       for (const StemEntry& entry : entriesWithStem(query, 0, split.stemLength)) {
         if (isPackonOrQuPronoun(entry) || !suffixAttaches(suffix, entry))
           continue;
-        for (const rel::ClassRowRecord& row : rowsWithEnding(suffix.rows, split))
+        for (const rel::ClassRowRecord& row : rel::rowsWithEnding(suffix.rows, split.inflectionsOfEnding))
           addReading(row, entry, suffix.targetRules, 0, orth, query.folded.substr(orth.size()), suffix);
       }
     }
@@ -391,7 +380,7 @@ void addPackonReadings(const Query& query) {
         if (entry.part != Part::packon || packonNumber(entry.rules) != number)
           continue;
         // NOTE: No stem-key check, as WORDS: cui.que is both DAT S X and NOM P M.
-        for (const rel::ClassRowRecord& row : rowsWithEnding(entry.rows, split))
+        for (const rel::ClassRowRecord& row : rel::rowsWithEnding(entry.rows, split.inflectionsOfEnding))
           addReading(row, entry, entry.rules, 0, stem, base.substr(split.stemLength), packon);
       }
     }
@@ -409,7 +398,7 @@ template <typename Search> void collect(parse::Work& out, const std::string_view
   std::array<char, facts::kMaxWordCharacters> lowered{};
   for (std::size_t i = 0; i < word.size(); ++i) {
     folded[i] = facts::foldLetter(word[i]);
-    lowered[i] = lower(word[i]);
+    lowered[i] = facts::lowerLetter(word[i]);
   }
   search(Query{{folded.data(), word.size()}, {lowered.data(), word.size()}});
 

@@ -3,20 +3,23 @@
 #include <array>
 #include <cstddef>
 #include <string_view>
-#include <vector>
 
 #include "facts.hpp"
 #include "expand/common/form.hpp"
 
 namespace expand {
 
-using ByLetter = std::array<std::vector<Form>, facts::kLetterCount>;
-
 // INFO: Same spelling, and which comes first, compared over the folded letter, so `iam` and `jam` are one spelling.
-[[nodiscard]] constexpr unsigned keyCharacter(const char c) {
-  const int index = facts::letterIndex(c);
-  return index < 0 ? 0u : static_cast<unsigned>(index) + 1u;
-}
+inline constexpr auto kKeyCharacters = [] {
+  std::array<unsigned char, 256> keys{};
+  for (unsigned c = 0; c < keys.size(); ++c) {
+    const int index = facts::letterIndex(static_cast<char>(c));
+    keys[c] = index < 0 ? 0 : static_cast<unsigned char>(index + 1);
+  }
+  return keys;
+}();
+
+[[nodiscard]] constexpr unsigned keyCharacter(const char c) { return kKeyCharacters[static_cast<unsigned char>(c)]; }
 
 [[nodiscard]] constexpr bool spellingLess(const std::string_view a, const std::string_view b) {
   const std::size_t n = a.size() < b.size() ? a.size() : b.size();

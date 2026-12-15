@@ -28,8 +28,8 @@ data/source/UNIQUES.LAT       237 lines,    79 records
 data/source/ADDONS.LAT      1,200 lines,   343 records
 ```
 
-The line and record counts are constexpr, so adding or removing a word means
-changing them. A new understanding or change of what a word means does not.
+`stages/source_index` counts these files whenever one of them changes, and
+writes the numbers into `include/word_source_config.hpp`.
 
 ## Output
 

@@ -397,6 +397,7 @@ void whitaker_result_free(WhitakerResult* result);
 WhitakerSentence* whitaker_sentence_new(void);
 void whitaker_sentence_free(WhitakerSentence* sentence);
 WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks);
+WhitakerStatus whitaker_analyze_trimmed(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks);
 WhitakerStatus whitaker_append(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks);
 void whitaker_clear(WhitakerResult* result);
 size_t whitaker_word_count(const WhitakerResult* result);

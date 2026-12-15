@@ -249,7 +249,9 @@ inline constexpr unsigned char kSpellingSizeMask = 31;
 inline constexpr unsigned char kTrimmedFlag = 32;
 static_assert(kMaxWordLength <= kSpellingSizeMask);
 [[nodiscard]] WHITAKER_TAG(api) Status read(Result& result, const char* word, std::size_t size, bool replace,
-                                          Marks marks) noexcept;
+                                            Marks marks) noexcept;
+[[nodiscard]] WHITAKER_TAG(api) Status readTrimmed(Result& result, const char* word, std::size_t size,
+                                                   Marks marks) noexcept;
 [[nodiscard]] WHITAKER_TAG(api) bool cloneInto(const Result& result, Result& copy) noexcept;
 } // namespace boundary
 
@@ -257,6 +259,13 @@ static_assert(kMaxWordLength <= kSpellingSizeMask);
 WHITAKER_TAG(bind) [[nodiscard]] inline Status analyze(Result& result, std::string_view word,
                                                        Marks marks = Marks::kept) noexcept {
   return boundary::read(result, word.data(), word.size(), true, marks);
+}
+
+// INFO: As analyze, with only the readings WORDS' trim left out: the rare and archaic endings beside common ones
+//  (virum as "of men"). None when trimmed(result, word) after analyze would be false.
+WHITAKER_TAG(bind) [[nodiscard]] inline Status analyzeTrimmed(Result& result, std::string_view word,
+                                                              Marks marks = Marks::kept) noexcept {
+  return boundary::readTrimmed(result, word.data(), word.size(), marks);
 }
 
 // INFO: Adds the word after the result's words.

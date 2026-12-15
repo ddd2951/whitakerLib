@@ -15,6 +15,15 @@
 
 namespace whitaker::two_ended {
 
+static_assert(facts::kMaxEndingLength <= facts::kMaxWordCharacters);
+// INFO: The cuts an ending can follow in the longest word; shifted down, in any shorter one.
+inline constexpr auto kCutsForLongestWord = [] {
+  std::uint32_t mask = 0;
+  for (std::size_t length = 0; length <= facts::kMaxEndingLength; ++length)
+    mask |= std::uint32_t{1} << (facts::kMaxWordCharacters - length);
+  return mask;
+}();
+
 static_assert(relationship::kNodeBytes == 8);
 template <typename T, relationship::Section S> struct Table {
   [[nodiscard, gnu::always_inline]] inline T operator[](const std::size_t i) const {
@@ -471,8 +480,8 @@ struct Lookup {
     const std::string_view text(folded, word.size());
     std::array<relationship::Run, facts::kMaxWordCharacters + 1> endingAt;
     std::array<std::uint32_t, facts::kMaxWordCharacters + 1> stemAt{};
-    std::uint32_t cuts = 0;
-    cuts = walkFrontHeadMarks(text, stemAt);
+    std::uint32_t cuts = walkFrontHeadMarks(text, stemAt);
+    cuts &= kCutsForLongestWord >> (facts::kMaxWordCharacters - text.size());
     // INFO: A failed front walk needs no ending walk, stems or cells. Stop the reverse walk at the last live cut.
     if (cuts)
       cuts &= walkBackHead(text, endingAt, cuts);

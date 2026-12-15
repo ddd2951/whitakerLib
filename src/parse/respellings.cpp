@@ -83,7 +83,7 @@ struct Respeller {
   std::string_view word{};
   explicit Respeller(const std::string_view input) {
     for (std::size_t i = 0; i < input.size(); ++i)
-      lowered[i] = input[i] >= 'A' && input[i] <= 'Z' ? static_cast<char>(input[i] - 'A' + 'a') : input[i];
+      lowered[i] = facts::lowerLetter(input[i]);
     word = {lowered.data(), input.size()};
   }
   [[nodiscard]] std::string_view join(const std::string_view a, const std::string_view b,

@@ -33,7 +33,7 @@ void execution_steps::lookup_tables::packLookupStems() {
       affixOnly = true;
     else if (affixOnly)
       ++plainAfterAffix;
-    if (s.stemKey != 255) {
+    if (s.stemKey != rel::kPlainPassOnly) {
       const auto [it, fresh] = previousKey.emplace(std::pair{emitter::normalize(s.text), s.dictionary}, s.stemKey);
       if (!fresh && s.stemKey < it->second)
         ++affixInversions;

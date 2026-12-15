@@ -5,7 +5,7 @@ set(WHITAKER_WARNINGS
     -Wunused-macros -Wmissing-declarations
     -Wconversion -Wsign-conversion)
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    # NOTE: clang-cl reads -Wall as /Wall unless the option is passed to Clang explicitly.
+    # NOTE: clang-cl reads -Wall as /Wall unless it is passed to Clang explicitly.
     list(TRANSFORM WHITAKER_WARNINGS REPLACE "^-Wall$" "/clang:-Wall")
 endif()
 set(WHITAKER_WARNINGS_CXX

@@ -9,7 +9,7 @@ namespace expand {
 
 struct Candidates {
   std::vector<char> spellings{};
-  ByLetter byLetter{};
+  std::vector<Form> forms{};
 };
 
 Candidates candidates();

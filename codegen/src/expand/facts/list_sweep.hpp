@@ -1,10 +1,8 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <vector>
 
-#include "facts.hpp"
 #include "expand/facts/forms.hpp"
 #include "expand/facts/readings.hpp"
 
@@ -18,7 +16,7 @@ enum class Fate : std::uint8_t {
 };
 
 struct Swept {
-  std::array<std::vector<Fate>, facts::kLetterCount> byLetter{};
+  std::vector<Fate> fates{};
 };
 
 // INFO: List_Sweep per spelling; the kept forms come first.

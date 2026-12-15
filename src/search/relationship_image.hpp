@@ -2,9 +2,11 @@
 
 #include "relationship_schema.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -74,6 +76,7 @@ static_assert(std::is_trivially_copyable_v<StemEntry>);
 void grammarReading(std::uint16_t description, latin::packed::Reading& out);
 // INFO: Production output: copy the grammar bytes directly into the caller's reading.
 void nextReading(std::uint32_t& cursor, std::uint16_t& lexeme, latin::packed::Reading& out, std::uint16_t& description);
+[[nodiscard]] std::uint16_t readingEntry(std::uint32_t cursor);
 // INFO: The PRON and ADJ readings List_Sweep trimmed from a spelling alone (TrimmedReadings), for Try_Tackons.
 [[nodiscard]] Run trimmedReadingRange(std::string_view folded);
 [[nodiscard]] TrimmedReadingRecord trimmedReading(std::uint32_t index);
@@ -91,6 +94,16 @@ void nextReading(std::uint32_t& cursor, std::uint16_t& lexeme, latin::packed::Re
 [[nodiscard]] DictionaryForm dictionaryForm(std::uint16_t dictionary, latin::Case governedCase);
 [[nodiscard]] StemEntry stemEntry(std::uint32_t index);
 [[nodiscard]] Run endingRun(std::string_view text);
+
+// NOTE: A class's rows are in inflection order, so the rows of one ending's inflections are found by halving.
+[[nodiscard]] inline auto rowsWithEnding(const Run rows, const Run endings) {
+  const auto ids = std::views::iota(rows.first, end(rows));
+  const auto inflectOf = [](const std::uint32_t id) { return classRow(id).inflect; };
+  const auto first = std::ranges::lower_bound(ids, endings.first, {}, inflectOf);
+  const auto last = std::ranges::lower_bound(first, ids.end(), end(endings), {}, inflectOf);
+  return std::ranges::subrange(first, last) | std::views::transform(classRow);
+}
+
 [[nodiscard]] std::pair<latin::Age, latin::Frequency> readingLabels(std::uint16_t description,
                                                                     std::string_view spelling, std::uint8_t stemLength);
 // INFO: As readingLabels, for the reading nextReading gave last from `cursor`: its rule's stored label where the

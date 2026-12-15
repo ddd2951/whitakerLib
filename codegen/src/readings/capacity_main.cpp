@@ -76,7 +76,7 @@ int main(const int argc, char** const argv) {
   // INFO: The compact affix path recovers physical columns from entry declarations and stored keys. Prove that
   //  recovery against the source's columnForKey, including the shared first/second and declared-degree cases.
   for (const auto& stem : data.stems) {
-    if (stem.stemKey == 255)
+    if (stem.stemKey == rel::kPlainPassOnly)
       continue;
     const auto& entry = data.entries[stem.dictionary];
     unsigned column = stem.stemKey ? unsigned(stem.stemKey) - 1 : 0;

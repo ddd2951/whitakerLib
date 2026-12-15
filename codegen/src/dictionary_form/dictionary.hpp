@@ -1,10 +1,7 @@
 #pragma once
 
 #include <array>
-#include <cstdint>
-#include <filesystem>
 #include <string>
-#include <vector>
 
 namespace lines {
 
@@ -16,18 +13,6 @@ struct Record {
   // INFO: age, area, geography, frequency, source: XXXCO
   std::string codes{};
   std::string meaning{};
-};
-
-// INFO: WORDS numbers DICTLINE, synthetic esse, then UNIQUES. whitakerLib uses the same entry IDs.
-class Dictionary {
-public:
-  explicit Dictionary(const std::filesystem::path& data);
-  [[nodiscard]] const Record* record(std::uint16_t id) const;
-  [[nodiscard]] std::size_t general() const { return generalCount; }
-
-private:
-  std::vector<Record> records{};
-  std::size_t generalCount = 0;
 };
 
 std::string dictionaryForm(const Record& record);

@@ -97,6 +97,10 @@ void nextReading(std::uint32_t& cursor, std::uint16_t& lexeme, latin::packed::Re
                                0};
 }
 
+std::uint16_t readingEntry(const std::uint32_t cursor) {
+  return two_ended::kStems[scratch().lookup.candidates[cursor].stem].dictionary;
+}
+
 TrimmedReadingRecord trimmedReading(const std::uint32_t index) {
   return read<TrimmedReadingRecord>(Section::TrimmedReadings, index);
 }
@@ -179,12 +183,12 @@ DictionaryWordStems stems(const std::uint16_t dictionary) {
     out.stems[at].key = key;
   };
   eachDictionaryStem(dictionary, [&](const StemRecord record, const whitaker::Stem& stem) {
-    // INFO: Key 0 is the first and second stems spelled alike. 255 is a row the affix tables never key: a unique's,
-    //  which has no key, or esse's empty second stem, whose key is its column.
+    // INFO: Key 0 is the first and second stems spelled alike. kPlainPassOnly is a row the affix tables never key: a
+    //  unique's, which has no key, or esse's empty second stem, whose key is its column.
     if (record.stemKey == 0) {
       push(1, stem);
       push(2, stem);
-    } else if (record.stemKey != 255)
+    } else if (record.stemKey != kPlainPassOnly)
       push(record.stemKey, stem);
     else
       push(dictionary >= std::to_underlying(kFirstUnique) ? 0 : static_cast<std::uint8_t>(column(record) + 1), stem);
@@ -219,8 +223,8 @@ Run stemRange(const std::string_view text) {
 
 StemEntry stemEntry(const std::uint32_t index) {
   const StemRecord stem = stemRecord(index);
-  if (stem.stemKey == 255)
-    return {.stemKey = 255};
+  if (stem.stemKey == kPlainPassOnly)
+    return {.stemKey = kPlainPassOnly};
   const DictionaryRecord entry = dictionary(stem.dictionary);
   const ClassRecord grammar = dictionaryClass(entry.classId & kClassIdMask);
   return StemEntry{.dictionary = stem.dictionary,

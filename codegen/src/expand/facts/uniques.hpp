@@ -1,12 +1,14 @@
 #pragma once
 
+#include <vector>
+
 #include "expand/common/spelling.hpp"
 #include "types/grammar.hpp"
 
 namespace expand {
 
 struct Uniques {
-  ByLetter byLetter{};
+  std::vector<Form> forms{};
 };
 
 Uniques uniques();

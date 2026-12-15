@@ -1,7 +1,3 @@
-# INFO: Cross-build with -DCMAKE_TOOLCHAIN_FILE=cmake/windows-x64.cmake
-#  -DXWIN_SYSROOT=/path/to/xwin/splat. Put LLVM on PATH or set -DLLVM_BIN_DIR=/path/to/llvm/bin
-#  and, if needed, -DCMAKE_LINKER=/path/to/lld-link.
-
 set(CMAKE_SYSTEM_NAME Windows)
 set(CMAKE_SYSTEM_PROCESSOR AMD64)
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)

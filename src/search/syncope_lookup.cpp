@@ -9,8 +9,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
+#include <ranges>
+#include <span>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 
 namespace whitaker {
 
@@ -21,121 +25,265 @@ namespace rel = relationship;
 // INFO: The perfect stem, WORDS' key 3, is always a verb's third column.
 inline constexpr std::uint8_t kPerfectStemColumn = 2;
 
-[[nodiscard, maybe_unused]] bool matches(const std::string_view word, const std::size_t at, const std::uint8_t rule) {
-  switch (rule) {
-    case 1:
-      return word.substr(at, 2) == "ii";
-    case 2:
-      return at + 2 < word.size() && (word[at] == 'a' || word[at] == 'e' || word[at] == 'i' || word[at] == 'o') &&
-             word[at + 1] == 's';
-    case 3:
-      return at > 0 && at + 2 < word.size() && (word[at] == 'a' || word[at] == 'e' || word[at] == 'o') &&
-             word[at + 1] == 'r';
-    case 4:
-      return at + 3 < word.size() && word.substr(at, 3) == "ier";
-    case 5:
-      return at + 2 < word.size() && (word[at] == 's' || word[at] == 'x');
-  }
-  return false;
-}
+inline constexpr std::size_t kRuleCount = std::to_underlying(latin::Syncope::IS);
+using PositionMask = std::uint32_t;
+using RuleMask = std::uint8_t;
+static_assert(kRuleCount < std::numeric_limits<RuleMask>::digits);
+static_assert(facts::kMaxWordCharacters <= std::numeric_limits<PositionMask>::digits);
 
-[[nodiscard]] std::string_view restoredLetters(const std::uint8_t rule) {
+[[nodiscard]] constexpr std::string_view restoredLetters(const latin::Syncope rule) {
   switch (rule) {
-    case 1:
-    case 4:
+    using enum latin::Syncope;
+    case II:
+    case IER:
       return "v";
-    case 2:
+    case S:
       return "vi";
-    case 3:
+    case R:
       return "ve";
-    case 5:
+    case IS:
       return "is";
+    case NONE:
+      break;
   }
   return {};
 }
 
-// NOTE: WORDS asks whether the last reading it appended is a perfect; the image keeps no such order, so this asks of
-//  the last entry's highest column instead.
 [[nodiscard]] bool endsInPerfect(const rel::Program program) {
-  std::uint32_t cursor = program.begin;
-  std::uint16_t dense = std::numeric_limits<std::uint16_t>::max();
-  std::uint16_t lastEntry{};
-  for (std::uint8_t i = 0; i < program.count; ++i) {
-    latin::packed::Reading reading;
-    std::uint16_t description;
-    rel::nextReading(cursor, dense, reading, description);
-    lastEntry = reading.entry;
-  }
-
-  cursor = program.begin;
-  dense = std::numeric_limits<std::uint16_t>::max();
-  std::uint8_t top = 0;
-  bool perfect = false;
-  for (std::uint8_t i = 0; i < program.count; ++i) {
-    latin::packed::Reading reading;
-    std::uint16_t description;
-    rel::nextReading(cursor, dense, reading, description);
-    if (reading.entry != lastEntry || reading.stem < top)
+  const auto readingAt = [](std::uint32_t cursor) {
+    latin::packed::Reading reading{};
+    std::uint16_t lexeme = std::numeric_limits<std::uint16_t>::max();
+    std::uint16_t description{};
+    rel::nextReading(cursor, lexeme, reading, description);
+    return reading;
+  };
+  const std::uint32_t end = program.begin + program.count;
+  const std::uint16_t lastEntry = rel::readingEntry(end - 1);
+  bool hasPerfectVerb = false;
+  for (std::uint32_t i = program.begin; i < end; ++i) {
+    const auto reading = readingAt(i);
+    if (reading.entry != lastEntry)
       continue;
-    if (reading.stem > top) {
-      top = reading.stem;
-      perfect = false;
-    }
-    perfect = perfect || (reading.part == latin::Part::verb && reading.stem == kPerfectStemColumn);
+    if (reading.stem > kPerfectStemColumn)
+      return false;
+    if (reading.stem == kPerfectStemColumn && reading.part == latin::Part::verb)
+      hasPerfectVerb = true;
   }
-  return perfect;
+  return hasPerfectVerb;
 }
 
-// INFO: Steps the perfect-suffix trie by one letter from the end; false where no perfect suffix continues.
-[[nodiscard]] bool perfectStep(unsigned& node, const char letter) {
-  const unsigned c = static_cast<unsigned>(static_cast<unsigned char>(facts::foldLetter(letter))) - unsigned('a');
-  const auto& n = syncope::kPerfectSuffixes[node];
-  if (c >= 26 || !(n.mask & (std::uint32_t{1} << c)))
+// NOTE: Takes the trie, so kPerfectNodes can be built by walking the generated one.
+[[nodiscard]] constexpr bool trieStep(const auto& trie, unsigned& node, const char letter) {
+  const int index = facts::letterIndex(letter);
+  if (index < 0)
     return false;
-  node = n.first + static_cast<unsigned>(std::popcount(n.mask & ((std::uint32_t{1} << c) - 1)));
+  const auto& current = trie[node];
+  const std::uint32_t letterBit = std::uint32_t{1} << index;
+  if (!(current.mask & letterBit))
+    return false;
+  const auto preceding = current.mask & (letterBit - 1);
+  node = current.first + static_cast<unsigned>(std::popcount(preceding));
   return true;
 }
 
-// INFO: The word's end walked once: the node after each count of letters, and the fewest letters that end in a
-//  perfect suffix.
-struct PerfectTail {
-  std::array<unsigned, facts::kMaxWordCharacters + 1> node{};
-  unsigned alive = 0, ends = ~0u;
-  explicit PerfectTail(const std::string_view word) {
-    unsigned at = 0;
-    for (unsigned d = 0;; ++d) {
-      node[d] = at;
-      alive = d;
-      if (syncope::kPerfectSuffixes[at].end) {
-        ends = d;
-        return;
-      }
-      if (d == word.size() || !perfectStep(at, word[word.size() - 1 - d]))
-        return;
-    }
-  }
-  // INFO: Whether the word with `added` put in after position `at` can end in a perfect suffix.
-  [[nodiscard]] bool fits(const std::string_view word, const std::size_t at, const std::string_view added) const {
-    const unsigned tail = static_cast<unsigned>(word.size() - 1 - at);
-    if (ends <= tail)
-      return true;
-    if (tail > alive)
+// INFO: Empty when `added` runs out before deciding.
+[[nodiscard]] constexpr std::optional<bool> fitsAfterAdding(unsigned node, const std::string_view added) {
+  for (const char c : added | std::views::reverse)
+    if (!trieStep(syncope::kPerfectSuffixes, node, c))
       return false;
-    unsigned n = node[tail];
-    for (auto c = added.rbegin(); c != added.rend(); ++c)
-      if (!perfectStep(n, *c))
-        return false;
-      else if (syncope::kPerfectSuffixes[n].end)
-        return true;
-    for (std::size_t i = at + 1; i-- > 0;)
-      if (!perfectStep(n, word[i]))
-        return false;
-      else if (syncope::kPerfectSuffixes[n].end)
-        return true;
-    return false;
+    else if (syncope::kPerfectSuffixes[node].end)
+      return true;
+  return std::nullopt;
+}
+
+// INFO: ruleMask has bit `rule` set where that rule's added letters can end a perfect suffix.
+struct PerfectNode {
+  std::uint32_t mask{};
+  std::uint8_t first{};
+  bool end{};
+  RuleMask ruleMask{};
+};
+static_assert(std::is_trivially_copyable_v<PerfectNode>);
+static_assert(sizeof(PerfectNode) == sizeof(syncope::PerfectSuffixNode));
+
+// NOTE: Undecided counts as fitting, which only keeps a position. Only ii and ier are left undecided, at s and nt,
+//  where they never start.
+inline constexpr auto kPerfectNodes = [] {
+  std::array<PerfectNode, std::size(syncope::kPerfectSuffixes)> nodes{};
+  for (unsigned node = 0; node < nodes.size(); ++node) {
+    const auto& generated = syncope::kPerfectSuffixes[node];
+    nodes[node] = {.mask = generated.mask, .first = generated.first, .end = generated.end, .ruleMask = 0};
+    for (std::uint8_t rule = 1; rule <= kRuleCount; ++rule)
+      if (fitsAfterAdding(node, restoredLetters(latin::Syncope{rule})).value_or(true))
+        nodes[node].ruleMask |= static_cast<RuleMask>(1u << rule);
   }
+  return nodes;
+}();
+
+[[nodiscard]] constexpr bool perfectStep(unsigned& node, const char letter) {
+  return trieStep(kPerfectNodes, node, letter);
+}
+
+inline constexpr std::size_t kTailHeadLength = 2;
+
+struct TailHead {
+  std::array<RuleMask, kTailHeadLength + 1> fits{};
+  std::uint8_t node{};
+  std::uint8_t depth{};
+  bool atSuffixEnd{};
+  friend bool operator==(const TailHead&, const TailHead&) = default;
+};
+static_assert(std::is_trivially_copyable_v<TailHead>);
+static_assert(kPerfectNodes.size() <= 256);
+// INFO: Empty when no rule can follow these last two letters.
+[[nodiscard]] consteval std::optional<TailHead> makeTailHead(const std::array<char, kTailHeadLength>& letters) {
+  TailHead head{};
+  unsigned node = 0;
+  for (unsigned depth = 0;; ++depth) {
+    head.fits[depth] = kPerfectNodes[node].ruleMask;
+    head.node = static_cast<std::uint8_t>(node);
+    head.depth = static_cast<std::uint8_t>(depth);
+    if (kPerfectNodes[node].end) {
+      head.atSuffixEnd = true;
+      break;
+    }
+    if (depth == letters.size() || !perfectStep(node, letters[depth]))
+      break;
+  }
+  // NOTE: With no suffix end, a rule must sit in the last depth + 1 letters, and only ii fits in two.
+  if (!head.atSuffixEnd && head.depth < kTailHeadLength && !(head.depth == 1 && letters[0] == 'i' && letters[1] == 'i'))
+    return std::nullopt;
+  return head;
+}
+
+inline constexpr auto kAllTailHeads = [] {
+  std::array<std::optional<TailHead>, facts::kLetterCount * facts::kLetterCount> heads{};
+
+  for (unsigned last = 0; last < facts::kLetterCount; ++last)
+    for (unsigned before = 0; before < facts::kLetterCount; ++before)
+      heads[last * facts::kLetterCount + before] =
+          makeTailHead({facts::kLatinLetters[last], facts::kLatinLetters[before]});
+
+  return heads;
+}();
+
+inline constexpr auto kDistinctTailHeads = [] {
+  std::array<TailHead, kAllTailHeads.size()> states{};
+  std::size_t count = 0;
+  for (const auto& head : kAllTailHeads)
+    if (head && !std::ranges::contains(std::span(states).first(count), *head))
+      states[count++] = *head;
+  return std::pair{states, count};
+}();
+
+inline constexpr auto kTailHeadStates = [] {
+  std::array<TailHead, kDistinctTailHeads.second> states{};
+  std::ranges::copy_n(kDistinctTailHeads.first.begin(), states.size(), states.begin());
+  return states;
+}();
+inline constexpr std::uint8_t kNoSyncope = 255;
+inline constexpr std::uint8_t kNoTailHead = 254;
+static_assert(kTailHeadStates.size() < kNoTailHead);
+
+inline constexpr auto kTailHeadIndex = [] {
+  std::array<std::uint8_t, kAllTailHeads.size()> index{};
+  index.fill(kNoSyncope);
+  for (auto&& [slot, head] : std::views::zip(index, kAllTailHeads))
+    if (head)
+      slot = static_cast<std::uint8_t>(std::ranges::find(kTailHeadStates, *head) - kTailHeadStates.begin());
+  return index;
+}();
+
+[[nodiscard]] constexpr bool isLowercaseAscii(const char c) { return c >= 'a' && c <= 'z'; }
+
+[[nodiscard]] std::uint8_t tailHeadIndexOf(const std::string_view word) {
+  const std::size_t n = word.size();
+  const char last = facts::lowerLetter(word[n - 1]), before = facts::lowerLetter(word[n - 2]);
+  if (!isLowercaseAscii(last) || !isLowercaseAscii(before))
+    return kNoTailHead;
+  return kTailHeadIndex[static_cast<unsigned>(last - 'a') * facts::kLetterCount + static_cast<unsigned>(before - 'a')];
+}
+
+struct PerfectTail {
+  std::array<RuleMask, facts::kMaxWordCharacters + 1> fits{};
+  std::uint8_t depth{};
+  bool atSuffixEnd{};
 };
 static_assert(std::is_trivially_copyable_v<PerfectTail>);
+
+// NOTE: The walk never checks the root, so no perfect suffix may be empty.
+static_assert(!kPerfectNodes[0].end);
+[[nodiscard]] PerfectTail makePerfectTail(const std::string_view word, const TailHead* const head) {
+  PerfectTail perfect{};
+  unsigned node = 0;
+  const std::size_t n = word.size();
+
+  if (head) {
+    std::ranges::copy(head->fits, perfect.fits.begin());
+    perfect.depth = head->depth;
+    perfect.atSuffixEnd = head->atSuffixEnd;
+
+    if (perfect.atSuffixEnd || perfect.depth < kTailHeadLength)
+      return perfect;
+
+    node = head->node;
+  }
+
+  unsigned depth = perfect.depth;
+
+  for (const char c : word.substr(0, n - depth) | std::views::reverse) {
+    if (!perfectStep(node, c))
+      break;
+
+    ++depth;
+    perfect.fits[depth] = kPerfectNodes[node].ruleMask;
+
+    if (kPerfectNodes[node].end) {
+      perfect.atSuffixEnd = true;
+      break;
+    }
+  }
+
+  perfect.depth = static_cast<std::uint8_t>(depth);
+  return perfect;
+}
+
+[[nodiscard]] bool fitsPerfectSuffix(const PerfectTail& perfect, const std::size_t tail, const std::uint8_t rule) {
+  if (perfect.atSuffixEnd && perfect.depth <= tail)
+    return true;
+
+  return (perfect.fits[tail] & (1u << rule)) != 0;
+}
+
+using SyncopePositions = std::array<PositionMask, kRuleCount + 1>;
+
+[[nodiscard]] SyncopePositions findSyncopePositions(const std::string_view word, const PerfectTail& perfect) {
+  SyncopePositions positions{};
+  const auto mark = [&positions](const latin::Syncope rule, const std::size_t at) {
+    positions[std::to_underlying(rule)] |= PositionMask{1} << at;
+  };
+  using enum latin::Syncope;
+  const std::size_t n = word.size();
+  // INFO: With no suffix end, a rule can only sit where the walk reached, so the scan starts there.
+  const std::size_t first = !perfect.atSuffixEnd && perfect.depth + 1u < n ? n - 1 - perfect.depth : 0;
+  for (std::size_t i = first; i < n; ++i) {
+    const char current = word[i];
+    const char next = i + 1 < n ? word[i + 1] : '\0';
+    if (next == 's') {
+      if (i + 2 < n && (current == 'a' || current == 'e' || current == 'i' || current == 'o'))
+        mark(S, i);
+    } else if (next == 'r') {
+      if (i > 0 && i + 2 < n && (current == 'a' || current == 'e' || current == 'o'))
+        mark(R, i);
+    } else if (next == 'i' && current == 'i')
+      mark(II, i);
+    if (current == 'i' && next == 'e' && i + 3 < n && word[i + 2] == 'r')
+      mark(IER, i);
+    if ((current == 's' || current == 'x') && i + 2 < n)
+      mark(IS, i);
+  }
+  return positions;
+}
 
 } // namespace
 
@@ -147,45 +295,36 @@ static_assert(std::is_trivially_copyable_v<PerfectTail>);
 //   4  ier => iver                  audierunt => audiverunt
 //   5  s => sis, x => xis           admisse   => admisisse
 Syncope syncopeLookup(const std::string_view word) {
-  if (word.size() > facts::kMaxWordCharacters)
+  // NOTE: The shortest rule needs two letters (ii), and every rule adds a letter.
+  if (word.size() < 2 || word.size() >= facts::kMaxWordCharacters)
     return {};
+  const std::uint8_t headIndex = tailHeadIndexOf(word);
+  if (headIndex == kNoSyncope)
+    return {};
+  const TailHead* const head = headIndex == kNoTailHead ? nullptr : &kTailHeadStates[headIndex];
 
   // NOTE: Lowercased only, not folded u/v and i/j, as WORDS does. Fixed buffers: this runs where nothing may throw.
   std::array<char, facts::kMaxWordCharacters> lowerLetters{};
-  for (std::size_t i = 0; i < word.size(); ++i)
-    lowerLetters[i] = word[i] >= 'A' && word[i] <= 'Z' ? static_cast<char>(word[i] - 'A' + 'a') : word[i];
+  std::ranges::transform(word, lowerLetters.begin(), facts::lowerLetter);
   const std::string_view lowered{lowerLetters.data(), word.size()};
 
-  std::array<std::uint32_t, 6> at_{};
-  const std::size_t n = lowered.size();
-  for (std::size_t i = 0; i < n; ++i) {
-    const char c = lowered[i], d = i + 1 < n ? lowered[i + 1] : '\0';
-    if (d == 's') {
-      if (i + 2 < n && (c == 'a' || c == 'e' || c == 'i' || c == 'o'))
-        at_[2] |= 1u << i;
-    } else if (d == 'r') {
-      if (i > 0 && i + 2 < n && (c == 'a' || c == 'e' || c == 'o'))
-        at_[3] |= 1u << i;
-    } else if (d == 'i' && c == 'i')
-      at_[1] |= 1u << i;
-    if (c == 'i' && d == 'e' && i + 3 < n && lowered[i + 2] == 'r')
-      at_[4] |= 1u << i;
-    if ((c == 's' || c == 'x') && i + 2 < n)
-      at_[5] |= 1u << i;
-  }
-  if (!(at_[1] | at_[2] | at_[3] | at_[4] | at_[5]))
+  const PerfectTail perfect = makePerfectTail(lowered, head);
+  const auto positions = findSyncopePositions(lowered, perfect);
+
+  // NOTE: The rule loop would return the same; this skips it for the many words with no position.
+  if (std::ranges::all_of(positions, [](const PositionMask mask) { return mask == 0; }))
     return {};
   // INFO: A position whose restored form can't end in a perfect suffix can't return. Below the lowest one that can,
   //  the rule would only end; above it, a lookup that finds something still ends the rule, so those stay.
-  const PerfectTail perfect(lowered);
-  for (std::uint8_t rule = 1; rule <= 5; ++rule) {
-    std::uint32_t todo = at_[rule];
-    while (todo && !perfect.fits(lowered, static_cast<unsigned>(std::countr_zero(todo)), restoredLetters(rule)))
+  for (std::uint8_t rule = 1; rule <= kRuleCount; ++rule) {
+    PositionMask todo = positions[rule];
+    while (todo &&
+           !fitsPerfectSuffix(perfect, lowered.size() - 1 - static_cast<std::size_t>(std::countr_zero(todo)), rule))
       todo &= todo - 1;
-    for (; todo;) {
-      const std::size_t at = 31u - static_cast<unsigned>(std::countl_zero(todo));
-      todo ^= 1u << at;
-      const std::string_view added = restoredLetters(rule);
+    while (todo) {
+      const std::size_t at = static_cast<std::size_t>(std::bit_width(todo) - 1);
+      todo ^= PositionMask{1} << at;
+      const std::string_view added = restoredLetters(latin::Syncope{rule});
       if (lowered.size() + added.size() > facts::kMaxWordCharacters)
         continue;
       Syncope found{.length = static_cast<std::uint8_t>(lowered.size() + added.size()), .rule = rule};

@@ -468,6 +468,7 @@ void bindGenerated(py::module_& m) {
   py::class_<whitaker::Result>(m, "Result")
       .def(py::init<>())
       .def("analyze", [](whitaker::Result& self, std::string_view word, whitaker::Marks marks) { return enumValue(static_cast<whitaker::Status>(whitaker::analyze(self, word, marks))); }, py::arg("word"), py::arg("marks") = whitaker::Marks{})
+      .def("analyzeTrimmed", [](whitaker::Result& self, std::string_view word, whitaker::Marks marks) { return enumValue(static_cast<whitaker::Status>(whitaker::analyzeTrimmed(self, word, marks))); }, py::arg("word"), py::arg("marks") = whitaker::Marks{})
       .def("append", [](whitaker::Result& self, std::string_view word, whitaker::Marks marks) { return enumValue(static_cast<whitaker::Status>(whitaker::append(self, word, marks))); }, py::arg("word"), py::arg("marks") = whitaker::Marks{})
       .def("clear", [](whitaker::Result& self) { whitaker::clear(self); })
       .def("wordCount", [](whitaker::Result& self) { return py::int_(whitaker::wordCount(self)); })

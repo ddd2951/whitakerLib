@@ -36,8 +36,8 @@ template <typename Record> [[nodiscard]] bool every(const rel::Section section, 
   return true;
 }
 
-// INFO: The records only the addon search reads, which checkImageReadings' walk never reaches: each stays inside its
-//  tables, and the two tables it searches are sorted.
+// INFO: The records only the addon search and analyzeTrimmed read, which checkImageReadings' walk never reaches: each
+//  stays inside its tables, and the two tables it searches are sorted.
 void validateAddonSearchRecords() {
   const std::uint64_t pool = rel::section(rel::Section::Strings).bytes;
   const auto inPool = [pool](const std::uint32_t offset) { return offset < pool; };
@@ -90,7 +90,7 @@ void validateAddonSearchRecords() {
   check(every<rel::StemRecord>(rel::Section::Stems,
                                [&](const rel::StemRecord& r) {
                                  return r.dictionary < count(rel::Section::Dictionaries) &&
-                                        (r.stemKey <= latin::kStemKeyMaximum || r.stemKey == 255) &&
+                                        (r.stemKey <= latin::kStemKeyMaximum || r.stemKey == rel::kPlainPassOnly) &&
                                         part(rel::part(r)) && rel::part(r) != latin::Part::any;
                                }),
         "the stems name dictionary entries");

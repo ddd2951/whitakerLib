@@ -645,6 +645,8 @@ EMSCRIPTEN_BINDINGS(whitaker) {
       .constructor<>()
       .function("analyze", optional_override([](whitaker::Result& self, const std::string& word) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyze(self, word)))); }))
       .function("analyze", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyze(self, word, enumOf<whitaker::Marks>(marks))))); }))
+      .function("analyzeTrimmed", optional_override([](whitaker::Result& self, const std::string& word) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyzeTrimmed(self, word)))); }))
+      .function("analyzeTrimmed", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyzeTrimmed(self, word, enumOf<whitaker::Marks>(marks))))); }))
       .function("append", optional_override([](whitaker::Result& self, const std::string& word) { return val(enumName(static_cast<whitaker::Status>(whitaker::append(self, word)))); }))
       .function("append", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::append(self, word, enumOf<whitaker::Marks>(marks))))); }))
       .function("clear", optional_override([](whitaker::Result& self) { whitaker::clear(self); }))

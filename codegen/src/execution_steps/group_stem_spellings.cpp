@@ -2,7 +2,7 @@
 
 #include "emitter/relationship_emitter/rendered_analysis.hpp"
 #include "storage/classes.hpp"
-#include "storage/ending_runs.hpp"
+#include "storage/ending_spellings.hpp"
 #include "storage/rows.hpp"
 #include "storage/stem_runs.hpp"
 #include "storage/stems.hpp"
@@ -11,7 +11,7 @@ namespace rel = whitaker::relationship;
 
 void execution_steps::lookup_tables::groupStemSpellings() {
   using storage::classes;
-  using storage::endingRuns;
+  using storage::endingSpellings;
   using storage::rows;
   using storage::stemRuns;
   using storage::stems;
@@ -21,5 +21,5 @@ void execution_steps::lookup_tables::groupStemSpellings() {
   }
   for (const auto& [ids, keep] : classes)
     for (const auto id : ids)
-      endingRuns.try_emplace(rows[id].suffix);
+      endingSpellings.insert(rows[id].suffix);
 }

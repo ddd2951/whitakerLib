@@ -736,6 +736,7 @@ template <typename Rows> void detailRows(Rows& rows, const whitaker::ReadingDeta
 
 inline constexpr const char* kCalls[][4] = {
   {"whitaker::analyze(result, word, marks)", "whitaker_analyze(result, word, wordSize, marks)", "result.analyze(word, marks)", "result.analyze(word, marks)"},
+  {"whitaker::analyzeTrimmed(result, word, marks)", "whitaker_analyze_trimmed(result, word, wordSize, marks)", "result.analyzeTrimmed(word, marks)", "result.analyzeTrimmed(word, marks)"},
   {"whitaker::append(result, word, marks)", "whitaker_append(result, word, wordSize, marks)", "result.append(word, marks)", "result.append(word, marks)"},
   {"whitaker::clear(result)", "whitaker_clear(result)", "result.clear()", "result.clear()"},
   {"whitaker::wordCount(result)", "whitaker_word_count(result)", "result.wordCount()", "result.wordCount()"},
