@@ -409,10 +409,10 @@ Whitaker ecosystem that I think are worth mentioning.
 - [spr93/whitakers_latin_words](https://github.com/spr93/whitakers_latin_words)
   keeps WORDS in Ada. Its author ported WORDS to OS/2 in the 90s and has kept
   their own version since.
-- [kigawas/whitakers-words](https://github.com/kigawas/whitakers-words) is the
-  closest port of WORDS I've seen, running the same steps in TypeScript for Node
-  and the browser. It also has English-to-Latin lookup, which whitakerLib
-  doesn't, and I have no plans to add it.
+- [kigawas/whitakers-words](https://github.com/kigawas/whitakers-words) ports
+  WORDS to TypeScript, following the same steps, for Node and the browser. It
+  also has English-to-Latin lookup, which whitakerLib doesn't, and I have no
+  plans to add it.
 
 ## Data and licence
 
