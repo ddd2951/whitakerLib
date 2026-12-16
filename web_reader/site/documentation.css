@@ -1,0 +1,48 @@
+/* INFO: The documentation pages (web_reader/documentation.py): the README as one readable column, in the reader's
+   colours. Night by default and day when the system asks for light, as the reader's themes in style.css. */
+:root {
+  color-scheme: dark;
+  --bg: #212337;
+  --panel: #171928;
+  --fg: #d0d8e4;
+  --soft: #6473b7;
+  --rule: #3b4261;
+  --accent: #a48cf2;
+  --link: #04d1f9;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f7f2e7;
+    --panel: #fffdf8;
+    --fg: #222;
+    --soft: #6b6458;
+    --rule: #ddd6c8;
+    --accent: #7a4e24;
+    --link: #1d5c86;
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0 auto;
+  max-width: 82ch;
+  padding: 1.5em 1.25em 4em;
+  color: var(--fg);
+  font: 15.5px/1.6 "JetBrains Mono", ui-monospace, monospace;
+}
+nav { padding-bottom: 0.75em; border-bottom: 1px solid var(--rule); color: var(--soft); }
+nav [aria-current="page"] { color: var(--accent); text-decoration: none; }
+a { color: var(--link); }
+h1, h2, h3 { color: var(--accent); line-height: 1.3; }
+h1 { font-size: 1.5em; }
+h2 { font-size: 1.2em; margin-top: 2em; padding-top: 0.5em; border-top: 1px solid var(--rule); }
+h3 { font-size: 1em; }
+img { max-width: 100%; height: auto; }
+code { font: inherit; color: var(--accent); }
+pre { overflow-x: auto; padding: 0.75em 1em; background: var(--panel); border: 1px solid var(--rule); }
+pre code { color: var(--fg); }
+table { border-collapse: collapse; }
+th, td { padding: 0.3em 0.8em; border: 1px solid var(--rule); text-align: left; }
+@media (max-width: 600px) { body { font-size: 14px; } }

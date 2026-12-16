@@ -302,13 +302,13 @@ if anyone gets it to build on macOS or a BSD. Reflection also costs a
 
 Gen reads WORDS' four files from `data/source/`. They are not shipped
 here, only their hashes in `data/source/MANIFEST.sha256`. You can get
-them from whitakerLib-supplemental, at the commit the root README names
-under "Data and licence". They are WORDS' files with whitakerLib's
-changes, each one listed in `words-data/WORDS_CHANGES.md` there.
+them from whitakerLib-supplemental, at commit `1f7bd7e`. They are WORDS'
+files with whitakerLib's changes, each one listed in
+`words-data/WORDS_CHANGES.md` there.
 
 ```sh
 git clone https://github.com/ddd2951/whitakerLib-supplemental /tmp/whitakerLib-supplemental
-git -C /tmp/whitakerLib-supplemental checkout <commit>
+git -C /tmp/whitakerLib-supplemental checkout 1f7bd7e
 cp /tmp/whitakerLib-supplemental/words-data/{DICTLINE.GEN,INFLECTS.LAT,UNIQUES.LAT,ADDONS.LAT} data/source/
 (cd data/source && sha256sum -c MANIFEST.sha256)
 ```

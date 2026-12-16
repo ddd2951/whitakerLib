@@ -21,11 +21,21 @@ set(WHITAKER_INSPECTOR_EXPORTS _inspector_load _inspector_select _inspector_view
 list(JOIN WHITAKER_INSPECTOR_EXPORTS "," WHITAKER_INSPECTOR_EXPORTS)
 target_link_options(whitaker_inspector_wasm PRIVATE -sEXPORTED_FUNCTIONS=${WHITAKER_INSPECTOR_EXPORTS})
 
-foreach(file index.html style.css icon.svg books.json sitemap.xml api.js debug.js dom.js
+foreach(file index.html style.css documentation.css icon.svg books.json sitemap.xml api.js debug.js dom.js
         finder.js head.js library.js numbers.js page.js panes.js popup.js reading-library.js sentence.js
         tei.js text.js wasm.js windows.js)
     configure_file(site/${file} ${WHITAKER_SITE}/${file} COPYONLY)
 endforeach()
+
+# NOTE: The documentation pages need markdown-it-py. Python3_EXECUTABLE names a Python that has it (pages.yml).
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(WHITAKER_DOCUMENTATION ${WHITAKER_SITE}/documentation/index.html ${WHITAKER_SITE}/documentation/codegen/index.html)
+add_custom_command(OUTPUT ${WHITAKER_DOCUMENTATION}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/documentation.py
+        --source ${PROJECT_SOURCE_DIR} --site ${WHITAKER_SITE}
+    DEPENDS documentation.py ${PROJECT_SOURCE_DIR}/README.md ${PROJECT_SOURCE_DIR}/codegen/README.md
+    COMMENT "Writing the documentation pages from the READMEs")
+add_custom_target(documentation ALL DEPENDS ${WHITAKER_DOCUMENTATION})
 
 add_executable(whitaker_sentence_wasm ../bindings/js/module.cpp sentence_rules.cpp)
 target_link_libraries(whitaker_sentence_wasm PRIVATE whitaker)

@@ -23,6 +23,7 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/ddd2951/whitakerLib"
 "Web reader" = "https://ddd2951.github.io/whitakerLib/"
+Documentation = "https://ddd2951.github.io/whitakerLib/documentation/"
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"

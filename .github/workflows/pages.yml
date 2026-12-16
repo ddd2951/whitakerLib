@@ -28,10 +28,18 @@ jobs:
           "$RUNNER_TEMP/emsdk/emsdk" install 6.0.13
           "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.13
 
+      # NOTE: The documentation pages are written from the READMEs with these, pinned like Emscripten.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the documentation pages' Markdown
+        run: python -m pip install markdown-it-py==4.3.0 mdit-py-plugins==0.7.0
+
       - name: Build the web reader
         run: |
+          PYTHON="$(command -v python)"
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PYTHON"
           cmake --build build-wasm -j2
 
       - uses: actions/upload-pages-artifact@v3
