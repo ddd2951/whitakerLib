@@ -5,7 +5,7 @@
 // INFO: Written by codegen/stages/source_index from WORDS' four files in data/source/.
 namespace whitaker::word_source {
 
-inline constexpr std::size_t kDictlineEntries{39'337};
+inline constexpr std::size_t kDictlineEntries{39'338};
 
 inline constexpr std::size_t kUniquesEntries{79};
 
