@@ -2,10 +2,12 @@
 
 #include "execution_steps/steps.hpp"
 #include "storage/encoded_image.hpp"
+#include "storage/encoded_meanings.hpp"
 #include "storage/image.hpp"
 
 #include "emitter/image_file.hpp"
 #include "src/search/relationship_schema.hpp"
+#include "util/reflect_util.hpp"
 
 #include <array>
 #include <cassert>
@@ -13,7 +15,6 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace rel = whitaker::relationship;
@@ -41,7 +42,7 @@ void appendWord(std::vector<unsigned char>& out, const std::uint64_t word, const
 
 } // namespace
 
-[[nodiscard]] ImageFile encodeImage(const ImageData& imageData) {
+[[nodiscard]] ImageFile encodeImage(const ImageData& imageData, const EncodedMeanings& meanings) {
   ImageFile image{};
   image.bytes.resize(rel::kHeaderBytes + rel::kSectionCount * rel::kDirectoryBytes);
   std::array<rel::DirectoryEntry, rel::kSectionCount> entries{};
@@ -62,8 +63,15 @@ void appendWord(std::vector<unsigned char>& out, const std::uint64_t word, const
     };
   };
 
-  section(rel::Section::Dictionaries, imageData.dictionaries.size(), all(imageData.dictionaries));
-  section(rel::Section::Addons, imageData.addons.size(), all(imageData.addons));
+  assert(meanings.dictionaryReferences.size() == imageData.dictionaries.size());
+  // INFO: The image stores packed meaning references. Gen keeps the original text offsets for its checks.
+  section(rel::Section::Dictionaries, imageData.dictionaries.size(), [&](std::vector<unsigned char>& out) {
+    for (std::size_t i = 0; i < imageData.dictionaries.size(); ++i) {
+      auto record = imageData.dictionaries[i];
+      record.meaning = meanings.dictionaryReferences[i];
+      append(out, record);
+    }
+  });
   section(rel::Section::Classes, imageData.classes.size(), all(imageData.classes));
   section(rel::Section::ClassRows, imageData.classRows.size(), all(imageData.classRows));
   section(rel::Section::Inflections, imageData.inflections.size(), all(imageData.inflections));
@@ -113,10 +121,6 @@ void appendWord(std::vector<unsigned char>& out, const std::uint64_t word, const
   section(rel::Section::CellIndex, t.cellIndex.size(), all(t.cellIndex));
   section(rel::Section::CellOf, t.cellOf.size(), all(t.cellOf));
   section(rel::Section::RowIds, t.rowIds.size(), all(t.rowIds));
-  section(rel::Section::AffixBack, t.affixBack.size(), nodes(t.affixBack));
-  section(rel::Section::PrefixFront, t.prefixFront.size(), nodes(t.prefixFront));
-  section(rel::Section::SuffixBack, t.suffixBack.size(), nodes(t.suffixBack));
-  section(rel::Section::AddonIds, t.addonIds.size(), all(t.addonIds));
   section(rel::Section::FrontRuns, t.frontRuns.size(), all(t.frontRuns));
   section(rel::Section::DictionaryStemRuns, imageData.dictionaryStemRuns.size(), all(imageData.dictionaryStemRuns));
   section(rel::Section::DictionaryStems, imageData.dictionaryStems.size(), all(imageData.dictionaryStems));
@@ -124,6 +128,13 @@ void appendWord(std::vector<unsigned char>& out, const std::uint64_t word, const
   section(rel::Section::Licence, imageData.licence.size(), [&](std::vector<unsigned char>& out) {
     out.insert(out.end(), imageData.licence.begin(), imageData.licence.end());
   });
+  template for (constexpr auto member : util::kMembers<EncodedMeanings>) {
+    constexpr auto id = util::tag<rel::Section>(member);
+    if constexpr (id.has_value())
+      // clang-format off
+      section(*id, meanings.[:member:].size(), all(meanings.[:member:]));
+      // clang-format on
+  }
 
   rel::storeRecord(image.bytes.data(), rel::HeaderRecord{.magic = rel::kMagic,
                                                          .version = rel::kVersion,
@@ -140,9 +151,6 @@ void appendWord(std::vector<unsigned char>& out, const std::uint64_t word, const
 
 } // namespace emitter
 
-// TODO: After 0.4.0, reconsider splitting image encoding into header, section and directory steps.
 void execution_steps::encoding::encodeImage() {
-  const auto& imageData = storage::image;
-  emitter::ImageFile image = emitter::encodeImage(imageData);
-  storage::encodedImage = std::move(image);
+  storage::encodedImage = emitter::encodeImage(storage::image, storage::encodedMeanings);
 }

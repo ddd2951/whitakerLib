@@ -18,8 +18,6 @@
 #include <variant>
 #include <vector>
 
-namespace rel = whitaker::relationship;
-
 namespace {
 
 using namespace emitter;
@@ -47,12 +45,12 @@ void licenseSuffixes(const AddonRows& addonRows, const std::size_t suffixBase, c
   for (std::size_t index = 0; index < suffixes.size(); ++index) {
     const auto suffix = std::get<latin::addon::Suffix>(word::entry(suffixes[index]).addon);
     const std::optional<latin::Entry> target = addonGrammar(suffix.grammar);
-    rel::AddonRecord& record = image.addons[suffixBase + index];
+    Addon& record = image.addons[suffixBase + index];
     if (!target)
       continue;
     const latin::Part targetPart = partOf(*target);
     record.targetRules = static_cast<std::uint8_t>(grammarRules(*target, 0));
-    record.rowStart = static_cast<std::uint32_t>(image.classRows.size());
+    record.rows.first = static_cast<std::uint32_t>(image.classRows.size());
     for (std::uint32_t position = 0; position < endingOrder.size(); ++position) {
       const word::InflectsEntry& inflection = word::entry(word::InflectsRow{endingOrder[position].second});
       if (!expand::internal::licenses(*target, inflection.grammar))
@@ -61,7 +59,7 @@ void licenseSuffixes(const AddonRows& addonRows, const std::size_t suffixBase, c
         continue;
       classRow(*target, inflection, position, image, descriptionIds);
     }
-    record.rowCount = static_cast<std::uint16_t>(image.classRows.size() - record.rowStart);
+    record.rows.count = static_cast<std::uint32_t>(image.classRows.size() - record.rows.first);
   }
 }
 

@@ -4,7 +4,7 @@
 #include <vector>
 namespace emitter {
 struct TwoEnded {
-  std::vector<whitaker::two_ended::Node> back{}, affixBack{}, prefixFront{}, suffixBack{};
+  std::vector<whitaker::two_ended::Node> back{};
   std::vector<whitaker::relationship::StemRecord> stems{};
   std::vector<std::string> stemTexts{};
   std::vector<std::uint64_t> sharedFront{};
@@ -13,7 +13,7 @@ struct TwoEnded {
   std::vector<std::string> ruleSuffixes{};
   std::vector<whitaker::two_ended::Cell> cells{};
   std::vector<whitaker::relationship::CellIndex> cellIndex{};
-  std::vector<std::uint16_t> cellOf{}, rowIds{}, addonIds{};
+  std::vector<std::uint16_t> cellOf{}, rowIds{};
   std::string metadata{};
 };
 } // namespace emitter

@@ -16,7 +16,7 @@ result = whitakerlib.Result()
 result.analyze('amo')  # Status.ok
 for r in range(result.readingCount(0)):
     detail = result.detail(0, r)
-    print(result.dictionaryForm(0, r).text, detail.meaning)
+    print(result.dictionaryForm(0, r), detail.meaning)
     # amo, amare, amavi, amatus  V (1st) love, like; fall in love with; …
 
 grammar = result.detail(0, 0).form.grammar

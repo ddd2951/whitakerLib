@@ -1,25 +1,17 @@
 #include "execution_steps/steps.hpp"
 
-#include "emitter/relationship_emitter/entry_values.hpp"
-#include "emitter/relationship_emitter/rendered_analysis.hpp"
-#include "error/error.hpp"
-#include "expand/expand.hpp"
-#include "facts.hpp"
 #include "helpers/check.hpp"
 #include "src/search/image.hpp"
 #include "src/search/relationship_image.hpp"
-#include "util/reflect_util.hpp"
-#include "word/word.hpp"
+#include "storage/image.hpp"
+
+#include <whitaker.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <format>
-#include <limits>
-#include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace rel = whitaker::relationship;
 
@@ -36,6 +28,24 @@ template <typename Record> [[nodiscard]] bool every(const rel::Section section, 
   return true;
 }
 
+// INFO: Check that every dictionary meaning decodes to the text gen encoded, including entries no reading reaches.
+[[nodiscard]] bool everyDictionaryMeaningMatches(const emitter::ImageData& source) {
+  if (count(rel::Section::Dictionaries) != source.dictionaries.size())
+    return false;
+  for (std::size_t i = 0; i < source.dictionaries.size(); ++i) {
+    const std::uint32_t reference = rel::dictionary(static_cast<std::uint16_t>(i)).meaning;
+    const std::uint64_t offset = reference & ((1u << rel::kMeaningOffsetBits) - 1);
+    const std::uint64_t length = reference >> rel::kMeaningOffsetBits & ((1u << rel::kMeaningLengthBits) - 1);
+    if (offset + length > count(rel::Section::MeaningStream))
+      return false;
+    char meaning[whitaker::kMeaningBytes];
+    rel::decodeMeaning(reference, meaning);
+    if (std::string_view{meaning} != std::string_view{source.meanings.blob().data() + source.dictionaries[i].meaning})
+      return false;
+  }
+  return true;
+}
+
 // INFO: The records only the addon search and analyzeTrimmed read, which checkImageReadings' walk never reaches: each
 //  stays inside its tables, and the two tables it searches are sorted.
 void validateAddonSearchRecords() {
@@ -45,9 +55,7 @@ void validateAddonSearchRecords() {
   const auto part = [](const latin::Part value) { return latin::isPart(std::to_underlying(value)); };
 
   check(pool != 0 && rel::sImage->strings[pool - 1] == '\0', "the string pool ends with a terminator");
-  check(every<rel::DictionaryRecord>(rel::Section::Dictionaries,
-                                     [&](const rel::DictionaryRecord& r) { return inPool(r.meaning); }),
-        "every dictionary meaning is in the string pool");
+  check(everyDictionaryMeaningMatches(storage::image), "every dictionary meaning decodes to its text");
   check(every<rel::ClassRowRecord>(rel::Section::ClassRows,
                                    [&](const rel::ClassRowRecord& r) {
                                      return r.inflect < count(rel::Section::Inflections) &&
@@ -94,15 +102,24 @@ void validateAddonSearchRecords() {
                                         part(rel::part(r)) && rel::part(r) != latin::Part::any;
                                }),
         "the stems name dictionary entries");
-  check(every<rel::AddonRecord>(rel::Section::Addons,
-                                [&](const rel::AddonRecord& r) {
-                                  return inPool(r.fix) && inPool(r.meaning) &&
-                                         latin::isAddonKind(std::to_underlying(r.kind)) && part(r.root) &&
-                                         part(r.targetPart) && r.rootStemKey <= latin::kStemKeyMaximum &&
-                                         r.targetStemKey <= latin::kStemKeyMaximum &&
-                                         rel::end(rel::rows(r)) <= count(rel::Section::ClassRows);
-                                }),
-        "every addon's strings, parts, keys and rows are valid");
+
+  const auto& image = storage::image;
+  const auto& strings = image.addonText.blob();
+  check(!strings.empty() && strings.back() == '\0', "the add-on text pool ends with a terminator");
+  check(std::ranges::is_sorted(image.addons, {}, &emitter::Addon::kind), "the add-ons are grouped by kind");
+  for (std::size_t i = 0; i < image.addons.size(); ++i) {
+    const auto& addon = image.addons[i];
+    check(addon.id == i, "an add-on's id is its place");
+    check(addon.fix < strings.size() && addon.meaning < strings.size() &&
+              latin::isAddonKind(std::to_underlying(addon.kind)) && part(addon.root) && part(addon.targetPart) &&
+              addon.rootStemKey <= latin::kStemKeyMaximum && addon.targetStemKey <= latin::kStemKeyMaximum &&
+              rel::end(addon.rows) <= count(rel::Section::ClassRows),
+          "the add-on text, parts, keys and rows are valid");
+    const std::string_view fix{strings.data() + addon.fix};
+    check(fix.size() == addon.fixLength, "the add-on spelling has its stored length");
+    check(addon.kind == latin::AddonKind::prefix || addon.kind == latin::AddonKind::suffix || fix.size() >= 2,
+          "facts::kMaxAddonSteps needs tackons, tickons and packons at least two letters long");
+  }
 }
 
 } // namespace

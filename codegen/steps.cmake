@@ -34,9 +34,10 @@ set(GEN_STEP_SOURCES
     src/execution_steps/publish_image.cpp
     src/execution_steps/write_image_layout.cpp
     src/execution_steps/encode_image.cpp
+    src/execution_steps/encode_meanings.cpp
     src/execution_steps/prepare_image_destination.cpp
     src/execution_steps/attach_lookup_tables.cpp
-    src/execution_steps/build_affix_tables.cpp
+    src/execution_steps/write_addon_header.cpp
     src/execution_steps/write_licence.cpp
     src/execution_steps/assign_rule_labels.cpp
     src/execution_steps/assign_rule_descriptions.cpp

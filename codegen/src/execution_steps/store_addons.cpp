@@ -2,19 +2,19 @@
 
 #include "emitter/relationship_emitter/rendered_analysis.hpp"
 #include "helpers/addon_value.hpp"
+#include "helpers/check.hpp"
 #include "storage/addon_rows.hpp"
 #include "storage/image.hpp"
 #include "storage/suffix_base.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
-
-namespace rel = whitaker::relationship;
 
 namespace {
 
@@ -22,24 +22,22 @@ using namespace emitter;
 using helpers::addonValue;
 using storage::AddonRows;
 
-[[nodiscard]] std::uint8_t firstLetter(const std::string_view fix) {
-  return static_cast<std::uint8_t>(fix.empty() ? '\0' : fix.front());
-}
+[[nodiscard]] char firstLetter(const std::string_view fix) { return fix.empty() ? '\0' : fix.front(); }
 
-[[nodiscard]] rel::AddonRecord addonRecord(const latin::addon::Prefix& prefix, const std::string_view meaning,
-                                           const latin::AddonKind kind, StringSection& strings) {
-  return rel::AddonRecord{
-      .fix = strings.intern(normalize(prefix.fix)),
-      .meaning = strings.intern(meaning),
+[[nodiscard]] Addon makeAddon(const latin::addon::Prefix& prefix, const std::string_view meaning,
+                              const latin::AddonKind kind, StringSection& addonText) {
+  return Addon{
+      .fix = addonText.intern(normalize(prefix.fix)),
+      .meaning = addonText.intern(meaning),
       .kind = kind,
       .root = prefix.from,
       .targetPart = prefix.to,
-      .connectingLetter = static_cast<std::uint8_t>(prefix.connect),
+      .connectingLetter = prefix.connect,
       .firstLetterAsSpelled = firstLetter(prefix.fix),
   };
 }
 
-void writeAddonTarget(rel::AddonRecord& result, const latin::addon::Target& value) {
+void writeAddonTarget(Addon& result, const latin::addon::Target& value) {
   result.targetPart = latin::partOf(value);
   std::visit(
       [&result](const auto& target) {
@@ -71,27 +69,27 @@ void writeAddonTarget(rel::AddonRecord& result, const latin::addon::Target& valu
       value);
 }
 
-[[nodiscard]] rel::AddonRecord addonRecord(const latin::addon::Suffix& addon, const std::string_view meaning,
-                                           const latin::AddonKind kind, StringSection& strings) {
-  rel::AddonRecord result{
-      .fix = strings.intern(normalize(addon.fix)),
-      .meaning = strings.intern(meaning),
+[[nodiscard]] Addon makeAddon(const latin::addon::Suffix& addon, const std::string_view meaning,
+                              const latin::AddonKind kind, StringSection& addonText) {
+  Addon result{
+      .fix = addonText.intern(normalize(addon.fix)),
+      .meaning = addonText.intern(meaning),
       .kind = kind,
       .root = addon.from,
       .rootStemKey = addon.fromKey.value,
       .targetStemKey = addon.toKey.value,
-      .connectingLetter = static_cast<std::uint8_t>(addon.connect),
+      .connectingLetter = addon.connect,
       .firstLetterAsSpelled = firstLetter(addon.fix),
   };
   writeAddonTarget(result, addon.grammar);
   return result;
 }
 
-[[nodiscard]] rel::AddonRecord addonRecord(const latin::addon::Tackon& tackon, const std::string_view meaning,
-                                           const latin::AddonKind kind, StringSection& strings) {
-  rel::AddonRecord result{
-      .fix = strings.intern(normalize(tackon.fix)),
-      .meaning = strings.intern(meaning),
+[[nodiscard]] Addon makeAddon(const latin::addon::Tackon& tackon, const std::string_view meaning,
+                              const latin::AddonKind kind, StringSection& addonText) {
+  Addon result{
+      .fix = addonText.intern(normalize(tackon.fix)),
+      .meaning = addonText.intern(meaning),
       .kind = kind,
       .root = latin::Part::any,
       .firstLetterAsSpelled = firstLetter(tackon.fix),
@@ -104,9 +102,15 @@ std::size_t internAddons(const AddonRows& addonRows, ImageData& image) {
   for (const std::vector<word::AddonsRow>& rows : addonRows)
     for (const word::AddonsRow row : rows) {
       const word::AddonsEntry& addon = word::entry(row);
-      image.addons.push_back(
-          std::visit([&](const auto& value) { return addonRecord(value, addon.meaning, addon.kind, image.strings); },
-                     addon.addon));
+      Addon stored = std::visit(
+          [&](const auto& value) { return makeAddon(value, addon.meaning, addon.kind, image.addonText); }, addon.addon);
+      const std::string_view fix{image.addonText.blob().data() + stored.fix};
+      helpers::check(image.addons.size() < std::numeric_limits<std::uint16_t>::max() &&
+                         fix.size() <= std::numeric_limits<std::uint8_t>::max(),
+                     "the add-on id and spelling length fit");
+      stored.id = static_cast<std::uint16_t>(image.addons.size());
+      stored.fixLength = static_cast<std::uint8_t>(fix.size());
+      image.addons.push_back(stored);
     }
   std::size_t first = 0;
   for (std::size_t kind = 0; kind < std::to_underlying(latin::AddonKind::suffix); ++kind)

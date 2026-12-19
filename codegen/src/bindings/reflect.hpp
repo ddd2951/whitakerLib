@@ -70,6 +70,15 @@ consteval bool isText(const info t) {
          (is_array_type(t) && remove_cv(remove_extent(t)) == ^^char);
 }
 
+// INFO: Python and JavaScript get the text from a struct with a single text field. C keeps the struct.
+consteval bool isWrappedText(const info t) {
+  using namespace std::meta;
+  if (!is_class_type(t))
+    return false;
+  const auto fields = nonstatic_data_members_of(t, unchecked());
+  return fields.size() == 1 && isText(type_of(fields[0]));
+}
+
 consteval std::vector<info> fieldsOf(const info t) {
   std::vector<info> out{};
   for (const info f : std::meta::nonstatic_data_members_of(t, unchecked()))
@@ -100,7 +109,8 @@ consteval void collect(const info type, std::vector<info>& structs) {
     return collect(template_arguments_of(t)[0], structs);
   if (isRange(t))
     return collect(rangeValue(t), structs);
-  if (!is_class_type(t) || isTypedNumber(t) || isBoundClass(t) || std::ranges::find(structs, t) != structs.end())
+  if (!is_class_type(t) || isTypedNumber(t) || isWrappedText(t) || isBoundClass(t) ||
+      std::ranges::find(structs, t) != structs.end())
     return;
   structs.push_back(t);
   for (const info f : fieldsOf(t))
@@ -207,7 +217,7 @@ enum class Kind : std::uint8_t {
       .js     = "[&] { auto items = val::array(); for (auto&& item : {e}) items.call<void>(\"push\", {inner}); "
                 "return items; }()",
       .python = "[&] { py::list items; for (auto&& item : {e}) items.append({inner}); return items; }()"}]],
-  typedNumber [[=Out{
+  wrapped [[=Out{
       .js     = "{inner}",
       .python = "{inner}"}]],
   nested [[=Out{
@@ -239,8 +249,8 @@ consteval Kind kindOf(const info type) {
     return Kind::optional;
   if (isRange(t))
     return Kind::range;
-  if (isTypedNumber(t))
-    return Kind::typedNumber;
+  if (isTypedNumber(t) || isWrappedText(t))
+    return Kind::wrapped;
   return Kind::nested;
 }
 
@@ -259,8 +269,10 @@ consteval Inner innerOf(const info type, const std::string& expression) {
       return {template_arguments_of(t)[0], "*" + expression};
     case Kind::range:
       return {rangeValue(t), "item"};
-    case Kind::typedNumber:
-      return {type_of(nonstatic_data_members_of(t, unchecked())[0]), expression + ".value"};
+    case Kind::wrapped: {
+      const info field = nonstatic_data_members_of(t, unchecked())[0];
+      return {type_of(field), expression + "." + std::string{identifier_of(field)}};
+    }
     case Kind::text:
     case Kind::view:
     case Kind::flag:

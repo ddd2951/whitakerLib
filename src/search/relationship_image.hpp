@@ -39,24 +39,6 @@ struct Result {
 };
 static_assert(std::is_trivially_copyable_v<Result>);
 
-struct Addon {
-  std::uint16_t id{};
-  // NOTE: Null terminated for the C lookup.
-  std::string_view fix{};
-  const char* meaning{};
-  std::array<std::uint16_t, 4> target{};
-  latin::AddonKind kind{};
-  latin::Part root{};
-  latin::Part targetPart{};
-  std::uint8_t rootStemKey{};
-  std::uint8_t targetStemKey{};
-  char connectingLetter{};
-  std::uint8_t targetRules{};
-  char firstLetterAsSpelled{};
-  Run rows{};
-};
-static_assert(std::is_trivially_copyable_v<Addon>);
-
 // NOTE: A stem's dictionary entry with its class unpacked, for the addon search.
 struct StemEntry {
   std::uint16_t dictionary{};
@@ -83,7 +65,8 @@ void nextReading(std::uint32_t& cursor, std::uint16_t& lexeme, latin::packed::Re
 [[nodiscard]] Result resultOf(const TrimmedReadingRecord& record);
 [[nodiscard]] Entry entry(std::uint16_t dictionary);
 [[nodiscard]] DictionaryRecord dictionary(std::uint16_t index);
-[[nodiscard]] const char* dictionaryMeaning(std::uint16_t index);
+// INFO: Writes a NUL-terminated meaning to out, which must have room for kMeaningBytes.
+void decodeMeaning(std::uint32_t reference, char* out);
 [[nodiscard]] ClassRecord dictionaryClass(std::uint16_t index);
 [[nodiscard]] latin::Analysis grammar(std::uint16_t description);
 [[nodiscard]] ClassRowRecord classRow(std::uint32_t index);
@@ -114,11 +97,6 @@ void nextReading(std::uint32_t& cursor, std::uint16_t& lexeme, latin::packed::Re
 //  have.
 [[nodiscard]] std::pair<latin::Age, latin::Frequency> inflectionLabels(std::uint16_t description,
                                                                        std::string_view ending);
-[[nodiscard]] Addon addon(std::uint16_t id);
-[[nodiscard]] std::span<const Addon> addonsOf(latin::AddonKind kind);
-// INFO: Bit i is set when the i-th tackon's fix ends in that character, so a tackon loop visits only those.
-[[gnu::visibility("hidden")]] extern const std::array<std::uint64_t, 256> kTackonsEndingIn;
-
 std::size_t printStem(std::string_view spelling, std::uint8_t length, const char* pattern, char* out);
 
 [[nodiscard]] bool loadImage(std::span<const std::byte> bytes, std::string& failure);

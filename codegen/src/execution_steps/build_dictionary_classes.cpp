@@ -82,7 +82,7 @@ using GrammarKey = std::array<std::uint16_t, 4>;
       image.classes.push_back(rel::ClassRecord{.rules = grammarRules(dictionary.grammar, packon)});
     }
     // NOTE: Also for an entry that produces no form of its own, which only an addon reaches: a PACK, audo (V 8 2).
-    image.dictionaries[index].meaning = image.strings.intern(dictionary.senses);
+    image.dictionaries[index].meaning = image.meanings.intern(emitter::shownMeaning(dictionary.senses));
     image.dictionaries[index].age = dictionary.labels.age;
     image.dictionaries[index].frequency = dictionary.labels.frequency;
     image.dictionaries[index].classId =

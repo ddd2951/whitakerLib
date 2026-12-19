@@ -26,7 +26,6 @@ struct Image {
   const char* strings{};
   HeaderRecord header{};
   std::array<DirectoryEntry, kSectionCount> directory{};
-  std::array<std::span<const Addon>, std::to_underlying(latin::AddonKind::packon) + 1> addonsByKind{};
   std::span<const latin::Analysis> grammars{};
   std::span<const PackedGrammar> packedGrammars{};
 };
@@ -121,28 +120,10 @@ inline constexpr std::uint64_t kImageAfterAt = WHITAKER_IMAGE_STRINGS_AT + WHITA
       sectionOf(image, Section::DictionaryStemRuns).count != sectionOf(image, Section::Dictionaries).count + 1 ||
       sectionOf(image, Section::DictionaryStems).count != sectionOf(image, Section::Stems).count ||
       sectionOf(image, Section::StemLetters).count != sectionOf(image, Section::Stems).count ||
-      sectionOf(image, Section::Addons).count > std::numeric_limits<std::uint16_t>::max())
+      sectionOf(image, Section::MeaningBase).count != 256 ||
+      sectionOf(image, Section::MeaningStarts).count != std::uint64_t{1} << kMeaningStateBits)
     return "Invalid: image section counts";
   return {};
-}
-
-[[nodiscard]] constexpr Addon decodeAddon(const Image& image, const std::uint16_t index) {
-  const AddonRecord record = readRecord<AddonRecord>(recordAt(image, Section::Addons, index));
-  return {
-      .id = index,
-      .fix = image.strings + record.fix,
-      .meaning = image.strings + record.meaning,
-      .target = record.target,
-      .kind = record.kind,
-      .root = record.root,
-      .targetPart = record.targetPart,
-      .rootStemKey = record.rootStemKey,
-      .targetStemKey = record.targetStemKey,
-      .connectingLetter = static_cast<char>(record.connectingLetter),
-      .targetRules = record.targetRules,
-      .firstLetterAsSpelled = static_cast<char>(record.firstLetterAsSpelled),
-      .rows = rows(record),
-  };
 }
 
 [[nodiscard]] constexpr latin::Analysis decodeGrammar(const Image& image, const std::uint16_t index) {

@@ -13,7 +13,7 @@ namespace {
 
 void addEncliticReadings(Work& out, const std::string_view word, const Stage stage) {
   const std::size_t tackonsTried = foundOrTrimmed(out) ? 1 : kEncliticTackons;
-  for (const rel::Addon& tackon : rel::addonsOf(latin::AddonKind::tackon).first(tackonsTried)) {
+  for (const addons::Addon& tackon : addons::addonsOf(latin::AddonKind::tackon).first(tackonsTried)) {
     const std::string_view base = withoutTackon(word, tackon);
     if (base.empty())
       continue;

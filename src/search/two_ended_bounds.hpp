@@ -46,8 +46,3 @@ static_assert(0 == 0, "plain stems must precede affix-only members");
 static_assert(0 == 0, "shared stems changed affix order within an entry");
 static_assert(1798 <= 65535);
 static_assert(7 <= 255);
-namespace whitaker::relationship { inline constexpr unsigned kAffixAddonCount = 343; }
-static_assert(343ull <= 65536ull);
-static_assert(562ull < (1ull << whitaker::relationship::kNodeFirstBits));
-static_assert(459ull < (1ull << whitaker::relationship::kNodeRunBits));
-static_assert(6ull < (1ull << (whitaker::relationship::kNodeCountBits + std::popcount(facts::kFoldedAwayMask))));

@@ -1,7 +1,8 @@
 #include "readings/tables.hpp"
 #include "emitter/image_file.hpp"
+#include "emitter/relationship_emitter/addon_header.hpp"
 #include "execution_steps/run.hpp"
-#include "emitter/relationship_emitter/image_writer.hpp"
+#include "storage/encoded_image.hpp"
 #include "storage/image.hpp"
 #include "util/file_write.hpp"
 #include <iostream>
@@ -23,8 +24,12 @@ int main(const int argc, char** const argv) {
     std::cerr << path << " is stale: build write_two_ended\n";
     return 1;
   }
-  const auto expected = emitter::encodeImage(data);
-  if (!util::fileCurrent("data/whitaker.dat", std::as_bytes(std::span(expected.bytes)))) {
+  if (!util::fileCurrent("generated/addons.h", emitter::addonHeader(data))) {
+    std::cerr << "generated/addons.h is stale: build image\n";
+    return 1;
+  }
+  runner::run<^^execution_steps::encoding>();
+  if (!util::fileCurrent("data/whitaker.dat", std::as_bytes(std::span(storage::encodedImage.bytes)))) {
     std::cerr << "data/whitaker.dat is stale: build image\n";
     return 1;
   }

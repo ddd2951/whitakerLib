@@ -57,41 +57,11 @@ constexpr Image kFramed = [] {
   return image;
 }();
 
-constexpr auto kAddons = [] {
-  std::array<Addon, sectionOf(kFramed, Section::Addons).count> addons{};
-  for (std::size_t i = 0; i < addons.size(); ++i)
-    addons[i] = decodeAddon(kFramed, static_cast<std::uint16_t>(i));
-  return addons;
-}();
-static_assert(std::ranges::is_sorted(kAddons, {}, &Addon::kind), "addonsOf needs the addons grouped by kind");
-static_assert(std::ranges::all_of(std::views::iota(std::size_t{0}, kAddons.size()),
-                                  [](const std::size_t i) { return kAddons[i].id == i; }),
-              "affix marks need an add-on's id to be its place");
-} // namespace
-
-extern constexpr std::array<std::uint64_t, 256> kTackonsEndingIn = [] {
-  std::array<std::uint64_t, 256> ending{};
-  std::size_t i = 0;
-  for (const Addon& addon : kAddons)
-    if (addon.kind == latin::AddonKind::tackon) {
-      // NOTE: A tackon mask is one 64-bit word.
-      if (i >= 64)
-        std::abort();
-      if (!addon.fix.empty())
-        ending[static_cast<unsigned char>(addon.fix.back())] |= std::uint64_t{1} << i;
-      ++i;
-    }
-  return ending;
-}();
-
-namespace {
-
 static_assert(
     [] {
-      for (const Section s : {Section::Back, Section::AffixBack, Section::PrefixFront, Section::SuffixBack})
-        for (std::uint64_t i = 0; i < sectionOf(kFramed, s).count; ++i)
-          if (readWord(recordAt(kFramed, s, i), kNodeBytes) & facts::kFoldedAwayMask)
-            return false;
+      for (std::uint64_t i = 0; i < sectionOf(kFramed, Section::Back).count; ++i)
+        if (readWord(recordAt(kFramed, Section::Back, i), kNodeBytes) & facts::kFoldedAwayMask)
+          return false;
       return true;
     }(),
     "a node uses a folded-away letter's bit, which two_ended's decode no longer reads as count");
@@ -113,11 +83,6 @@ static_assert(
       return true;
     }(),
     "an ending is longer than facts::kMaxEndingLength");
-constexpr bool fitsSteps(const Addon& addon) {
-  return addon.kind == latin::AddonKind::prefix || addon.kind == latin::AddonKind::suffix || addon.fix.size() >= 2;
-}
-static_assert(std::ranges::all_of(kAddons, fitsSteps), "facts::kMaxAddonSteps needs other fixes two letters long");
-
 constexpr auto kGrammars = [] {
   std::array<latin::Analysis, sectionOf(kFramed, Section::Grammars).count> grammars{};
   for (std::size_t i = 0; i < grammars.size(); ++i)
@@ -159,9 +124,6 @@ namespace {
 constexpr Image kEmbedded = [] {
   Image image = kFramed;
   image.packedGrammars = kImagePackedGrammars;
-  for (const auto kind :
-       kAddons | std::views::chunk_by([](const Addon& a, const Addon& b) { return a.kind == b.kind; }))
-    image.addonsByKind[std::to_underlying(kind.front().kind)] = {kind};
   return image;
 }();
 

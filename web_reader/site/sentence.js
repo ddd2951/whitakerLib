@@ -230,7 +230,7 @@ function describe(word, r) {
   const { caseOf, number, gender, tense, voice, mood, person } = sentence.detail(word, r).form.grammar;
   const said = [caseOf, number, gender, tense, voice, mood].filter(value => value && value !== 'any');
   if (person) said.push(`person ${person}`);
-  return `${sentence.dictionaryForm(word, r).text.split(',')[0]} · ${said.join(' ')}`;
+  return `${sentence.dictionaryForm(word, r).split(',')[0]} · ${said.join(' ')}`;
 }
 
 function choose(word, r) {

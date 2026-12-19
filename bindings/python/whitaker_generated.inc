@@ -13,7 +13,6 @@ py::object toPython(const whitaker::Row& value);
 py::object toPython(const latin::packed::Reading& value);
 py::object toPython(const whitaker::DictionaryWordStems& value);
 py::object toPython(const whitaker::Stem& value);
-py::object toPython(const whitaker::DictionaryForm& value);
 py::object toPython(const whitaker::SpellingRule& value);
 py::object toPython(const whitaker::Link& value);
 
@@ -136,12 +135,6 @@ py::object toPython(const whitaker::Stem& value) {
   py::dict fields;
   fields["key"] = py::int_(value.key);
   fields["spelling"] = text(value.spelling);
-  return record(fields);
-}
-
-py::object toPython(const whitaker::DictionaryForm& value) {
-  py::dict fields;
-  fields["text"] = text(value.text);
   return record(fields);
 }
 
@@ -477,7 +470,7 @@ void bindGenerated(py::module_& m) {
       .def("readingCount", [](whitaker::Result& self, std::size_t word) { return py::int_(whitaker::readingCount(self, static_cast<whitaker::WordId>(word))); }, py::arg("word"))
       .def("detail", [](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"))
       .def("rows", [](whitaker::Result& self) { return [&] { py::list items; for (auto&& item : whitaker::rows(self)) items.append(toPython(item)); return items; }(); })
-      .def("dictionaryForm", [](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"));
+      .def("dictionaryForm", [](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return text(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex).text); }, py::arg("word"), py::arg("readingIndex"));
 
   py::class_<whitaker::Sentence>(m, "Sentence")
       .def(py::init<>())
@@ -491,7 +484,7 @@ void bindGenerated(py::module_& m) {
       .def("spelling", [](whitaker::Sentence& self, std::size_t word) { return py::str(whitaker::spelling(self, static_cast<whitaker::WordId>(word))); }, py::arg("word"))
       .def("readingCount", [](whitaker::Sentence& self, std::size_t word) { return py::int_(whitaker::readingCount(self, static_cast<whitaker::WordId>(word))); }, py::arg("word"))
       .def("detail", [](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"))
-      .def("dictionaryForm", [](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toPython(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }, py::arg("word"), py::arg("readingIndex"))
+      .def("dictionaryForm", [](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return text(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex).text); }, py::arg("word"), py::arg("readingIndex"))
       .def("links", [](whitaker::Sentence& self) { return [&] { py::list items; for (auto&& item : whitaker::links(self)) items.append(toPython(item)); return items; }(); })
       .def("linkCount", [](whitaker::Sentence& self) { return py::int_(whitaker::linkCount(self)); })
       .def("link", [](whitaker::Sentence& self, std::size_t index) { return toPython(whitaker::link(self, index)); }, py::arg("index"))

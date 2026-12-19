@@ -188,7 +188,7 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
     FirstResult& entrySeen = entryFirst[address.dictionary];
     EntryFields& first = entryFields[address.dictionary];
     if (!entrySeen) {
-      dictionary.meaning = image.strings.intern(fields.meaning);
+      dictionary.meaning = image.meanings.intern(emitter::shownMeaning(fields.meaning));
       dictionary.age = fields.age;
       dictionary.frequency = fields.frequency;
       entrySeen = index;
@@ -227,7 +227,7 @@ using StemPatternIds = std::map<std::string, std::uint16_t>;
                *orthFirst[address.dictionary][slot], index);
     }
     if (!entryFirst[address.dictionary]) {
-      dictionary.meaning = image.strings.intern(rendered.meaning);
+      dictionary.meaning = image.meanings.intern(emitter::shownMeaning(rendered.meaning));
       dictionary.age = reading.entryAge;
       dictionary.frequency = reading.entryFrequency;
       entryFirst[address.dictionary] = index;

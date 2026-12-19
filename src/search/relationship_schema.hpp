@@ -21,7 +21,6 @@ namespace whitaker::relationship {
 
 enum class Section : std::uint32_t {
   Dictionaries,
-  Addons,
   Classes,
   ClassRows,
   Inflections,
@@ -40,20 +39,21 @@ enum class Section : std::uint32_t {
   CellIndex,
   CellOf,
   RowIds,
-  AffixBack,
-  PrefixFront,
-  SuffixBack,
-  AddonIds,
   FrontRuns,
   DictionaryStemRuns,
   DictionaryStems,
   StemLetters,
   Licence,
+  MeaningStream,
+  MeaningEntries,
+  MeaningText,
+  MeaningBase,
+  MeaningStarts,
   count,
 };
 
 inline constexpr std::array<char, 8> kMagic{'W', 'H', 'I', 'T', 'R', 'E', 'L', '\0'};
-inline constexpr std::uint32_t kVersion = 13;
+inline constexpr std::uint32_t kVersion = 15;
 inline constexpr std::uint32_t kSectionCount = static_cast<std::uint32_t>(Section::count);
 
 // INFO: Record sizes. Every section but Strings is an array of one record.
@@ -675,31 +675,6 @@ struct DictionaryRecord {
 };
 static_assert(std::is_trivially_copyable_v<DictionaryRecord>);
 
-struct AddonRecord {
-  std::uint32_t fix{};
-  std::uint32_t meaning{};
-  std::array<std::uint16_t, 4> target{};
-  latin::AddonKind kind{};
-  latin::Part root{};
-  latin::Part targetPart{};
-  std::uint8_t rootStemKey{};
-  std::uint8_t targetStemKey{};
-  std::uint8_t connectingLetter{};
-  std::uint8_t targetRules{};
-  std::uint32_t rowStart{};
-  std::uint16_t rowCount{};
-  std::uint8_t firstLetterAsSpelled{};
-  std::uint16_t reserved{};
-  constexpr auto fields(this auto& self) {
-    return std::tie(self.fix, self.meaning, self.target, self.kind, self.root, self.targetPart, self.rootStemKey,
-                    self.targetStemKey, self.connectingLetter, self.targetRules, self.rowStart, self.rowCount,
-                    self.firstLetterAsSpelled, self.reserved);
-  }
-};
-static_assert(std::is_trivially_copyable_v<AddonRecord>);
-
-[[nodiscard]] constexpr Run rows(const AddonRecord& record) { return {record.rowStart, record.rowCount}; }
-
 struct EndingRecord {
   std::uint32_t text{};
   std::uint16_t first{};
@@ -875,22 +850,39 @@ inline constexpr std::size_t kClassRowBytes = recordBytes<ClassRowRecord>();
 inline constexpr std::size_t kInflectionBytes = recordBytes<InflectionRecord>();
 inline constexpr std::size_t kStemBytes = recordBytes<StemRecord>();
 inline constexpr std::size_t kDictionaryBytes = recordBytes<DictionaryRecord>();
-inline constexpr std::size_t kAddonBytes = recordBytes<AddonRecord>();
 inline constexpr std::size_t kEndingBytes = recordBytes<EndingRecord>();
 inline constexpr std::size_t kInflectionLabelBytes = recordBytes<InflectionLabelRecord>();
 inline constexpr std::size_t kTrimmedReadingBytes = recordBytes<TrimmedReadingRecord>();
 
-// INFO: One byte for the instruction stream, the string pool and the licence text: their directory counts are not
-//  records.
+// INFO: From low bits to high, a meaning reference holds the stream offset, encoded length, trailing semicolon flag
+//  and start state. An entry holds its length in the low kMeaningPieceBits bits and its text offset above them.
+inline constexpr unsigned kMeaningOffsetBits = 20;
+inline constexpr unsigned kMeaningLengthBits = 6;
+inline constexpr unsigned kMeaningSemicolonShift = kMeaningOffsetBits + kMeaningLengthBits;
+inline constexpr unsigned kMeaningStateShift = kMeaningSemicolonShift + 1;
+inline constexpr unsigned kMeaningStateBits = 5;
+static_assert(kMeaningStateShift + kMeaningStateBits == 32);
+inline constexpr unsigned kMeaningPieceBits = 7;
+// INFO: The decoder copies this many bytes for each piece. Pieces fit in one block, and the text pool ends with
+//  a block of padding.
+inline constexpr std::size_t kMeaningCopyBytes = 16;
+inline constexpr std::size_t kMeaningEntryBytes = 4;
+inline constexpr std::size_t kMeaningBaseBytes = 4;
+
 [[nodiscard]] constexpr std::size_t widthOf(const Section section) {
   switch (section) {
     case Section::Strings:
     case Section::Licence:
+    case Section::MeaningStream:
+    case Section::MeaningText:
+    case Section::MeaningStarts:
       return 1;
+    case Section::MeaningEntries:
+      return kMeaningEntryBytes;
+    case Section::MeaningBase:
+      return kMeaningBaseBytes;
     case Section::Dictionaries:
       return kDictionaryBytes;
-    case Section::Addons:
-      return kAddonBytes;
     case Section::Classes:
       return kClassBytes;
     case Section::ClassRows:
@@ -913,9 +905,6 @@ inline constexpr std::size_t kTrimmedReadingBytes = recordBytes<TrimmedReadingRe
       return kTrimmedReadingBytes;
     case Section::Front:
     case Section::Back:
-    case Section::AffixBack:
-    case Section::PrefixFront:
-    case Section::SuffixBack:
       return kNodeBytes;
     case Section::Rules:
       return recordBytes<Rule>();
@@ -929,7 +918,6 @@ inline constexpr std::size_t kTrimmedReadingBytes = recordBytes<TrimmedReadingRe
     case Section::StemLetters:
     case Section::CellOf:
     case Section::RowIds:
-    case Section::AddonIds:
       return 2;
     case Section::count:
       break;

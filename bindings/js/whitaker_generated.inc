@@ -464,7 +464,6 @@ val toJs(const whitaker::Row& value);
 val toJs(const latin::packed::Reading& value);
 val toJs(const whitaker::DictionaryWordStems& value);
 val toJs(const whitaker::Stem& value);
-val toJs(const whitaker::DictionaryForm& value);
 val toJs(const whitaker::SpellingRule& value);
 val toJs(const whitaker::Link& value);
 template <typename T> val layout();
@@ -481,7 +480,7 @@ template <> val layout<whitaker::ReadingDetail>() {
     fields.call<void>("push", nested("dictionaryWord", offsetof(whitaker::ReadingDetail, dictionaryWord), layout<latin::DictionaryWord>()));
     fields.call<void>("push", number<std::uint16_t>("dictionaryWordId", offsetof(whitaker::ReadingDetail, dictionaryWordId)));
     fields.call<void>("push", nested("form", offsetof(whitaker::ReadingDetail, form), layout<whitaker::Form>()));
-    fields.call<void>("push", pointedText("meaning", offsetof(whitaker::ReadingDetail, meaning)));
+    fields.call<void>("push", chars("meaning", offsetof(whitaker::ReadingDetail, meaning), 108));
     fields.call<void>("push", pointedText("partName", offsetof(whitaker::ReadingDetail, partName)));
     fields.call<void>("push", list("addons", offsetof(whitaker::ReadingDetail, addons), sizeof(whitaker::AddonStep), offsetof(whitaker::ReadingDetail, addonCount), sizeof(whitaker::ReadingDetail::addonCount), nested("", 0, layout<whitaker::AddonStep>())));
     fields.call<void>("push", number<std::uint8_t>("addonCount", offsetof(whitaker::ReadingDetail, addonCount)));
@@ -615,12 +614,6 @@ val toJs(const whitaker::Stem& value) {
   return fields;
 }
 
-val toJs(const whitaker::DictionaryForm& value) {
-  auto fields = val::object();
-  fields.set("text", text(value.text));
-  return fields;
-}
-
 val toJs(const whitaker::SpellingRule& value) {
   auto fields = val::object();
   fields.set("first", text(value.first));
@@ -656,7 +649,7 @@ EMSCRIPTEN_BINDINGS(whitaker) {
       .function("readingCount", optional_override([](whitaker::Result& self, std::size_t word) { return val(+(whitaker::readingCount(self, static_cast<whitaker::WordId>(word)))); }))
       .function("detail", optional_override([](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }))
       .function("rows", optional_override([](whitaker::Result& self) { return [&] { auto items = val::array(); for (auto&& item : whitaker::rows(self)) items.call<void>("push", toJs(item)); return items; }(); }))
-      .function("dictionaryForm", optional_override([](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }));
+      .function("dictionaryForm", optional_override([](whitaker::Result& self, std::size_t word, std::size_t readingIndex) { return text(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex).text); }));
 
   class_<whitaker::Sentence>("Sentence")
       .constructor<>()
@@ -671,7 +664,7 @@ EMSCRIPTEN_BINDINGS(whitaker) {
       .function("spelling", optional_override([](whitaker::Sentence& self, std::size_t word) { return val(std::string(whitaker::spelling(self, static_cast<whitaker::WordId>(word)))); }))
       .function("readingCount", optional_override([](whitaker::Sentence& self, std::size_t word) { return val(+(whitaker::readingCount(self, static_cast<whitaker::WordId>(word)))); }))
       .function("detail", optional_override([](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::detail(self, static_cast<whitaker::WordId>(word), readingIndex)); }))
-      .function("dictionaryForm", optional_override([](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex)); }))
+      .function("dictionaryForm", optional_override([](whitaker::Sentence& self, std::size_t word, std::size_t readingIndex) { return text(whitaker::dictionaryForm(self, static_cast<whitaker::WordId>(word), readingIndex).text); }))
       .function("links", optional_override([](whitaker::Sentence& self) { return [&] { auto items = val::array(); for (auto&& item : whitaker::links(self)) items.call<void>("push", toJs(item)); return items; }(); }))
       .function("linkCount", optional_override([](whitaker::Sentence& self) { return val(+(whitaker::linkCount(self))); }))
       .function("link", optional_override([](whitaker::Sentence& self, std::size_t index) { return toJs(whitaker::link(self, index)); }))

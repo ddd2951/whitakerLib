@@ -254,8 +254,8 @@ ReadingDetail detail(const Result& result, const WordId word, const std::size_t 
 
 unsigned imageFormat() noexcept { return rel::kVersion; }
 const char* imageChecksum() noexcept { return WHITAKER_IMAGE_SHA256; }
-const char* addonSpelling(const std::uint16_t id) noexcept { return rel::addon(id).fix.data(); }
-const char* addonMeaning(const std::uint16_t id) noexcept { return rel::addon(id).meaning; }
+const char* addonSpelling(const std::uint16_t id) noexcept { return addons::addonSpelling(id); }
+const char* addonMeaning(const std::uint16_t id) noexcept { return addons::addonMeaning(id); }
 DictionaryWordStems stems(const DictionaryWordId id) noexcept { return rel::stems(std::to_underlying(id)); }
 DictionaryForm dictionaryForm(const Result& result, const WordId word, const std::size_t readingIndex) noexcept {
   const auto all = readings(result, word);

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstring>
+#include <iterator>
 #include <span>
 #include <vector>
 #include <type_traits>
@@ -25,17 +26,22 @@ inline constexpr auto kCutsForLongestWord = [] {
 }();
 
 static_assert(relationship::kNodeBytes == 8);
-template <typename T, relationship::Section S> struct Table {
-  [[nodiscard, gnu::always_inline]] inline T operator[](const std::size_t i) const {
-    const auto* const p = relationship::imageRecord(S, i);
-    if constexpr (std::is_same_v<T, Node>)
-      return decode(relationship::readWord(p, relationship::kNodeBytes));
-    else if constexpr (std::is_integral_v<T>)
-      return relationship::readField<T>(p);
-    else
-      return relationship::readRecord<T>(p);
+template <typename T, auto Source> struct Table {
+  static constexpr bool kFromImage = std::is_same_v<decltype(Source), relationship::Section>;
+  static constexpr auto kSource = Source;
+  [[nodiscard, gnu::always_inline]] constexpr T operator[](const std::size_t i) const {
+    if constexpr (kFromImage) {
+      const auto* const p = relationship::imageRecord(Source, i);
+      if constexpr (std::is_same_v<T, Node>)
+        return decode(relationship::readWord(p, relationship::kNodeBytes));
+      else if constexpr (std::is_integral_v<T>)
+        return relationship::readField<T>(p);
+      else
+        return relationship::readRecord<T>(p);
+    } else {
+      return (*Source)[i];
+    }
   }
-  static constexpr relationship::Section kSection = S;
   [[nodiscard, gnu::always_inline]] static constexpr std::uint32_t maskOf(const std::uint64_t bits) {
     return static_cast<std::uint32_t>(bits & ((std::uint64_t{1} << relationship::kNodeMaskBits) - 1));
   }
@@ -63,7 +69,12 @@ template <typename T, relationship::Section S> struct Table {
     n.run = runOf(bits);
     return n;
   }
-  [[nodiscard]] std::uint64_t size() const { return relationship::frameSection(S).count; }
+  [[nodiscard]] constexpr std::uint64_t size() const {
+    if constexpr (kFromImage)
+      return relationship::frameSection(Source).count;
+    else
+      return std::size(*Source);
+  }
 };
 inline constexpr Table<Node, relationship::Section::Back> kBack{};
 [[nodiscard, gnu::always_inline]] inline relationship::Run headRun(const std::uint16_t packed) {
@@ -293,7 +304,7 @@ struct Lookup {
                             const std::uint32_t live = ~std::uint32_t{0}) {
     std::uint32_t marks = 0;
     // INFO: One image load per walk; a node's word is a plain little-endian read.
-    const auto* const base = relationship::imageRecord(std::remove_cvref_t<decltype(nodes)>::kSection, 0);
+    const auto* const base = relationship::imageRecord(std::remove_cvref_t<decltype(nodes)>::kSource, 0);
     using Nodes = std::remove_cvref_t<decltype(nodes)>;
     const auto at_ = [base](const std::size_t i) {
       std::uint64_t bits;

@@ -1,16 +1,12 @@
 #pragma once
 
 // INFO: Experimental affix marks. They replace text searches, never licensing, sweep groups or pass conditions.
-#include "two_ended.hpp"
+#include "addons.hpp"
 
 #include <type_traits>
 
 namespace whitaker::affix_walks {
 namespace rel = relationship;
-inline constexpr two_ended::Table<rel::Node, rel::Section::AffixBack> kBack{};
-inline constexpr two_ended::Table<rel::Node, rel::Section::PrefixFront> kPrefixes{};
-inline constexpr two_ended::Table<rel::Node, rel::Section::SuffixBack> kSuffixes{};
-inline constexpr two_ended::Table<std::uint16_t, rel::Section::AddonIds> kAddonIds{};
 inline constexpr two_ended::Table<rel::EndingRecord, rel::Section::Endings> kEndings{};
 
 struct Marks {
@@ -19,17 +15,17 @@ struct Marks {
   std::array<std::uint32_t, kCuts> stemCuts{};
   std::uint32_t walked{};
   // INFO: An add-on's id is its place in the one table of add-ons, so marks are bits a loop can visit in table order.
-  using Bits = std::array<std::uint64_t, (rel::kAffixAddonCount + 63) / 64>;
+  using Bits = std::array<std::uint64_t, (addons::kAddons.size() + 63) / 64>;
   Bits prefixes{};
   Bits suffixes{};
-  std::array<std::uint32_t, rel::kAffixAddonCount> suffixCuts{};
+  std::array<std::uint32_t, addons::kAddons.size()> suffixCuts{};
 
-  // INFO: The first marked id at or after from, or kAffixAddonCount.
+  // INFO: Return the first marked id at or after from. Return the add-on count when there are no marks left.
   [[nodiscard]] static unsigned next(const Bits& bits, const unsigned from) {
     for (unsigned w = from / 64; w < bits.size(); ++w)
       if (const std::uint64_t m = bits[w] & (w == from / 64 ? ~std::uint64_t{0} << (from % 64) : ~std::uint64_t{0}))
         return w * 64 + static_cast<unsigned>(std::countr_zero(m));
-    return rel::kAffixAddonCount;
+    return addons::kAddons.size();
   }
 
   template <bool Reverse> static void walk(auto nodes, const std::string_view word, auto&& terminal) {
@@ -54,27 +50,27 @@ struct Marks {
     walked = 0;
     prefixes.fill(0);
     // NOTE: Only the counters marked last time are non-zero.
-    for (unsigned id = next(suffixes, 0); id < rel::kAffixAddonCount; id = next(suffixes, id + 1))
+    for (unsigned id = next(suffixes, 0); id < addons::kAddons.size(); id = next(suffixes, id + 1))
       suffixCuts[id] = 0;
     suffixes.fill(0);
-    walk<false>(kPrefixes, word, [&](unsigned, const rel::Run run) {
+    walk<false>(addons::kPrefixes, word, [&](unsigned, const rel::Run run) {
       for (auto i = run.first; i < rel::end(run); ++i)
-        prefixes[kAddonIds[i] / 64] |= std::uint64_t{1} << (kAddonIds[i] % 64);
+        prefixes[addons::kAddonIds[i] / 64] |= std::uint64_t{1} << (addons::kAddonIds[i] % 64);
     });
   }
 
   void endings(const std::string_view word, auto&& split) {
     // INFO: The backward walk sees empty then successively longer endings, exactly the old split order.
-    walk<true>(kBack, word, [&](const unsigned cut, const rel::Run run) {
+    walk<true>(addons::kAffixBack, word, [&](const unsigned cut, const rel::Run run) {
       if (!cut)
         return;
       split(cut, rel::inflections(kEndings[run.first]));
-      walk<true>(kSuffixes, word.substr(0, cut), [&](const unsigned base, const rel::Run addons) {
+      walk<true>(addons::kSuffixes, word.substr(0, cut), [&](const unsigned base, const rel::Run ids) {
         if (!base)
           return;
-        for (auto i = addons.first; i < rel::end(addons); ++i) {
-          suffixCuts[kAddonIds[i]] |= std::uint32_t{1} << cut;
-          suffixes[kAddonIds[i] / 64] |= std::uint64_t{1} << (kAddonIds[i] % 64);
+        for (auto i = ids.first; i < rel::end(ids); ++i) {
+          suffixCuts[addons::kAddonIds[i]] |= std::uint32_t{1} << cut;
+          suffixes[addons::kAddonIds[i] / 64] |= std::uint64_t{1} << (addons::kAddonIds[i] % 64);
         }
       });
     });

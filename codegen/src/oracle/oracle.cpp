@@ -1,18 +1,3 @@
-// INFO: Tells us where the current generation differs from a previous accepted generation.
-// TODO: The plan is that this oracle expands out and takes the shape of the pre-0.4.1 oracle that was used to reach
-//  agreement with Ada. Instead of patching the other over, I figured it deserved a full rebuild, and it should
-//  rightfully be a part of codegen moving forward. For this not to become a major delay, it is on purpose left thin
-//  and a bit on the weaker side, so it's honest about needing to be remade.
-// NOTE: For now it only reports whether every single word of the given books matches. It does nothing else, and it
-//  does not verify itself yet. Its rewrite comes together with the first planned fixes to WORDS' readings, which
-//  will also show better what it has to report, what it has to check, and in what way it's easy and nice to work
-//  with.
-//
-//   oracle <books>                   every word of the books, one line each, with every field of every reading
-//   oracle <books> <other oracle>    the same from both libraries, and each word whose line differs
-//  Every file under <books> is read as words: keep only the books there. Words are runs of ASCII letters, so
-//  marked Latin (amō, cæsar) splits into pieces. Exits 0 when every word matches, 1 when any differs, 2 when the
-//  comparison could not be made.
 #include "util/reflect_util.hpp"
 
 #include <whitaker.hpp>
@@ -26,6 +11,8 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
+#include <type_traits>
 #include <vector>
 
 // INFO: Every distinct word of every file under the folder, sorted; none when the folder or a file can't be read.
@@ -71,17 +58,21 @@ static std::string lineOf(whitaker::Result& result, const std::string& word) {
   const whitaker::WordId id{0};
   if (whitaker::trimmed(result, id))
     line += "\ttrimmed";
-  for (std::size_t r = 0; r < whitaker::readingCount(result, id); ++r) {
+  const auto count = whitaker::readingCount(result, id);
+  for (std::size_t r = 0; r < count; ++r) {
     const auto detail = whitaker::detail(result, id, r);
     line += '\t';
     template for (constexpr auto member : util::kMembers<whitaker::ReadingDetail>) {
       const auto& value = detail.[:member:];
+      using Value = std::remove_cvref_t<decltype(value)>;
       line += std::meta::identifier_of(member);
       line += '=';
-      if constexpr (std::is_array_v<std::remove_cvref_t<decltype(value)>>) {
+      if constexpr (std::is_array_v<Value> && std::is_same_v<std::remove_extent_t<Value>, char>) {
+        line += util::describe(std::string_view{value});
+      } else if constexpr (std::is_array_v<Value>) {
         for (std::size_t a = 0; a < detail.addonCount; ++a)
           line += util::describe(value[a]);
-      } else if constexpr (std::is_pointer_v<std::remove_cvref_t<decltype(value)>>) {
+      } else if constexpr (std::is_pointer_v<Value>) {
         line += value == nullptr ? "null" : util::describe(std::string_view{value});
       } else {
         line += util::describe(value);
@@ -95,6 +86,7 @@ static std::string lineOf(whitaker::Result& result, const std::string& word) {
 static std::vector<std::string> linesOf(const std::set<std::string>& words) {
   whitaker::Result result{};
   std::vector<std::string> lines{};
+  lines.reserve(words.size());
   for (const auto& word : words)
     lines.push_back(lineOf(result, word));
   return lines;

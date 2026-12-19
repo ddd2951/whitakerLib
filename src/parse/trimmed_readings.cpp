@@ -51,7 +51,7 @@ void addStemReadings(Work& out, const std::string_view word) {
   const std::string_view text{folded.data(), word.size()};
   std::array<std::uint32_t, facts::kMaxWordCharacters + 1> stemAt{};
   const std::uint32_t stemCuts = two_ended::walkFrontHeadMarks(text, stemAt);
-  affix_walks::Marks::walk<true>(affix_walks::kBack, text, [&](const unsigned cut, const rel::Run run) {
+  affix_walks::Marks::walk<true>(addons::kAffixBack, text, [&](const unsigned cut, const rel::Run run) {
     if (!cut || !(stemCuts & (std::uint32_t{1} << cut)))
       return;
     const rel::Run endings = rel::inflections(affix_walks::kEndings[run.first]);
@@ -73,7 +73,7 @@ void addTrimmedReadings(Work& out, const std::string_view word) {
   addStemReadings(out, word);
   // NOTE: As addEncliticReadings: the trim that flagged virumque was its base's.
   if (out.count == kept)
-    for (const rel::Addon& tackon : rel::addonsOf(latin::AddonKind::tackon).first(kEncliticTackons)) {
+    for (const addons::Addon& tackon : addons::addonsOf(latin::AddonKind::tackon).first(kEncliticTackons)) {
       const std::string_view base = withoutTackon(word, tackon);
       if (base.empty())
         continue;

@@ -3,7 +3,9 @@
 #include "parse/respellings.hpp"
 #include "search/image.hpp"
 
+#include <algorithm>
 #include <limits>
+#include <string_view>
 
 namespace whitaker::parse {
 namespace {
@@ -205,7 +207,7 @@ void addDictionaryReadings(Work& out, const std::string_view spelling, bool (*co
   }
 }
 
-void prependAddon(Work& out, const int first, const rel::Addon& addon) {
+void prependAddon(Work& out, const int first, const addons::Addon& addon) {
   for (int i = first; i < out.count; ++i) {
     Change c = change(out, out.matches[i]);
     assert(c.addonCount < c.addons.size());
@@ -314,15 +316,11 @@ void decode(const std::string_view word, const Reading& r, const Change& c, Read
                         .numeralSort = latin::NumeralSort::cardinal,
                         .numeralValue = {static_cast<std::uint16_t>(value)}};
     d.dictionaryWordId = kNoDictionaryWord;
-    d.meaning = "as a ROMAN NUMERAL;";
+    std::ranges::copy("as a ROMAN NUMERAL;", d.meaning);
   } else {
     d.dictionaryWord = dictionaryWordOf(r.entry);
     d.dictionaryWordId = DictionaryWordId{r.entry};
-    d.meaning = rel::dictionaryMeaning(r.entry);
-    while (*d.meaning == '|')
-      ++d.meaning;
-    while (*d.meaning == ' ')
-      ++d.meaning;
+    rel::decodeMeaning(rel::dictionary(r.entry).meaning, d.meaning);
   }
   d.partName = latin::name(part(r));
   d.form.grammar = grammar(r);
@@ -337,7 +335,7 @@ void decode(const std::string_view word, const Reading& r, const Change& c, Read
   d.addonCount = c.addonCount;
   d.route = publicRoute(c.route);
   for (unsigned i = 0; i < c.addonCount; ++i)
-    d.addons[i] = {c.addons[i], rel::addon(c.addons[i]).kind};
+    d.addons[i] = {c.addons[i], addons::addon(c.addons[i]).kind};
 }
 
 enum Flag : unsigned {
@@ -411,7 +409,7 @@ Change decodeChange(const unsigned char* in) {
     c.addonCount = *in++;
     for (unsigned i = 0; i < c.addonCount; ++i) {
       c.addons[i] = static_cast<std::uint16_t>(in[0] | unsigned(in[1]) << 8);
-      const auto kind = rel::addon(c.addons[i]).kind;
+      const auto kind = addons::addon(c.addons[i]).kind;
       c.rawStem = c.rawStem || kind == latin::AddonKind::prefix || kind == latin::AddonKind::suffix ||
                   kind == latin::AddonKind::packon;
       in += 2;

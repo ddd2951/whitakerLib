@@ -19,7 +19,7 @@ namespace {
 [[nodiscard]] int tackonOf(const Work& out, const Match& m) {
   const Change& c = change(out, m);
   for (unsigned a = 0; a < c.addonCount; ++a)
-    if (rel::addon(c.addons[a]).kind == latin::AddonKind::tackon)
+    if (addons::addon(c.addons[a]).kind == latin::AddonKind::tackon)
       return c.addons[a];
   return -1;
 }
@@ -274,7 +274,7 @@ bool addRespelledReadings(Work& out, const std::string_view input) {
 void addRespelledEncliticReadings(Work& out, const std::string_view word) {
   // NOTE: Called only once respelling the whole word has found nothing.
   WHITAKER_TRACE_HOOK(ran(trace::Pass::respelling, out));
-  for (const rel::Addon& tackon : rel::addonsOf(latin::AddonKind::tackon).first(kEncliticTackons)) {
+  for (const addons::Addon& tackon : addons::addonsOf(latin::AddonKind::tackon).first(kEncliticTackons)) {
     const std::string_view base = withoutTackon(word, tackon);
     if (base.empty())
       continue;

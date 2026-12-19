@@ -7,10 +7,6 @@ they were given was wrong? So there is a lot of room to play around with how
 I arrive at an answer, but very little room to play around with the answer
 itself.
 
-There is something very satisfying about moving work that does not need to
-happen at runtime into code generation. How little of a Latin reading actually
-needs to be figured out at runtime?
-
 Where the main README is written for somebody using the library, this one is
 closer to a blog, about the things I have found fun in gen, mostly newer
 additions and whatever I am currently playing around with.
@@ -29,6 +25,51 @@ should not have to deal with whatever cursed ideas I have been playing
 around with in gen. None of what gen writes requires reflection. Only gen
 needs GCC 16 with `-freflection`, and I'm the only one who builds gen
 anyway, with a slotted GCC.
+
+## Lookup benchmarks
+
+I started this because I wanted to tap a Latin word on my Kindle and get an
+answer without waiting. I wanted a small dictionary and as little work as
+possible for the Kindle once it had the word.
+
+The library looks for the stem from the front and the ending from the back.
+When they meet, the stem's class and the ending tell it which list of rules to
+read. Gen worked those lists out when it built the image. The library still has
+to handle syncope and add-ons. The meanings stay packed until I ask for the
+details of a reading.
+
+I timed 0.4.3 on a Ryzen 5 5600X over the same
+[102 Latin books](../README.md#accuracy-and-the-102-books). That's 4,663,396
+words and 17,497,160 readings. I ran each test five times and took the median.
+
+| Work | Native, one thread | Native, 12 threads | WebAssembly in Node, one thread |
+|---|---|---|---|
+| Find readings with `analyze()` | 0.42 µs a word | | 0.60 µs a word |
+| Find, decode and describe every reading | 4.04 s (0.87 µs a word) | 0.57 s | |
+
+The first row times the whole `analyze()` call, including writing the
+readings to the buffer. The second uses the [C++ example](../examples/cpp) to
+decode each reading and describe its grammar. I start the clock after reading
+and splitting the text.
+
+I built the native code with GCC 16.2.1 in Release with POPCNT enabled. There
+`libwhitaker.so` is 3,265,288 bytes. The Wasm build is Emscripten 6.0.13
+Release under Node.js 24.19.0.
+
+I pass a `Result` to `analyze()` for each word. The next word takes the
+previous one's place in the buffer. If I want to keep a whole passage, I use
+`append()` and the words are numbered from `WordId{0}`. Either way, I call
+`detail()` when I want the form, grammar or meaning.
+
+I also wanted to know what it costs to keep the answers. On the same books,
+keeping them in one `Result` with `append()` added about 30 ns a word. Keeping
+a separate `Result` per word in a pre-reserved vector added about 300 ns a word.
+I took the median of three runs of each and compared them with the median for
+the one-word buffer.
+
+The web reader keeps the readings for a spelling the first time it sees it.
+In Caesar's *Gallic War*, it made 10,944 lookups for 51,314 words. It decodes
+the details when I open a word.
 
 ## Letting the types describe the files
 
@@ -284,7 +325,7 @@ silly amount of space.
 
 | Experiment | Image size |
 |---|---|
-| Today's lookup image | 3.8 MB |
+| Today's lookup image | 2.93 MB |
 | Every finished spelling, enclitics included | about 93 MB |
 | Prefixes and suffixes added too | over 1 GB, before a tenth was done |
 

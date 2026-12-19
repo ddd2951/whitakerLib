@@ -12,6 +12,8 @@
 #include "util/reflect_util.hpp"
 #include "word/word.hpp"
 
+#include <whitaker.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -61,16 +63,18 @@ void validateSemanticRows(const std::vector<std::string>& spellings) {
     std::uint16_t dense = std::numeric_limits<std::uint16_t>::max();
     for (std::size_t index = begin; index < row; ++index) {
       const rel::Result actual = rel::next(cursor, dense);
-      const char* const meaning = rel::dictionaryMeaning(actual.dictionary);
-      check(actual.stemPattern != nullptr && meaning != nullptr,
-            "every row's stem pattern and meaning are in the string pool");
+      check(actual.stemPattern != nullptr, "every row's stem pattern is in the string pool");
+      char meaning[whitaker::kMeaningBytes];
+      rel::decodeMeaning(rel::dictionary(actual.dictionary).meaning, meaning);
       check(actual.stemLength <= expected[index].word.size(), "every printed stem fits its spelling");
       const emitter::Rendered rendered = emitter::render(expand::reading(expected[index].result));
       char stem[facts::kMaxWordCharacters];
       const std::string_view printed{stem,
                                      rel::printStem(expected[index].word, actual.stemLength, actual.stemPattern, stem)};
-      check(rendered.orth == printed && rendered.meaning == meaning && rendered.analysis == actual.grammar,
-            "every row's stem, meaning and grammar");
+      check(emitter::shownMeaning(rendered.meaning) == std::string_view{meaning},
+            "every row's decoded meaning matches expansion");
+      check(rendered.orth == printed && rendered.analysis == actual.grammar,
+            "every row's stem and grammar match expansion");
     }
     ++spellingOrdinal;
   }

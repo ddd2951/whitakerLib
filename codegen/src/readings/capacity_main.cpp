@@ -106,15 +106,15 @@ int main(const int argc, char** const argv) {
         if (((c.rules >> rel::kRulePackonShift) & rel::kRulePackonMask) == packonNumber)
           runs.push_back(rel::rows(c));
     } else
-      runs.push_back(rel::rows(addon));
+      runs.push_back(addon.rows);
+    const std::string fix(data.addonText.blob().data() + addon.fix, addon.fixLength);
+    const bool isPackon = addon.kind == latin::AddonKind::packon;
     for (const auto run : runs)
       for (auto i = run.first; i < rel::end(run); ++i) {
         const auto& row = data.classRows[i];
         const auto& inflection = data.inflections[row.inflect];
-        (addon.kind == latin::AddonKind::packon
-             ? packon
-             : suffix)[(addon.kind == latin::AddonKind::packon ? text(inflection.ending) + text(addon.fix)
-                                                               : text(addon.fix) + text(inflection.ending))]
+        const auto ending = text(inflection.ending);
+        (isPackon ? packon : suffix)[isPackon ? ending + fix : fix + ending]
             .emplace(id, inflection.age, inflection.frequency);
       }
   }

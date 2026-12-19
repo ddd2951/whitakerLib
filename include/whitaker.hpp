@@ -64,8 +64,12 @@ inline constexpr Hide hide;
 
 namespace whitaker {
 
-inline constexpr char kVersion[] = "0.4.2";
+inline constexpr char kVersion[] = "0.4.3";
 inline constexpr std::size_t kMaxWordLength = 24;
+// INFO: A meaning has up to kMaxMeaningLength characters. The extra space lets the decoder copy a full block for the
+//  last piece.
+inline constexpr std::size_t kMaxMeaningLength = 92;
+inline constexpr std::size_t kMeaningBytes = 108;
 
 enum class Status : unsigned char {
   ok,
@@ -165,7 +169,7 @@ struct ReadingDetail {
   latin::DictionaryWord dictionaryWord{};
   DictionaryWordId dictionaryWordId{};
   Form form{};
-  const char* meaning{};
+  char meaning[kMeaningBytes]{};
   const char* partName{};
   AddonStep addons[kMaxWordLength / 2]{};
   std::uint8_t addonCount{};
@@ -175,6 +179,7 @@ struct ReadingDetail {
 };
 
 static_assert(std::is_trivially_copyable_v<ReadingDetail>);
+static_assert(sizeof(ReadingDetail) <= 256);
 
 // INFO: One row of a batch: one per reading, or one with no reading for a word that has none.
 struct Row {

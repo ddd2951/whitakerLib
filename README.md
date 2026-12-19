@@ -9,11 +9,9 @@ Whitaker's WORDS. Give it a word, and it gives back its readings, with the
 dictionary word, the meaning and the grammar of the form. I don't want the
 computer to translate Latin. I want it to understand its structure.
 
-- **Fast.** All [102 books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books)
-  I compared against, 4.66 million words, are looked up and every reading
-  decoded in 3.65 seconds on one thread (0.50 s on 12).
-- **Small.** Its dictionary is currently 3.8 MB. That will grow as more is
-  added, but it's what lets it run on almost anything.
+- **Speed.** On my desktop, looking up words and decoding every reading took
+  under a microsecond per word on one thread in the 102-book test.
+- **Small.** The library file (`libwhitaker.so`) is about 3.3 MB.
 - **Fully offline.** Everything it knows is inside it. No server, no account,
   no download after the first.
 - **Private.** Nothing you look up leaves your device, and I can't see what you
@@ -27,11 +25,11 @@ computer to translate Latin. I want it to understand its structure.
 - **[Install the Firefox extension](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/)**,
   an offline Latin dictionary.
 
-How it's built is in [`codegen/README.md`](codegen/README.md), the technical
-side. The rest of this page is about what it's useful for when reading Latin.
+How it's built is in [`codegen/README.md`](codegen/README.md), which also holds
+benchmarks of the library.
 
 Jump to [Web reader](#the-web-reader) · [Build](#build) ·
-[Speed & accuracy](#speed-and-accuracy) · [Limitations](#limitations) ·
+[Accuracy and the 102 books](#accuracy-and-the-102-books) · [Limitations](#limitations) ·
 [Sentence](#sentence) · [API](#api) ·
 [Other projects](#other-cool-projects-in-the-whitaker-ecosystem)
 
@@ -154,48 +152,23 @@ finds the superlative of simplex">
 the work stays at run time. `src/whitaker.cpp` is where step 4 starts, with
 WORDS' passes in WORDS' order.
 
-## Speed and accuracy
+## Accuracy and the 102 books
 
-Both were measured on 0.4.1, over the same [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books),
-4,663,396 word occurrences.
-
-**Speed.** On one thread, the C++ example (`examples/cpp`) analyzes the
-4,663,396 words, then decodes and describes every one of their 17,459,618
-readings, in 3.65 s, or 0.78 µs a word. On the CPU's 12 threads it takes 0.50 s.
-Reading the files and splitting them into words is not timed. Finding a word's
-readings alone, without decoding them, takes 424 ns a word natively and 535 ns
-in WebAssembly under Node. Ryzen 5 5600X, GCC 16, a Release build.
-
-**On a Kindle.** The library runs on a Kindle Paperwhite 3 from 2015 (Cortex-A9,
-about 1 GHz), cross-compiled with Clang as a Release build targeted at its CPU
-(`-O3 -mcpu=cortex-a9 -mfpu=neon`), with no other tuning. On 200,000 words
-evenly spaced through the books, it looks up each word and decodes every reading
-in 2.55 s on one thread, 12.7 µs a word. The lookup alone takes 9.0 µs. It
-returns the same 750,124 readings as the PC. The KOReader plugin runs on it
-there (see [Built with whitakerLib](#built-with-whitakerlib)).
-
-**Accuracy.** 0.4.1 is the last version compared with the Ada WORDS program,
-built using the same data. The raw comparison gives **99.58% exact agreement**
-across all 4,663,396 word occurrences. The differences are 19,665 guesses that
-whitakerLib leaves out of the core library and three occurrences of *pilula* and
-*seconda*, where WORDS drops its answer when its parse arrays fill and
-whitakerLib returns readings. The comparison and how to reproduce it are in
-[whitakerLib-supplemental](https://github.com/ddd2951/whitakerLib-supplemental).
-
-## Why 102 books?
-
-First it was because I thought 100 books sounded like a lot, and then later I
-added a few books as I read them.
-
-WORDS' own test is Book IV of the *Aeneid*. Early on, whitakerLib agreed on
-nearly all of that book, but when I ran it over the other books, I got somewhat
-of a reality check. It only agreed on about two thirds.
-
-Book IV has 2,726 different words. Across the 102 books there are 256,122.
+Why 102 books? First it was because I thought 100 books sounded like a lot, and
+then later I added a few books as I read them.
 
 I still think 102 books is too few. When I added *Homerus*, it also changed the
 readings of *Homeritae*, a people in Arabia. The word appears twice in the 102
 books, both times in Pliny. Without Pliny, I wouldn't have seen that change.
+
+0.4.1 is the last version compared with the Ada WORDS program, built using the
+same data. The raw comparison gives **99.58% exact agreement**
+across 4,663,396 word occurrences in [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books).
+The differences are 19,665 guesses that whitakerLib leaves out of the core
+library and three occurrences of *pilula* and *seconda*, where WORDS drops its
+answer when its parse arrays fill and whitakerLib returns readings. The
+comparison and how to reproduce it are in
+[whitakerLib-supplemental](https://github.com/ddd2951/whitakerLib-supplemental).
 
 ## Limitations
 
@@ -324,8 +297,7 @@ in C++.
 
 ## API
 
-The project is pre-1.0 and its ABI is not frozen. Until 0.5.0, existing C++
-calls and fields won't be removed or changed, but new ones may be added.
+The project is pre-1.0 and its ABI is not frozen.
 `include/whitaker.hpp` is C++23, and it opens with what every call promises.
 
 ```cpp
@@ -364,7 +336,7 @@ the same names, and gen fails if any of them is out of date with it. The web
 reader's API window shows each. Python is `pip install whitakerlib`, and
 JavaScript is `npm install whitakerlib`.
 
-Unlike the C++ API, the bindings may still change before 0.5.0.
+The bindings may still change before 0.5.0.
 
 ### Build options
 

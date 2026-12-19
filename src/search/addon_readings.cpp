@@ -128,26 +128,26 @@ using rel::StemEntry;
 }
 
 // NOTE: The first letter as ADDONS spells it, so the capitalised II, V and X never fit a lowered word.
-[[nodiscard]] bool startsWithPrefix(const Query& query, const rel::Addon& prefix) {
-  const std::string_view fix = prefix.fix;
+[[nodiscard]] bool startsWithPrefix(const Query& query, const addons::Addon& prefix) {
+  const std::string_view fix = addons::spelling(prefix);
   return !fix.empty() && query.folded.size() > fix.size() && query.lowered.front() == prefix.firstLetterAsSpelled &&
          query.folded.starts_with(fix) &&
          (prefix.connectingLetter == '\0' || query.lowered[fix.size()] == prefix.connectingLetter);
 }
 
-[[nodiscard]] bool stemEndsWithSuffix(const Query& query, const std::uint32_t stemLength, const rel::Addon& suffix) {
-  const std::string_view fix = suffix.fix;
+[[nodiscard]] bool stemEndsWithSuffix(const Query& query, const std::uint32_t stemLength, const addons::Addon& suffix) {
+  const std::string_view fix = addons::spelling(suffix);
   const std::string_view stem = query.folded.substr(0, stemLength);
   return !fix.empty() && stem.size() > fix.size() && stem.ends_with(fix) &&
          (suffix.connectingLetter == '\0' || query.lowered[stem.size() - fix.size() - 1] == suffix.connectingLetter);
 }
 
-[[nodiscard]] bool suffixAttaches(const rel::Addon& suffix, const StemEntry& entry) {
+[[nodiscard]] bool suffixAttaches(const addons::Addon& suffix, const StemEntry& entry) {
   return !takesNoSuffix(entry.rules) && latin::suffixRootAdmits(suffix.root, entry.part) &&
          latin::stemKeyAdmits(entry.stemKey, suffix.rootStemKey, entry.part);
 }
 
-[[nodiscard]] bool prefixAttaches(const rel::Addon& prefix, const Part part, const std::uint16_t rules) {
+[[nodiscard]] bool prefixAttaches(const addons::Addon& prefix, const Part part, const std::uint16_t rules) {
   return latin::rootAdmits(prefix.root, part) && !takesNoPrefix(rules);
 }
 
@@ -185,7 +185,7 @@ using rel::StemEntry;
 
 void addReading(const rel::ClassRowRecord& row, const StemEntry& entry, const std::uint16_t rules,
                 const std::uint32_t orthOffsetInWord, const std::string_view orth, const std::string_view ending,
-                const rel::Addon& addon, const rel::Addon* const secondAddon = nullptr) {
+                const addons::Addon& addon, const addons::Addon* const secondAddon = nullptr) {
   const rel::InflectionRecord inflection = rel::inflection(row.inflect);
   ReadingToSweep found{};
   auto& candidate = found.candidate;
@@ -254,18 +254,18 @@ void sweepNewGroup(const std::size_t begin) {
 }
 
 bool addPrefixReadings(const Query& query, const std::span<const Split> splits,
-                       const rel::Addon* const suffix = nullptr) {
-  const std::size_t suffixLength = suffix ? suffix->fix.size() : 0;
+                       const addons::Addon* const suffix = nullptr) {
+  const std::size_t suffixLength = suffix ? addons::spelling(*suffix).size() : 0;
 
-  const auto prefixes = rel::addonsOf(latin::AddonKind::prefix);
+  const auto prefixes = addons::addonsOf(latin::AddonKind::prefix);
   // INFO: Only the marked prefixes, in table order.
   const unsigned first = prefixes.empty() ? 0 : prefixes.front().id;
   for (unsigned id = affix_walks::Marks::next(affix().marks.prefixes, first); id < first + prefixes.size();
        id = affix_walks::Marks::next(affix().marks.prefixes, id + 1)) {
-    const rel::Addon& prefix = prefixes[id - first];
+    const addons::Addon& prefix = prefixes[id - first];
     if (!startsWithPrefix(query, prefix))
       continue;
-    const std::size_t prefixLength = prefix.fix.size();
+    const std::size_t prefixLength = addons::spelling(prefix).size();
     const std::size_t before = affix().found.size();
 
     for (const Split& split : splits) {
@@ -305,24 +305,24 @@ bool addPrefixReadings(const Query& query, const std::span<const Split> splits,
 }
 
 [[nodiscard]] std::span<const Split> withoutSuffix(const Query& query, const std::span<const Split> splits,
-                                                   const rel::Addon& suffix) {
+                                                   const addons::Addon& suffix) {
   std::size_t count = 0;
   for (const Split& split : splits)
     if ((affix().marks.suffixCuts[suffix.id] & (std::uint32_t{1} << split.stemLength)) &&
         stemEndsWithSuffix(query, split.stemLength, suffix))
-      affix().withoutSuffix[count++] =
-          Split{split.stemLength - static_cast<std::uint32_t>(suffix.fix.size()), split.inflectionsOfEnding};
+      affix().withoutSuffix[count++] = Split{split.stemLength - static_cast<std::uint32_t>(addons::spelling(suffix).size()),
+                                             split.inflectionsOfEnding};
   return {affix().withoutSuffix.data(), count};
 }
 
 bool addSuffixReadings(const Query& query, const std::span<const Split> splits) {
   bool answered = false;
-  const auto suffixes = rel::addonsOf(latin::AddonKind::suffix);
+  const auto suffixes = addons::addonsOf(latin::AddonKind::suffix);
   // INFO: A suffix with no marked cut shortens no split.
   const unsigned first = suffixes.empty() ? 0 : suffixes.front().id;
   for (unsigned id = affix_walks::Marks::next(affix().marks.suffixes, first); id < first + suffixes.size();
        id = affix_walks::Marks::next(affix().marks.suffixes, id + 1)) {
-    const rel::Addon& suffix = suffixes[id - first];
+    const addons::Addon& suffix = suffixes[id - first];
     const std::span<const Split> shortened = withoutSuffix(query, splits, suffix);
     if (shortened.empty())
       continue;
@@ -334,7 +334,7 @@ bool addSuffixReadings(const Query& query, const std::span<const Split> splits) 
 
     const std::size_t before = affix().found.size();
     for (const Split& split : shortened) {
-      const std::string_view orth = query.folded.substr(0, split.stemLength + suffix.fix.size());
+      const std::string_view orth = query.folded.substr(0, split.stemLength + addons::spelling(suffix).size());
       for (const StemEntry& entry : entriesWithStem(query, 0, split.stemLength)) {
         if (isPackonOrQuPronoun(entry) || !suffixAttaches(suffix, entry))
           continue;
@@ -361,9 +361,9 @@ bool addSuffixReadings(const Query& query, const std::span<const Split> splits) 
 // NOTE: No pronoun-kind check, as WORDS: quiquam is the INDEF packon on an ADJECT entry.
 void addPackonReadings(const Query& query) {
   std::uint16_t number = 0;
-  for (const rel::Addon& packon : rel::addonsOf(latin::AddonKind::packon)) {
+  for (const addons::Addon& packon : addons::addonsOf(latin::AddonKind::packon)) {
     ++number;
-    const std::string_view fix = packon.fix;
+    const std::string_view fix = addons::spelling(packon);
     if (fix.empty() || query.folded.size() <= fix.size() || !query.folded.ends_with(fix))
       continue;
     std::string_view base = query.folded.substr(0, query.folded.size() - fix.size());

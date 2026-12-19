@@ -16,7 +16,7 @@
 extern "C" {
 #endif
 
-#define WHITAKER_VERSION "0.4.2"
+#define WHITAKER_VERSION "0.4.3"
 #define WHITAKER_MAX_WORD_LENGTH 24
 #define WHITAKER_FIRST_UNIQUE 39338
 #define WHITAKER_NO_DICTIONARY_WORD 65535
@@ -355,7 +355,7 @@ typedef struct WhitakerReadingDetail {
   WhitakerDictionaryWord dictionaryWord;
   uint16_t dictionaryWordId;
   WhitakerForm form;
-  const char* meaning;
+  char meaning[108];
   const char* partName;
   WhitakerAddonStep addons[12];
   uint8_t addonCount;

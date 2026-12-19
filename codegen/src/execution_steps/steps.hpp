@@ -30,6 +30,7 @@
 #include "storage/compression_duplicates.hpp"
 #include "storage/description_ids.hpp"
 #include "storage/encoded_image.hpp"
+#include "storage/encoded_meanings.hpp"
 #include "storage/ending_ids.hpp"
 #include "storage/ending_order.hpp"
 #include "storage/ending_spellings.hpp"
@@ -282,12 +283,13 @@ namespace finish_image_data {
 ]] void markStemLetters();
 [[ = tag::Writes{^^storage::image}, = tag::Writes{^^storage::descriptionIds} ]] void assignRuleDescriptions();
 [[= tag::Writes{^^storage::image}]] void assignRuleLabels();
-[[= tag::Writes{^^storage::image}]] void buildAffixTables();
 [[= tag::Writes{^^storage::image}]] void writeLicence();
 } // namespace finish_image_data
 
 namespace encoding {
-[[ = tag::Reads{^^storage::image}, = tag::Writes{^^storage::encodedImage} ]] void encodeImage();
+[[ = tag::Reads{^^storage::image}, = tag::Writes{^^storage::encodedMeanings} ]] void encodeMeanings();
+[[ = tag::Reads{^^storage::image}, = tag::Reads{^^storage::encodedMeanings},
+   = tag::Writes{^^storage::encodedImage} ]] void encodeImage();
 } // namespace encoding
 
 namespace image_file {
@@ -322,7 +324,8 @@ namespace image_file {
   = tag::Reads{^^storage::loadedImage},
   = tag::Reads{^^whitaker::relationship::sImage}
 ]] void checkDictionaryForms();
-[[ = tag::Reads{^^storage::loadedImage}, = tag::Reads{^^whitaker::relationship::sImage} ]] void checkAddonTables();
+[[ = tag::Reads{^^storage::image}, = tag::Reads{^^storage::loadedImage},
+   = tag::Reads{^^whitaker::relationship::sImage} ]] void checkAddonTables();
 // INFO: publishImage replaces the old image, so it waits for every check by name.
 [[
   = tag::Gate{^^image_file::checkImageReadings}, = tag::Gate{^^image_file::checkDictionaryWords},
@@ -334,6 +337,9 @@ namespace image_file {
   = tag::Gate{^^image_file::publishImage}, = tag::Reads{^^storage::destination}, = tag::Reads{^^storage::loadedImage},
   = tag::Reads{^^whitaker::relationship::sImage}
 ]] void writeImageLayout();
+[[
+  = tag::Gate{^^image_file::publishImage}, = tag::Reads{^^storage::destination}, = tag::Reads{^^storage::image}
+]] void writeAddonHeader();
 } // namespace image_file
 
 } // namespace execution_steps

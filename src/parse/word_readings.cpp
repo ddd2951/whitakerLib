@@ -28,8 +28,8 @@ void addQuPronounAfterTickon(Work& out, const std::string_view word) {
     return;
   if (const char first = facts::foldLetter(word[0]); first != 'e' && first != 'n' && first != 's')
     return;
-  for (const rel::Addon& tickon : rel::addonsOf(latin::AddonKind::tickon)) {
-    const std::string_view fix = tickon.fix;
+  for (const addons::Addon& tickon : addons::addonsOf(latin::AddonKind::tickon)) {
+    const std::string_view fix = addons::spelling(tickon);
     if (fix.empty() || word.size() <= fix.size() || !foldedEquals(word.substr(0, fix.size()), fix))
       continue;
 
@@ -48,13 +48,13 @@ void addQuPronounAfterTickon(Work& out, const std::string_view word) {
   }
 }
 
-[[nodiscard]] bool declensionWithin(const latin::Analysis& g, const rel::Addon& tackon) {
+[[nodiscard]] bool declensionWithin(const latin::Analysis& g, const addons::Addon& tackon) {
   const auto which = tackon.target[0], variant = tackon.target[1];
   return (g.which.value == which && (g.variant.value == variant || variant == 0)) ||
          (which == 0 && variant == 0 && g.which.value != 9);
 }
 
-[[nodiscard]] bool tackonAccepts(const Match& match, const rel::Addon& tackon) {
+[[nodiscard]] bool tackonAccepts(const Match& match, const addons::Addon& tackon) {
   const bool samePart = part(match) == tackon.targetPart;
   switch (tackon.targetPart) {
     case latin::Part::any:
@@ -93,7 +93,7 @@ static_assert(std::is_trivially_copyable_v<Labels>);
 }
 
 // NOTE: Returns whether it trimmed one.
-bool sweepOnlyWhatTackonTakes(Work& out, const std::string_view base, const int before, const rel::Addon& tackon) {
+bool sweepOnlyWhatTackonTakes(Work& out, const std::string_view base, const int before, const addons::Addon& tackon) {
   const auto folded = facts::foldedLetters(base);
   const rel::Run run = rel::trimmedReadingRange({folded.data(), base.size()});
   if (rel::empty(run))
@@ -140,11 +140,11 @@ void addTackonReadings(Work& out, const std::string_view word, const Stage stage
     return;
   // INFO: withoutTackon compares the folded word with the fix as stored, so only fixes ending in the folded last
   //  letter.
-  const auto tackons = rel::addonsOf(latin::AddonKind::tackon);
-  std::uint64_t todo = rel::kTackonsEndingIn[static_cast<unsigned char>(facts::foldLetter(word.back()))] &
+  const auto tackons = addons::addonsOf(latin::AddonKind::tackon);
+  std::uint64_t todo = addons::tackonsEndingIn(facts::foldLetter(word.back())) &
                        ~((std::uint64_t{1} << kEncliticTackons) - 1);
   for (; todo; todo &= todo - 1) {
-    const rel::Addon& tackon = tackons[static_cast<std::size_t>(std::countr_zero(todo))];
+    const addons::Addon& tackon = tackons[static_cast<std::size_t>(std::countr_zero(todo))];
     const std::string_view base = withoutTackon(word, tackon);
     if (base.empty())
       continue;
@@ -170,8 +170,8 @@ void addTackonReadings(Work& out, const std::string_view word, const Stage stage
 
 } // namespace
 
-[[nodiscard]] std::string_view withoutTackon(const std::string_view word, const rel::Addon& tackon) {
-  const std::string_view fix = tackon.fix;
+[[nodiscard]] std::string_view withoutTackon(const std::string_view word, const addons::Addon& tackon) {
+  const std::string_view fix = addons::spelling(tackon);
   if (fix.empty() || word.size() <= fix.size() || !foldedEquals(word.substr(word.size() - fix.size()), fix))
     return {};
   return word.substr(0, word.size() - fix.size());

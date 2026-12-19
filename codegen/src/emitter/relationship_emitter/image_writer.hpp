@@ -1,11 +1,11 @@
 #pragma once
 
-#include "image_data.hpp"
-
 namespace emitter {
 
+struct EncodedMeanings;
+struct ImageData;
 struct ImageFile;
 
-[[nodiscard]] ImageFile encodeImage(const ImageData& imageData);
+[[nodiscard]] ImageFile encodeImage(const ImageData& imageData, const EncodedMeanings& meanings);
 
 } // namespace emitter

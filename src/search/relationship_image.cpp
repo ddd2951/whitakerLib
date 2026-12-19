@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstring>
 #include <ranges>
 #include <type_traits>
 
@@ -20,7 +21,6 @@ namespace {
   return imageRecord(section, index);
 }
 
-[[nodiscard]] std::uint16_t addonCount() { return static_cast<std::uint16_t>(section(Section::Addons).count); }
 
 [[nodiscard]] const char* stringAt(const std::uint32_t offset) { return imageStrings() + offset; }
 
@@ -129,7 +129,38 @@ Entry entry(const std::uint16_t dictionary) {
 
 DictionaryRecord dictionary(const std::uint16_t index) { return read<DictionaryRecord>(Section::Dictionaries, index); }
 
-const char* dictionaryMeaning(const std::uint16_t index) { return stringAt(dictionary(index).meaning); }
+static_assert(kMeaningBytes == kMaxMeaningLength + kMeaningCopyBytes);
+
+// INFO: Readings of one word often share a meaning, so each thread keeps the last one it decoded.
+//  State 31 is reserved, which makes ~0u a safe marker for an empty cache.
+struct LastMeaning {
+  std::uint32_t reference = ~0u;
+  char text[kMeaningBytes]{};
+};
+
+// INFO: The previous byte gives the base for the next lookup. Copy a full block, then advance by the piece's length.
+void decodeMeaning(const std::uint32_t reference, char* const out) {
+  LastMeaning& last = PerThread<LastMeaning>::get();
+  if (reference != last.reference) {
+    const unsigned char* in = at(Section::MeaningStream, reference & ((1u << kMeaningOffsetBits) - 1));
+    const unsigned char* const end = in + (reference >> kMeaningOffsetBits & ((1u << kMeaningLengthBits) - 1));
+    std::uint32_t previous = *at(Section::MeaningStarts, reference >> kMeaningStateShift);
+    const unsigned char* const text = at(Section::MeaningText, 0);
+    char* o = last.text;
+    for (; in < end; ++in) {
+      const std::uint32_t byte = *in;
+      const std::uint32_t entry = read32(at(Section::MeaningEntries, read32(at(Section::MeaningBase, previous)) + byte));
+      previous = byte;
+      std::memcpy(o, text + (entry >> kMeaningPieceBits), kMeaningCopyBytes);
+      o += entry & ((1u << kMeaningPieceBits) - 1);
+    }
+    *o = ';';
+    o += reference >> kMeaningSemicolonShift & 1;
+    *o = '\0';
+    last.reference = reference;
+  }
+  std::memcpy(out, last.text, kMeaningBytes);
+}
 
 ClassRecord dictionaryClass(const std::uint16_t index) { return read<ClassRecord>(Section::Classes, index); }
 
@@ -322,10 +353,6 @@ std::pair<latin::Age, latin::Frequency> inflectionLabels(const std::uint16_t des
     *saved = {sImage, description, record.ending, record.age, record.frequency};
   return {record.age, record.frequency};
 }
-
-Addon addon(const std::uint16_t id) { return id < addonCount() ? decodeAddon(*sImage, id) : Addon{}; }
-
-std::span<const Addon> addonsOf(const latin::AddonKind kind) { return sImage->addonsByKind[std::to_underlying(kind)]; }
 
 const HeaderRecord& header() { return sImage->header; }
 

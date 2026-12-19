@@ -5,6 +5,7 @@
 #include "facts.hpp"
 #include "parse/change_capacity.hpp"
 #include "search/addon_readings.hpp"
+#include "search/addons.hpp"
 #include "search/relationship_image.hpp"
 #include "trace.hpp"
 
@@ -98,7 +99,7 @@ void setChange(Work& out, Reading& r, const Change& c);
 [[nodiscard]] inline bool foundOrTrimmed(const Work& out) { return out.count != 0 || out.trimmed; }
 void fillFromImage(Work& out, Match& match, std::string_view spelling, const rel::Result& reading);
 void addDictionaryReadings(Work& out, std::string_view spelling, bool (*accept)(const Reading&) = nullptr);
-void prependAddon(Work& out, int first, const rel::Addon& addon);
+void prependAddon(Work& out, int first, const addons::Addon& addon);
 void addAddonReading(Work& out, std::string_view word, const Reading& r, std::uint8_t orthLength,
                      std::uint16_t inflection, std::uint16_t addon, std::uint16_t secondAddon);
 
