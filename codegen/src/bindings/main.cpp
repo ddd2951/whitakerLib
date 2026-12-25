@@ -15,7 +15,7 @@ namespace {
 [[nodiscard]] bool current(const char* const path, const std::string_view text) {
   if (util::fileCurrent(path, text))
     return true;
-  std::cerr << path << " is stale: it differs from what whitaker.hpp's tags generate\n";
+  std::cerr << path << " is stale: build write_bindings\n";
   return false;
 }
 
@@ -23,7 +23,7 @@ namespace {
 
 int main(const int argc, char** const argv) {
   if (argc != 2 || (std::string_view(argv[1]) != "--write" && std::string_view(argv[1]) != "--check")) {
-    std::cerr << "bindings: needs one option, --write or --check\n";
+    std::cerr << "gen_bindings: needs one option, --write or --check\n";
     return 2;
   }
   const bool write = std::string_view(argv[1]) == "--write";

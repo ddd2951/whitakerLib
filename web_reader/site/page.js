@@ -196,10 +196,9 @@ const activeOverlay = () => document.querySelector('.overlay[open]');
 // NOTE: The optional windows and the setting each needs (head.js); turned off while one is shown, back to the text.
 const NEEDS = { trace: 'trace-build', stats: 'trace-build', sentence: 'sentence-build' };
 const available = id => !NEEDS[id] || document.documentElement.hasAttribute(`data-${NEEDS[id]}`);
-for (const option of new Set(Object.values(NEEDS)))
-  $(option).addEventListener('change', e => {
-    if (NEEDS[current] === option && !e.target.checked) showWindow('text');
-  });
+$('trace-build').addEventListener('change', e => {
+  if (NEEDS[current] === 'trace-build' && !e.target.checked) showWindow('text');
+});
 
 async function selectEntry(id) {
   if (!library) return;

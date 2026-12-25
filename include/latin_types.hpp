@@ -26,7 +26,7 @@ struct Limit {
 struct Slot {
   unsigned byte{}, shift{};
 };
-// NOTE: An array, not a pointer: a pointer to a literal cannot be an annotation's value.
+// INFO: I tried const char* first, but GCC 16 does not take it in an annotation, so I made it an array.
 struct Words {
   char token[9]{};
 };

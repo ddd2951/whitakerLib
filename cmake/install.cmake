@@ -17,16 +17,8 @@ write_basic_package_version_file(
 )
 
 install(TARGETS whitaker EXPORT WhitakerTargets)
-install(FILES
-    include/dictionary_form_capacity.hpp
-    include/latin_describe.hpp
-    include/latin_generated.hpp
-    include/latin_types.hpp
-    include/whitaker.hpp
-    include/word_source_config.hpp
-    bindings/c/whitaker.h
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-)
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES bindings/c/whitaker.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/whitaker.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 # NOTE: The EUPL requires its text with every copy. Whitaker's notice covers the data.
 install(FILES LICENSE data/source/LICENCE.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/whitaker)

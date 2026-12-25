@@ -3,7 +3,8 @@
 'use strict';
 (() => {
   const html = document.documentElement;
-  const OPTIONAL = { 'trace-build': ['trace', 'stats'], 'sentence-build': ['sentence'] };
+  // NOTE: Sentence is off for now: 'sentence-build': ['sentence'] here and its box in Settings bring it back.
+  const OPTIONAL = { 'trace-build': ['trace', 'stats'] };
   const WINDOWS = ['text', 'input', 'api', 'settings'];
   for (const [option, windows] of Object.entries(OPTIONAL)) {
     let on = false;

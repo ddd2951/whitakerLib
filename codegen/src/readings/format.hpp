@@ -104,6 +104,11 @@ consteval std::string text() {
          "  return static_cast<std::uint8_t>(std::to_underlying(r.part) << 1 | (r.hasChange ? 1 : 0));\n}\n"
          "[[nodiscard]] constexpr Part headPart(const std::uint8_t head) noexcept { return Part(head >> 1 & 15); }\n"
          "[[nodiscard]] constexpr bool headChange(const std::uint8_t head) noexcept { return (head & 1) != 0; }\n";
+  unsigned largest = 0;
+  for (const auto f : nonstatic_data_members_of(^^latin::Analysis, kContext))
+    largest = std::max(largest, maximum(type_of(f), f));
+  out += "// INFO: The largest value any field of Analysis holds.\ninline constexpr unsigned kGrammarMaximum = " +
+         decimal(largest) + ";\n";
   for (const auto e : enumerators_of(^^latin::Part)) {
     const auto part = extract<latin::Part>(e);
     if (util::valueOf(e) * 2 + 1 > 255)

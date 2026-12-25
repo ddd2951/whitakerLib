@@ -464,6 +464,8 @@ static_assert(sizeof(Reading) == 8);
 }
 [[nodiscard]] constexpr Part headPart(const std::uint8_t head) noexcept { return Part(head >> 1 & 15); }
 [[nodiscard]] constexpr bool headChange(const std::uint8_t head) noexcept { return (head & 1) != 0; }
+// INFO: The largest value any field of Analysis holds.
+inline constexpr unsigned kGrammarMaximum = 13;
 [[nodiscard]] constexpr bool packGrammar(const Analysis& a, std::uint8_t out[3]) noexcept {
   out[0] = out[1] = out[2] = 0;
   switch (a.part) {

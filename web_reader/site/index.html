@@ -56,18 +56,16 @@
     books. Your texts and where you were in them are remembered. Everything you read and look up stays in your
     browser. Only a book you fetch comes from Perseus.</p>
     <p>You get every reading a word can have, the site doesn’t pick one for you. The popup also shows the dictionary
-    form, like <i>amo, amare, amavi, amatus</i>. Sentence, an early experiment in Settings, lets you link words, like
-    a verb and its subject, and the readings that can’t go together drop out. A bit like a small sudoku.</p>
+    form, like <i>amo, amare, amavi, amatus</i>.</p>
     <p>The same dictionary runs on a Kindle from 2015 with the
     <a href="https://github.com/ddd2951/whitakerLib-kindle">KOReader plugin</a>, so you can take it with you. The
     <a href="https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/">Firefox extension</a> lets you look
     up words on any site, offline too.</p>
     <p>Underneath it all is a C++ library, built as a reimplementation of William Whitaker’s WORDS. The
-    <a href="https://github.com/ddd2951/whitakerLib#c-python-and-javascript">C, Python and JavaScript bindings</a> are
+    <a href="https://github.com/ddd2951/whitakerLib/blob/main/docs/api.md">C, Python and JavaScript bindings</a> are
     generated from the C++
     <a href="https://github.com/ddd2951/whitakerLib/blob/main/codegen/README.md">using reflection</a>,
-    so they never drift apart. Sentence works across them too, a rule in JavaScript works together with the ones in
-    C++. Python is on <a href="https://pypi.org/project/whitakerlib/">PyPI</a> and JavaScript on
+    so they never drift apart. Python is on <a href="https://pypi.org/project/whitakerlib/">PyPI</a> and JavaScript on
     <a href="https://www.npmjs.com/package/whitakerlib">npm</a>.</p>
     <p>To get here I compared 4.66 million lookups across 102 Latin books with WORDS,
     <a href="https://github.com/ddd2951/whitakers-words/tree/combined_fixes">with my fixes to it</a>, until every
@@ -223,8 +221,7 @@
   <button id="trace-all" type="button" disabled>the whole text</button>
   <a id="trace-back" href="#text" hidden></a></p>
   <p class="dim">If you don’t know where to start, try <a id="trace-example"
-  href="#trace"><i>simplicissimus</i></a>. He is the
-  <a href="https://github.com/ddd2951/whitakerLib#inside">example in the README</a> too.</p>
+  href="#trace"><i>simplicissimus</i></a>.</p>
   <div id="trace-view" class="debug-view"></div>
 </fieldset>
 
@@ -259,10 +256,6 @@
   <p><label><input type="checkbox" id="trace-build"> Enable trace build</label></p>
   <p class="dim">Loads a separate build of the library with tracing enabled (3.1 MB). Makes Trace and Statistics
   available.</p>
-  <p><label><input type="checkbox" id="sentence-build"> Enable Sentence</label></p>
-  <p class="dim">Loads the Sentence build (3.1 MB). Adds the Sentence window, and lets the word popup keep or exclude a
-  reading and link the word to others in its sentence.</p>
-  <p class="sentence-warning">Experimental. Use it to test the rules, not to depend on it for a reading.</p>
   <p class="dim">Settings and texts are saved in this browser.</p>
   <p><button id="clear-library" type="button" disabled>Clear Your Library</button></p>
   <p id="library-settings-status" class="dim" role="status"></p>

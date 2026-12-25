@@ -4,38 +4,42 @@
 [![PyPI](https://img.shields.io/pypi/v/whitakerlib)](https://pypi.org/project/whitakerlib/)
 [![npm](https://img.shields.io/npm/v/whitakerlib)](https://www.npmjs.com/package/whitakerlib)
 
-A Latin word lookup written in C++, built as a reimplementation of William
-Whitaker's WORDS. Give it a word, and it gives back its readings, with the
-dictionary word, the meaning and the grammar of the form. I don't want the
-computer to translate Latin. I want it to understand its structure.
+whitakerLib is a Latin word lookup written in C++. It started as a training
+project. I reimplemented William Whitaker's WORDS to see how fast I could
+make it and how little space it would need.
 
+- **Readings.** Give it a word, and it gives back its possible readings, each
+  with the dictionary word, the meaning and the grammar of the form.
 - **Speed.** On my desktop, looking up words and decoding every reading took
   under a microsecond per word on one thread in the 102-book test.
 - **Small.** The library file (`libwhitaker.so`) is about 3.3 MB.
-- **Fully offline.** Everything it knows is inside it. No server, no account,
-  no download after the first.
-- **Private.** Nothing you look up leaves your device, and I can't see what you
-  read.
-- **Checked.** Verified against WORDS across all 102 books, down to the grammar
-  and order of its answers. WORDS' guesses at unknown words are left out. The
-  library doesn't guess, and guessing is left to what's built on top, where it
-  can be marked as a guess.
-- **[Try it in your browser](https://ddd2951.github.io/whitakerLib/)**, in the
-  [web reader](#the-web-reader).
-- **[Install the Firefox extension](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/)**,
-  an offline Latin dictionary.
+- **Offline and private.** The dictionary is built in. Nothing you look up
+  leaves your device, and I can't see what you read.
+- **Checked.** I compared the readings with WORDS across 102 books, down to
+  the grammar and order of the answers. If the library doesn't know a word,
+  it doesn't guess.
 
-How it's built is in [`codegen/README.md`](codegen/README.md), which also holds
-benchmarks of the library.
+| Read Latin | Use the library | About the project |
+|---|---|---|
+| **[Try the web reader](https://ddd2951.github.io/whitakerLib/)** | [Build and install](#build) | [Accuracy and the 102 books](#accuracy-and-the-102-books) |
+| [About the web reader](#the-web-reader) | [API and examples](docs/api.md) | [Contributing](#contributing) |
+| [Kindle and Firefox](#kindle-and-firefox) | [Benchmarks](codegen/README.md#lookup-benchmarks) | [Other projects](#other-cool-projects-in-the-whitaker-ecosystem) |
 
-Jump to [Web reader](#the-web-reader) · [Build](#build) ·
-[Accuracy and the 102 books](#accuracy-and-the-102-books) · [Limitations](#limitations) ·
-[Sentence](#sentence) · [API](#api) ·
-[Other projects](#other-cool-projects-in-the-whitaker-ecosystem)
+## Arma virumque cano
 
-I started by trying to read Latin the way Whitaker did. Now I want to find the
-places where the readings can be better, [one word at a
-time](#changes-to-words-words).
+The first three words of the *Aeneid*. This is how the library reads them.
+
+- **arma** is "arms, weapons", as nominative, vocative or accusative plural,
+  or the imperative of *armo*, "arm!"
+- **virumque** loses the tackon *-que*, "and", leaving *virum*, read as *vir*,
+  "man, hero", alongside *virus* and the old genitive plural of
+  *vis*, "strength".
+- **cano** is "I sing", but also the dative or ablative of *canus*, "gray hair,
+  old age", of *canum*, "wicker basket", and of the adjective *canus*,
+  "white, hoary".
+
+So is Virgil singing of arms and the man, or telling you to arm the man
+for the wicker basket?
 
 ## The web reader
 
@@ -54,28 +58,19 @@ The library gives me the readings of a word, and does it fast enough to look up
 a 30,000-word book in less than a frame, in WebAssembly on my PC. The reader
 shows me which words are unknown and when readings were left out.
 
-When I read Latin, I don't just want to know what a word could mean. I also want
-to know why it can't mean something else. In Sentence, I can link words together
-and have the rules remove readings that no longer fit. The choice of which words
-to link is still mine.
-
 I also use the reader when working on the library. The API window gives me the
 C++, C, Python and JavaScript calls for a word. With the trace build enabled in
 Settings, I can see what the library did to find its readings, or look at the
 statistics for a whole book.
 
-## Built with whitakerLib
-
-Besides the web reader, it's in two other places.
+## Kindle and Firefox
 
 - **Kindle and other e-readers.**
   [whitakerLib-kindle](https://github.com/ddd2951/whitakerLib-kindle) is a
   KOReader plugin. Tap a word in your book to see its readings, offline.
-- **Firefox.**
-  [whitakerLib-firefox](https://github.com/ddd2951/whitakerLib-firefox) is an
-  extension, [on
-  addons.mozilla.org](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/).
-  Double-click a Latin word on a page to see its readings, offline.
+- **Firefox.** [Install the extension](https://addons.mozilla.org/firefox/addon/offline-latin-dictionary/)
+  and double-click a Latin word on a page to see its readings.
+  [Source on GitHub](https://github.com/ddd2951/whitakerLib-firefox).
 
 <img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/built-with-whitakerlib.gif" width="720" alt="The same word,
 virumque in the Aeneid, looked up three ways: clicked in the web reader,
@@ -86,11 +81,12 @@ double-clicked in Firefox and tapped on a Kindle, each showing its readings">
 To use it from Python, `pip install whitakerlib`. From JavaScript, `npm install
 whitakerlib`.
 
-If you want it in your own tool, this is all it takes.
+The [API documentation](docs/api.md)
+shows the same lookup in C++, C, Python and JavaScript.
 
-Tested on Linux only. It needs CMake 3.21, GCC 15 or Clang 20 (for `#embed`
-in C++, with its offset parameter). Callers use C++23 and `whitaker.hpp`, or C11
-and `whitaker.h`.
+To build the library you need CMake 3.21 or newer and GCC 15 or Clang 20
+for `#embed` with its offset parameter. Callers use C++23 and `whitaker.hpp`,
+or C11 and `whitaker.h`.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -105,249 +101,20 @@ find_package(Whitaker CONFIG REQUIRED)
 target_link_libraries(your_target PRIVATE Whitaker::whitaker)
 ```
 
-## Arma virumque cano
-
-The first three words of the *Aeneid*. This is how the library reads them.
-
-- **arma** is "arms, weapons", as nominative, vocative or accusative plural,
-  or the imperative of *armo*, "arm!"
-- **virumque** loses the tackon *-que*, "and", leaving *virum*, read as *vir*,
-  "man, hero", alongside *virus* and the old genitive plural of
-  *vis*, "strength".
-- **cano** is "I sing", but also the dative or ablative of *canus*, "gray hair,
-  old age", of *canum*, "wicker basket", and of the adjective *canus*,
-  "white, hoary".
-
-So as far as single words go, Virgil might be singing of arms and the man, or
-telling you to arm the man for the wicker basket. Or for old age. Or for the
-white one. *cano* won't say which, so the library gives you all of them.
-
-Choosing between readings is left to what is on top. [Sentence](#sentence) is
-my exploration of how that is done through exclusions.
-
-## Inside
-
-From WORDS' files to a reading, in five steps.
-
-1. `codegen` reads WORDS' four files: DICTLINE, INFLECTS, UNIQUES and ADDONS.
-2. It expands every stem with every ending it takes, into the readings WORDS
-   would give.
-3. It packs them into the image, and checks the image's lookup against the
-   expansion on every spelling.
-4. At run time, `analyze()` looks each word up in the image, and runs WORDS'
-   passes (add-ons, syncope, respellings) for what the image alone can't answer.
-5. `detail()` decodes a reading only when you ask for it.
-
-The web reader shows step 4 at work. Turn on the trace build in Settings, and
-Trace shows the lookup passes in order and what each found. Below,
-*simplicissimus*, "the simplest", looks for where he belongs. Five passes don't
-know him, until the prefixes and suffixes pass finds him as the superlative of
-*simplex*.
-
-<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/simplicissimus.gif" width="720" alt="The lookup trace of
-simplicissimus: five passes find nothing, then the prefixes and suffixes pass
-finds the superlative of simplex">
-
-[`codegen/README.md`](codegen/README.md) describes steps 1 to 3, and why some of
-the work stays at run time. `src/whitaker.cpp` is where step 4 starts, with
-WORDS' passes in WORDS' order.
+The lookup image is checked in. How it's made and checked is in
+[the code generator documentation](codegen/README.md).
 
 ## Accuracy and the 102 books
 
 Why 102 books? First it was because I thought 100 books sounded like a lot, and
 then later I added a few books as I read them.
 
-I still think 102 books is too few. When I added *Homerus*, it also changed the
-readings of *Homeritae*, a people in Arabia. The word appears twice in the 102
-books, both times in Pliny. Without Pliny, I wouldn't have seen that change.
-
-0.4.1 is the last version compared with the Ada WORDS program, built using the
-same data. The raw comparison gives **99.58% exact agreement**
-across 4,663,396 word occurrences in [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books).
-The differences are 19,665 guesses that whitakerLib leaves out of the core
-library and three occurrences of *pilula* and *seconda*, where WORDS drops its
-answer when its parse arrays fill and whitakerLib returns readings. The
-comparison and how to reproduce it are in
-[whitakerLib-supplemental](https://github.com/ddd2951/whitakerLib-supplemental).
-
-## Limitations
-
-- **One word at a time.** It reads words, not sentences, and doesn't translate.
-  The library gives you the possible readings of a word. If you want to rule
-  some of them out based on the sentence, you can write your own rules in C++,
-  C, Python or JavaScript.
-- **It knows the words WORDS knows**, with the changes listed in [Changes to
-  WORDS' words](#changes-to-words-words). A word it doesn't know gets no
-  reading, not a guess.
-- **It reads Latin as WORDS does.** I've tried to keep the way WORDS handles
-  spelling, *j* and *v*, macrons and capitals. The differences are listed under
-  [How a word is read](#how-a-word-is-read).
-
-## Sentence
-
-Sentence is something I've been experimenting with lately. It's still early, but
-I've had a lot of fun building it. I wanted to see how many readings I could
-rule out just by looking at how the words in a sentence relate to each other.
-Take Caesar's opening line.
-
-*Gallia est omnis divisa in partes tres*
-
-*Gallia* could be nominative, vocative or ablative. If I link *Gallia* as the
-subject of *est*, I know it has to be nominative. I don't need to keep the other
-readings around, so I let the rule remove them.
-
-Hints are me trying to do it the other way round. Given a verb, can I find the
-words that could be its subject?
-
-Then there's Guide me, which suggests the best hint to start from. Rules, hints
-and Guide me are all still at a very early stage.
-
-My long-term plan is to make something like a soft version of sudoku with it.
-The goal is not to have it translate for you, but to apply the rules and do
-the bookkeeping. To put it plainly, if something can be worked out from a set
-rule, I don't want to do the bookkeeping. I want to make the decision.
-
-The rules come from Johannes Sager's [*Tabulae in grammaticam Thomae
-Linacri*](https://doi.org/10.3931/e-rara-2100) (Basel, 1560). It's a small
-schoolbook with around thirty rules for how Latin words go together. I've only
-got through a few of them so far.
-
-You can try Sentence under Settings in the web reader. I don't plan to put the
-rules or hints in the library itself. The library gives you the readings and a
-way to link them. I'd like someone writing Python to be able to use a rule
-written in C++, or the other way round.
-
-Ideally, a rule should be something you can sit down and write in 20–30 lines of
-code.
-
-## Changes to WORDS' words
-
-My plan is to slowly keep fixing issues I see in the WORDS data. There won't
-be any mass or bulk fixes. First, it's not that fun, and second, it takes me a
-lot of time to fix a word.
-
-Take the first word I changed, *Homerus*, from *Homerus est dictus fons
-poëtarum*. Sager uses this sentence to test one of his rules, so it's one of
-the sentences in my offline regression tests. I try to use the sentences he
-gives as examples.
-
-*Homerus* wasn't recognized at all, and written in lowercase it was read as an
-upper arm, which is a rather strange fountain of poets.
-
-To fix it, I first look at what the library returns. Then I look for an entry
-in the data files, or whether a reading was dropped. Here there simply was no
-entry for *Homerus*. The next question is how other people's names are
-handled. I took Cicero as my model:
-
-```
-Noun · 3rd declension
-Cicero, Ciceronis
-Cicero; (gens Tullia cognomen; M. Tullius Cicero, Roman orator and statesman);
-masculine, singular: nominative, vocative
-```
-
-and matched it with the help of Lewis & Short:
-
-```
-Noun · 2nd declension
-Homerus, Homeri
-Homer; (Greek epic poet, author of the Iliad and the Odyssey);
-masculine, singular: nominative
-```
-
-Then come the regression tests. Over all 102 books, I check which words the
-change affects, which can take a while. Luckily gen prints the words that
-changed and where. For *Homerus*, Pliny's *Homeritae*, unknown before in both
-the library and WORDS, now read as Homer, which it isn't. They're a people in
-Arabia. So they got an entry too, checked the same way, and then *Homerus*
-could be the subject.
-
-If a change introduces an incorrect reading elsewhere, the fix isn't mature
-enough. A fix has to take care of the regressions it makes. So my plan is
-mostly to fix the words that make my sentences fail, as I explore.
-
-Every change is in
-[WORDS_CHANGES.md](https://github.com/ddd2951/whitakerLib-supplemental/blob/main/words-data/WORDS_CHANGES.md),
-with when, why and how it was found. The WORDS data will be corrected in small
-commits, so if you need the exact same output each time, pin a version.
-
-## Why?
-
-whitakerLib started as a training project. I wanted to see how fast I could make
-a Latin word lookup and how little space it would need.
-
-I'm no Latin expert, so a lot of my time went into trying to understand why
-Whitaker did things the way he did. The further I got, the more I liked the way
-he'd approached Latin.
-
-Along the way I found and fixed 19 bugs in Ada WORDS. I sent some of them
-upstream, and they've been merged. Two of them were crashes I ran into while
-testing the books, on *unietvicensimae* in Tacitus and *decimestres* in
-Ammianus. The others were mostly readings that WORDS lost, repeated or got
-wrong.
-
-I used [my own build with all 19
-fixes](https://github.com/ddd2951/whitakers-words/tree/combined_fixes) for the
-comparison. I've written up [the fixes
-here](https://github.com/ddd2951/whitakerLib-supplemental/blob/main/README.md#words-as-compared-against).
-
-What I find fun about the project now is that I can spend an evening reading a
-Latin grammar book from 1560 and the next evening trying to make some of it work
-in C++.
-
-## API
-
-The project is pre-1.0 and its ABI is not frozen.
-`include/whitaker.hpp` is C++23, and it opens with what every call promises.
-
-```cpp
-whitaker::Result result;
-if (whitaker::analyze(result, "amoque") != whitaker::Status::ok)
-  return 1;
-const whitaker::WordId word{0};
-for (std::size_t r = 0; r < whitaker::readingCount(result, word); ++r) {
-  const whitaker::ReadingDetail detail = whitaker::detail(result, word, r);
-  // detail.dictionaryWord, detail.meaning, detail.form.grammar, detail.form.stemSpelling, ...
-}
-```
-
-The data is plain data and the functions are free functions. `Result` is the one
-owner, holding a batch's words and readings, and everything else reads it. A word
-is a `WordId`, its place in the result. `detail()` decodes a reading only when
-you ask, into its dictionary word, its form (stem, ending and grammar), its
-meaning and add-ons. `stems()`, `dictionaryForm()` and `rows()` give the rest.
-Grammar values are named in the reader's words (`Case::nominative`), and
-`label()` gives one as text.
-
-### How a word is read
-
-- ASCII only, unless the call is told `Marks::folded`. Then long marks, breves,
-  diaereses, accents and the ligatures æ and œ are read as plain letters first
-  (*amō* as *amo*, *poëta* as *poeta*). By default a word is read as written.
-- Case-insensitive, and `j` folds with `i` and `v` with `u`, except in Roman
-  numerals and, as in WORDS, in the syncope pass. As in WORDS, spelling changes
-  (*ymago* for *imago*) are only tried on a word that doesn't start with a
-  capital.
-
-### C, Python and JavaScript
-
-Codegen generates all three from the C++ API, with the same calls and fields by
-the same names, and gen fails if any of them is out of date with it. The web
-reader's API window shows each. Python is `pip install whitakerlib`, and
-JavaScript is `npm install whitakerlib`.
-
-The bindings may still change before 0.5.0.
-
-### Build options
-
-The options are `WHITAKER_SANITIZE` (ASan and UBSan), `WHITAKER_BUILD_PYTHON` (needs
-pybind11), and `WHITAKER_INSTALL` and `WHITAKER_WERROR`, which are on when
-whitakerLib is the top-level project and off under `add_subdirectory()`.
-
-`bindings/c`, `bindings/python` and `bindings/js` are generated from the header,
-and `web_reader/` and `bindings/js` are built with Emscripten (`emcmake cmake`).
-`examples/cpp` reads on several threads and compares them with one thread, and
-`examples/c` prints every reading of the words given.
+I compared whitakerLib 0.4.1 with [my build of Ada WORDS](https://github.com/ddd2951/whitakers-words/tree/combined_fixes)
+using the same data. The readings agreed exactly for 99.58% of 4,663,396
+word occurrences in [102 Latin books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books).
+All but three differences were guesses at unknown words, which whitakerLib
+leaves out. You can [reproduce the comparison](https://github.com/ddd2951/whitakerLib-supplemental)
+and [follow the changes to the data](https://github.com/ddd2951/whitakerLib-supplemental/blob/main/words-data/WORDS_CHANGES.md).
 
 ## Contributing
 
@@ -359,8 +126,6 @@ the page is enough.
 can understand it. I'm not strict on style either. If you know a cool trick,
 show me. How you got there doesn't matter, AI included, as long as you
 understand the change you're sending.
-
-## Are you good at Latin?
 
 I'm actively looking for somebody really into Latin to work on this together. If
 it sounds like something for you, you can reach me at the email on my [GitHub
@@ -388,20 +153,11 @@ Whitaker ecosystem that I think are worth mentioning.
 
 ## Data and licence
 
-The data is from Colonel William Whitaker's WORDS, revision `1f2f0fb0867a`
-(2026-08-26) of
-[`mk270/whitakers-words`](https://github.com/mk270/whitakers-words), the files
-`DICTLINE.GEN`, `INFLECTS.LAT`, `UNIQUES.LAT` and `ADDONS.LAT`, with
-whitakerLib's changes to them. That version is in `words-data/` of
-[whitakerLib-supplemental](https://github.com/ddd2951/whitakerLib-supplemental/tree/main/words-data),
-still under Whitaker's notice. The files are not shipped here.
-`data/source/MANIFEST.sha256` holds their hashes and
-[`codegen/README.md`](codegen/README.md) says how to fetch them, which only
-regenerating the image needs.
-
-`data/whitaker.dat`, the image, is checked in, so a build cannot change it
-silently. [`codegen/README.md`](codegen/README.md) says how it is made and
-checked.
+The data comes from Colonel William Whitaker's WORDS,
+[revision `1f2f0fb0867a`](https://github.com/mk270/whitakers-words/tree/1f2f0fb0867a),
+with [whitakerLib's changes](https://github.com/ddd2951/whitakerLib-supplemental/tree/main/words-data).
+The hashes of the files used to build the image are in
+[`data/source/MANIFEST.sha256`](data/source/MANIFEST.sha256).
 
 The library is under the European Union Public Licence v. 1.2 (`LICENSE`).
 The WORDS data is a separate work under Whitaker's notice

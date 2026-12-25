@@ -1,5 +1,5 @@
-// INFO: Stage 1 of gen. Counts WORDS' four files as source::load frames them and writes
-//  include/word_source_config.hpp.
+// INFO: Stage 1 of gen. Counts WORDS' four files as source::load frames them, for
+//  include/word_source_config.hpp, which is written (--write) or compared (--check).
 #include "source/file.hpp"
 #include "util/file_load.hpp"
 #include "util/file_write.hpp"
@@ -66,7 +66,10 @@ template <typename R> std::expected<std::string, std::string> block() {
 
 } // namespace
 
-int main() {
+int main(const int argc, char** const argv) {
+  const std::string_view mode = argc == 2 ? argv[1] : "";
+  if (mode != "--check" && mode != "--write")
+    return 2;
   std::string text{"#pragma once\n\n#include <cstddef>\n\n"
                    "// INFO: Written by codegen/stages/source_index from WORDS' four files in data/source/.\n"
                    "namespace whitaker::word_source {\n"};
@@ -82,5 +85,10 @@ int main() {
     text += "\n" + *counts;
   }
   text += "\n} // namespace whitaker::word_source\n";
-  return util::fileWrite(kOutput, text) ? 0 : 1;
+  if (mode == "--write")
+    return util::fileWrite(kOutput, text) ? 0 : 1;
+  if (util::fileCurrent(kOutput, text))
+    return 0;
+  std::println(stderr, "{} is stale: build write_source_index", kOutput);
+  return 1;
 }
