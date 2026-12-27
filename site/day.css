@@ -1,0 +1,17 @@
+/* INFO: By day, on paper. day_or_night.js says when, and without it the system does. */
+:root {
+  color-scheme: light;
+  --bg: #f7f2e7;
+  --panel: #fffdf8;
+  --fg: #222;
+  --soft: #6b6458;
+  --soft-text: #6b6458;
+  --rule: #ddd6c8;
+  --accent: #7a4e24;
+  --on-accent: #fffdf8;
+  --link: #1d5c86;
+  --part: #7a4e24;
+  --unknown: #b3261e;
+  --select: #e8dcc2;
+  --select-fg: #222;
+}

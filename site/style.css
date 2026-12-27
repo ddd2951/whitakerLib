@@ -1,0 +1,776 @@
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font: 15.5px/1.5 "JetBrains Mono", ui-monospace, monospace;
+  /* INFO: A tap is a tap at once, with no wait for a second one. */
+  touch-action: manipulation;
+}
+
+::selection {
+  background: var(--select);
+  color: var(--select-fg);
+}
+
+a { color: var(--link); }
+p { margin: 0 0 0.8em; }
+
+h1 {
+  display: inline;
+  font-size: 1em;
+  font-weight: normal;
+}
+
+.dim { color: var(--soft-text); }
+
+button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--soft);
+  border-radius: 0;
+  padding: 0 0.6ch;
+  cursor: pointer;
+}
+
+button:hover { border-color: var(--accent); }
+.w, .site-text { cursor: pointer; }
+.w:hover { color: var(--link); }
+.w.unknown { color: var(--unknown); }
+
+.w.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (max-width: 600px) {
+  body { font-size: 14px; }
+}
+
+/* INFO: The page fills the window and never scrolls itself. Only the text and the sides do. */
+.site-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.site-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 1ch;
+  padding: 0.4em 1ch;
+  border-bottom: 1px solid var(--rule);
+}
+
+.site-title {
+  margin-right: auto;
+  color: var(--accent);
+}
+
+.site-buttons {
+  display: flex;
+  gap: 1ch;
+}
+
+.site-screen button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.site-hold { position: relative; }
+
+.site-menu {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 0.4em);
+  right: 0;
+  width: max-content;
+  min-width: 24ch;
+  max-width: 70vw;
+  padding: 0.4em 1.5ch 0.6em;
+  border: 3px solid var(--accent);
+  background: var(--panel);
+}
+
+.site-strip .site-menu {
+  top: 0;
+  right: auto;
+  left: calc(100% + 1ch);
+}
+
+/* INFO: On a phone there is no room beside the button, so the menu hangs under the whole bar. */
+@media (max-width: 600px) {
+  .site-top { position: relative; }
+  .site-top .site-hold { position: static; }
+
+  .site-top .site-menu {
+    top: 100%;
+    right: 1ch;
+    max-width: calc(100% - 2ch);
+  }
+}
+
+.site-menu .head { color: var(--accent); }
+
+.site-menu button {
+  display: block;
+  margin-top: 0.4em;
+  text-align: left;
+}
+
+.site-menu .site-buttons > :first-child { margin-right: auto; }
+
+.site-menu textarea {
+  display: block;
+  width: 60ch;
+  max-width: 100%;
+  height: 10em;
+  margin: 0.4em 0;
+  padding: 0.2em 0.5ch;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--soft);
+  resize: vertical;
+}
+
+.site-menu textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.site-window {
+  position: fixed;
+  z-index: 4;
+  right: 6ch;
+  bottom: 1em;
+  width: 74ch;
+  max-width: calc(100vw - 2ch);
+  max-height: 66dvh;
+  padding: 0.4em 1.5ch 0.6em;
+  border: 3px solid var(--accent);
+  background: var(--panel);
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.site-window > * { flex: none; }
+
+.site-window > .head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--accent);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.window-moved .site-window {
+  left: var(--window-x);
+  top: var(--window-y);
+  right: auto;
+  bottom: auto;
+}
+
+.site-window .rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3em 0.6ch;
+  margin-top: 0.4em;
+}
+
+.site-window .rows:has(> span:first-child) { padding-left: 12.6ch; }
+
+.site-window .rows > span:first-child {
+  flex: none;
+  width: 12ch;
+  margin-left: -12.6ch;
+}
+
+.site-window input { font: inherit; }
+
+.site-window .site-links {
+  gap: 0 2ch;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  margin-top: 0.4em;
+}
+
+@media (max-width: 90ch) {
+  .site-window { right: 1ch; }
+}
+
+.site-slot {
+  min-height: 4.6em;
+  padding: 0.2em 1ch 0.5em;
+  border: 1px solid var(--soft);
+  background: var(--bg);
+}
+
+.site-slot.chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: pointer;
+}
+
+.site-slot .site-part {
+  display: inline-flex;
+  gap: 0;
+  margin: 0.3em 0.6ch 0 0;
+  padding: 0;
+  background: var(--panel);
+}
+
+.site-slot .site-part > * {
+  padding: 0 0.6ch;
+  background: none;
+}
+
+.site-window > .site-slot {
+  min-height: 3.6em;
+  margin-top: 0.4em;
+}
+
+/* INFO: Only the parts scroll, so the card and what it fits stay in sight. */
+.site-window > .site-parts {
+  flex: 1 1 8em;
+  min-height: 8em;
+  margin-top: 0.6em;
+  padding-top: 0.2em;
+  overflow-y: auto;
+  border-top: 1px solid var(--rule);
+}
+
+.site-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.site-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  padding: 0.5em 0.5ch;
+  border-right: 1px solid var(--rule);
+}
+
+.site-strip button {
+  width: 100%;
+  min-width: 4ch;
+}
+
+.site-strip.site-wide button { text-align: left; }
+
+/* INFO: No scrollbar. How far you are stands by the title. */
+.site-passage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  container-type: size;
+  padding: 1em 2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+
+.site-column {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: baseline;
+}
+
+/* INFO: As a box of its own a word can lose the comma after it to the next line. */
+.site-paragraph > .site-column:not(:has(> .site-gloss)) { display: inline; }
+
+.site-gloss {
+  color: var(--soft-text);
+  font-size: 0.85em;
+  line-height: 1.3;
+}
+
+.site-window input,
+input.site-gloss {
+  padding: 0 0.5ch;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--soft);
+}
+
+.site-window input:focus,
+input.site-gloss:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+input.site-gloss { font-family: inherit; }
+
+.site-sentence {
+  position: relative;
+  margin: 0.6em 0;
+  padding: 0 1.5ch 0.8em;
+  border: 3px solid var(--accent);
+  background: var(--panel);
+}
+
+/* INFO: The words stay at the top while what is under them scrolls. A long sentence scrolls in itself, so most of the
+   screen is for the choices. */
+.site-words {
+  position: sticky;
+  top: -1em;
+  z-index: 2;
+  max-height: 40cqh;
+  margin: 0 -1.5ch;
+  padding: 1.4em 5ch 0.3em 1.5ch;
+  scroll-padding: 1.4em 0 4em;
+  overflow-y: auto;
+  background: var(--panel);
+}
+
+.site-words > .site-column {
+  margin: 0.5em 0.6ch 0.3em;
+  min-height: 3em;
+}
+
+.site-column .wlib-count {
+  position: absolute;
+  z-index: 1;
+  top: -1.4em;
+  right: -0.3ch;
+  color: var(--soft-text);
+  font-size: 0.7em;
+  line-height: 1.5;
+}
+
+.site-column .site-fewer {
+  color: var(--accent);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.site-words > button:first-child {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin-right: -3.5ch;
+}
+
+.site-words > .site-buttons {
+  position: sticky;
+  bottom: -0.3em;
+  z-index: 2;
+  margin-top: 0.8em;
+  background: var(--panel);
+}
+
+.site-words > .site-buttons > button { flex: none; }
+
+/* INFO: While a card asks, the words that answer it are lit and the others fade. */
+.site-held .site-column { opacity: 0.4; }
+.site-held .site-column:has(> .site-land, > .on, > .site-fewer) { opacity: 1; }
+
+.site-screen .site-land {
+  color: var(--select-fg);
+  background: var(--select);
+  box-shadow: 0 0 0 0.2em var(--select);
+  cursor: pointer;
+}
+
+.site-screen .site-ask {
+  display: flex;
+  align-items: baseline;
+  gap: 2ch;
+  width: 100%;
+  margin-top: 0.3em;
+  padding: 0.2em 1ch;
+  text-align: left;
+  border-color: var(--rule);
+  background: var(--bg);
+}
+
+.site-screen .site-ask:hover,
+.site-screen .site-ask.chosen {
+  border-color: var(--accent);
+}
+
+.site-screen .site-ask.sub {
+  width: calc(100% - 3ch);
+  margin-left: 3ch;
+}
+
+.site-ask .name {
+  flex: none;
+  min-width: 12ch;
+  color: var(--accent);
+}
+
+.site-ask .gist {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+  white-space: normal;
+}
+
+.site-ask .dim {
+  flex: none;
+  font-size: 0.85em;
+}
+
+@media (max-width: 600px) {
+  .site-screen .site-ask {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0;
+  }
+
+  .site-ask .gist {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+.site-sentence > .site-card { max-width: none; }
+.site-sentence > .site-card > button:last-child { margin-top: 0.6em; }
+
+.site-links {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0 7ch;
+  align-items: start;
+  line-height: 1.4;
+}
+
+.site-links .head { color: var(--soft-text); }
+
+.site-row {
+  margin-top: 0.4em;
+  padding: 0.2em 1ch 0.4em;
+  border: 1px solid var(--soft);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.site-row:hover,
+.site-row.chosen {
+  border-color: var(--accent);
+}
+
+.site-row.chosen { box-shadow: inset 4px 0 var(--accent); }
+
+.site-row.site-crossed {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.site-row > button {
+  float: right;
+  border: none;
+  padding: 0 0.5ch;
+  color: var(--soft-text);
+}
+
+.site-row > button:hover { color: var(--unknown); }
+.site-row .wlib-part { color: var(--part); }
+.site-row .wlib-grammar { color: var(--link); }
+
+.site-row .wlib-meaning {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 0.6ch;
+}
+
+.site-row .wlib-meaning button {
+  border-color: var(--rule);
+  text-align: left;
+}
+
+.site-row .wlib-meaning button:hover { border-color: var(--accent); }
+
+.site-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.site-lines path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.site-lines path.preview { stroke-dasharray: 5 4; }
+
+.site-lines path.faded {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+@media (max-width: 40em) {
+  .site-links {
+    gap: 0 3ch;
+    font-size: 0.85em;
+  }
+}
+
+.site-card {
+  max-width: 80ch;
+  margin-top: 0.5em;
+  padding: 0.3em 1ch;
+  border: 1px solid var(--soft);
+  background: var(--panel);
+}
+
+.site-card.chosen {
+  border-color: var(--accent);
+  padding-bottom: 0.7em;
+}
+
+.site-card > .head {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  color: var(--accent);
+}
+
+.site-part {
+  display: flex;
+  align-items: baseline;
+  gap: 2ch;
+  margin-top: 0.3em;
+  padding: 0.1em 1ch;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+}
+
+.site-part > button { border: none; }
+.site-part > button:first-of-type { margin-left: auto; }
+
+.site-screen .site-drag,
+.site-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  width: 26ch;
+  padding: 0.5em 1ch 0.6em;
+  text-align: left;
+  line-height: 1.35;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--soft);
+  border-radius: 4px;
+}
+
+/* INFO: The strip under a lifted card is still the card, so it does not flicker with the pointer on its edge. */
+.site-drag:is(:hover, .on)::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 -6px;
+}
+
+.site-drag {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.12s ease-out;
+}
+
+.site-drag .name {
+  color: var(--accent);
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--rule);
+}
+
+.site-screen .site-drag:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+
+.site-screen .site-drag.on {
+  color: var(--fg);
+  background: var(--panel);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  transform: translateY(-5px);
+}
+
+.dragging,
+.dragging-part,
+.dragging-part * {
+  cursor: grabbing;
+}
+
+.site-screen .site-drag.lifted {
+  opacity: 0.3;
+  transform: none;
+}
+
+.dragging .site-sentence { box-shadow: 0 0 0 3px var(--accent); }
+
+.site-ghost {
+  position: fixed;
+  z-index: 9;
+  margin: 0;
+  pointer-events: none;
+  transition: none;
+  border-color: var(--accent);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+}
+
+.site-ghost.settling { transition: transform 0.18s ease-out, opacity 0.18s ease-out; }
+
+.site-lift {
+  cursor: grab;
+  user-select: none;
+}
+
+.site-lift.lifted { opacity: 0.3; }
+
+.site-lift.site-ghost {
+  display: block;
+  padding: 0 0.6ch;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.site-lift.site-ghost > * {
+  display: inline;
+  padding: 0 0.6ch 0 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+}
+
+.site-ghost.out { opacity: 0.4; }
+
+/* INFO: For a finger the hand is one row. Sideways scrolls it, and up lifts a card. */
+@media (pointer: coarse) {
+  .site-panel .rows:has(> .site-drag) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px 0;
+  }
+
+  .site-drag {
+    flex: none;
+    touch-action: pan-x;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-drag,
+  .site-ghost.settling {
+    transition: none;
+  }
+}
+
+.site-panel {
+  padding: 0.4em 1ch;
+  border-top: 1px solid var(--rule);
+}
+
+.site-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1ch;
+}
+
+.site-panel > .site-tabs button:nth-child(4) { margin-left: auto; }
+
+.site-panel .rows {
+  display: flex;
+  margin-top: 0.4em;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.3em 1ch;
+}
+
+.site-panel > :nth-child(2) {
+  height: min(45vh, max(25vh, 16em));
+  padding-top: 0.6em;
+  overflow-y: auto;
+}
+
+.site-panel > .site-peek {
+  height: 3em;
+  padding-top: 0;
+  margin-bottom: -0.4em;
+  overflow: hidden;
+}
+
+.site-peek > .rows {
+  flex-wrap: nowrap;
+  padding: 6px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.site-peek .site-drag { flex: none; }
+
+.site-history > :first-child {
+  position: sticky;
+  top: -0.6em;
+  margin: 0;
+  padding: 0.2em 0 0.4em;
+  background: var(--bg);
+}
+
+.site-screen .site-history > .site-part {
+  padding: 0;
+  gap: 0;
+}
+
+.site-history > .site-part > button:first-child {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.1em 1ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.site-history > .dim { opacity: 0.5; }
+
+.site-terminal > div {
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.site-terminal > :last-child {
+  display: flex;
+  gap: 1ch;
+}
+
+.site-terminal textarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  color: var(--fg);
+  background: none;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  caret-color: var(--accent);
+}

@@ -1,6 +1,6 @@
 name: Pages
 
-# INFO: The web reader (web_reader/), built to WebAssembly as the README says and published with GitHub Pages.
+# INFO: The site (site/), built to WebAssembly and published with GitHub Pages.
 on:
   push:
     branches: [main]
@@ -35,7 +35,7 @@ jobs:
       - name: Install the documentation pages' Markdown
         run: python -m pip install markdown-it-py==4.3.0 mdit-py-plugins==0.7.0
 
-      - name: Build the web reader
+      - name: Build the site
         run: |
           PYTHON="$(command -v python)"
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"

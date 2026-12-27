@@ -19,11 +19,14 @@ make it and how little space it would need.
   the grammar and order of the answers. If the library doesn't know a word,
   it doesn't guess.
 
+The documentation is currently incomplete, but links will be added below as the
+pages are done.
+
 | Read Latin | Use the library | About the project |
 |---|---|---|
 | **[Try the web reader](https://ddd2951.github.io/whitakerLib/)** | [Build and install](#build) | [Accuracy and the 102 books](#accuracy-and-the-102-books) |
-| [About the web reader](#the-web-reader) | [API and examples](docs/api.md) | [Contributing](#contributing) |
-| [Kindle and Firefox](#kindle-and-firefox) | [Benchmarks](codegen/README.md#lookup-benchmarks) | [Other projects](#other-cool-projects-in-the-whitaker-ecosystem) |
+| Solving a sentence | API and examples | [Contributing](#contributing) |
+| [Kindle and Firefox](#kindle-and-firefox) | [Benchmarks](https://ddd2951.github.io/whitakerLib/documentation/codegen/#lookup-benchmarks) | [Other projects](#other-cool-projects-in-the-whitaker-ecosystem) |
 
 ## Arma virumque cano
 
@@ -43,25 +46,23 @@ for the wicker basket?
 
 ## The web reader
 
-The [web reader](https://ddd2951.github.io/whitakerLib/) is for reading whole
-books, not just single words. Click or tap a word to see what it means, its
-dictionary form and its grammar. You can also move through the text with the
-keyboard.
+You can [try it here](https://ddd2951.github.io/whitakerLib/). It opens on Caesar's
+*Gallic War*.
 
-Paste your own Latin, or pick one of the [102
-books](https://github.com/ddd2951/whitakerLib/blob/main/data/booklist.md#books)
-from Perseus. Once you've opened a book, you can read it offline. The reader
-remembers where you left off.
+There isn't any documentation yet, but here are a few examples of what you
+can do with it.
 
-A lot of what I want when reading Latin doesn't belong in the library itself.
-The library gives me the readings of a word, and does it fast enough to look up
-a 30,000-word book in less than a frame, in WebAssembly on my PC. The reader
-shows me which words are unknown and when readings were left out.
+### Playing a card
 
-I also use the reader when working on the library. The API window gives me the
-C++, C, Python and JavaScript calls for a word. With the trace build enabled in
-Settings, I can see what the library did to find its readings, or look at the
-statistics for a whole book.
+<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/playing-a-card.gif" width="720" alt="Playing the subject and agreement cards on Seneca">
+
+### Making a card
+
+<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/making-a-card.gif" width="720" alt="Making an accusativeSubject card and playing it on Cicero">
+
+### The Terminal
+
+<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/underneath-the-cards.gif" width="720" alt="Restricting lapidea to the nominative in the Terminal">
 
 ## Kindle and Firefox
 
@@ -81,8 +82,7 @@ double-clicked in Firefox and tapped on a Kindle, each showing its readings">
 To use it from Python, `pip install whitakerlib`. From JavaScript, `npm install
 whitakerlib`.
 
-The [API documentation](docs/api.md)
-shows the same lookup in C++, C, Python and JavaScript.
+[`examples/`](examples) has a small program in C++ and one in C.
 
 To build the library you need CMake 3.21 or newer and GCC 15 or Clang 20
 for `#embed` with its offset parameter. Callers use C++23 and `whitaker.hpp`,
@@ -102,7 +102,7 @@ target_link_libraries(your_target PRIVATE Whitaker::whitaker)
 ```
 
 The lookup image is checked in. How it's made and checked is in
-[the code generator documentation](codegen/README.md).
+[the code generator documentation](https://ddd2951.github.io/whitakerLib/documentation/codegen/).
 
 ## Accuracy and the 102 books
 
@@ -162,6 +162,11 @@ The hashes of the files used to build the image are in
 The library is under the European Union Public Licence v. 1.2 (`LICENSE`).
 The WORDS data is a separate work under Whitaker's notice
 (`data/source/LICENCE.txt`).
+
+The *Gallic War* on the site comes from the
+[Perseus Digital Library](https://github.com/PerseusDL/canonical-latinLit),
+under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). I split
+it into sentences.
 
 A big thanks to William Whitaker for making his program available. Not all of
 it has aged like fine wine, but I think the systems underneath it make sense

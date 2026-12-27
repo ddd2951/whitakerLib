@@ -1,0 +1,20 @@
+/* INFO: The colours of the page and of its documentation: night, the author's Eldritch (eldritch.nvim, MIT).
+   day.css comes over it by day. */
+:root {
+  color-scheme: dark;
+  --bg: #212337;
+  --panel: #171928;
+  --fg: #d0d8e4;
+  --soft: #6473b7;
+  /* NOTE: --soft lightened to 5:1 on --bg, for text people must read. --soft stays for rules and marks. */
+  --soft-text: #8491c4;
+  --rule: #3b4261;
+  --accent: #a48cf2;
+  --on-accent: #212337;
+  --link: #04d1f9;
+  --part: #f7c67f;
+  --unknown: #f16c75;
+  --select: #76639e;
+  --select-fg: #ebfafa;
+  scrollbar-color: var(--rule) var(--bg);
+}

@@ -28,6 +28,14 @@ takes 2.93 MB. Storing every finished spelling with enclitics took about
 93 MB. With prefixes and suffixes too, I passed 1 GB before I was a tenth
 of the way through. The library handles add-ons and syncope at lookup time.
 
+Below, *simplicissimus*, "the simplest", looks for where he belongs. Five
+passes don't know him, until the prefixes and suffixes pass finds him as the
+superlative of *simplex*.
+
+<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/simplicissimus.gif" width="720" alt="The lookup trace of
+simplicissimus: five passes find nothing, then the prefixes and suffixes pass
+finds the superlative of simplex">
+
 ## Lookup benchmarks
 
 I timed 0.4.3 on a Ryzen 5 5600X over
@@ -90,3 +98,5 @@ cmake --build build-codegen --target write_two_ended
 cmake --build build-codegen --target write_reading_capacity
 cmake --build build-codegen --target image
 ```
+
+For changes to Sager's commands, use `cmake --build build-codegen --target write_sager`.

@@ -77,10 +77,11 @@ gen_tool(reading_format src/readings/format_main.cpp)
 gen_tool(bindings src/bindings/main.cpp)
 gen_tool(two_ended src/readings/tables_main.cpp gen_steps)
 gen_tool(reading_capacity src/readings/capacity_main.cpp gen_steps)
+add_subdirectory(${WHITAKER_SUBTREE}/Sager/gen sager)
 
 # NOTE: These include whitaker.hpp, which has the source counts. Stale counts stop them before they compile, so nothing
 #  is written from them. The steps, and the tools with steps, get it from gen_runtime.
-foreach(target gen_runtime gen_bindings)
+foreach(target gen_runtime gen_bindings gen_sager)
     add_dependencies(${target} check_source_index)
 endforeach()
 

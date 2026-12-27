@@ -1,7 +1,6 @@
 #pragma once
 
 // INFO: The library's public API. C++23.
-//  docs/api.md shows it in C++, C, Python and JavaScript, and is the recommended place to read and understand it.
 //
 //  What every call here promises, so the declarations below only say where they differ:
 //  - Data is plain data: structs of values you may copy freely. The one owner is Result; the functions read it.

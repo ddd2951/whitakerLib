@@ -107,18 +107,18 @@ endif()
 
 # NOTE: Not for a project that has the library in it with add_subdirectory(), as the Firefox extension does.
 if(PROJECT_IS_TOP_LEVEL AND EMSCRIPTEN)
-    set(WHITAKER_WASM_OPTIONS
-        --no-entry -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=web,node -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0)
-    # NOTE: WHITAKER_TRACE changes the readings' layout, so the traced build is a second library.
-    get_target_property(WHITAKER_SOURCES whitaker SOURCES)
-    add_library(whitaker_traced STATIC ${WHITAKER_SOURCES})
-    foreach(property COMPILE_DEFINITIONS COMPILE_FEATURES COMPILE_OPTIONS INCLUDE_DIRECTORIES)
-        get_target_property(value whitaker ${property})
-        set_target_properties(whitaker_traced PROPERTIES ${property} "${value}")
-    endforeach()
-    target_compile_definitions(whitaker_traced PRIVATE WHITAKER_TRACE)
-    add_subdirectory(web_reader)
+    # INFO: What the page and the npm package have in common: the library in a JavaScript module.
+    add_library(whitaker_wasm INTERFACE)
+    target_compile_features(whitaker_wasm INTERFACE cxx_std_23)
+    target_link_libraries(whitaker_wasm INTERFACE whitaker)
+    target_link_options(whitaker_wasm INTERFACE --no-entry -lembind
+        -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=web,node -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0)
     add_subdirectory(bindings/js)
+    # NOTE: CMake's own files go in site_build/, so site/ in the build folder is only what is published.
+    add_subdirectory(site site_build)
+endif()
+if(PROJECT_IS_TOP_LEVEL)
+    add_subdirectory(Sager)
 endif()
 
 if(WHITAKER_BUILD_PYTHON)
