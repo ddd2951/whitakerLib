@@ -5,10 +5,11 @@
 #include "parse/find_readings.hpp"
 #include "parse/respellings.hpp"
 #include "parse/result.hpp"
+#include "parse/stored_change.hpp"
 #include "per_thread.hpp"
+#include "search/image.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <cstdlib>
 #include <new>
 #include <limits>
@@ -234,7 +235,7 @@ void clear(Result& result) noexcept {
     Access::storage(result)->dataBytes = 0;
 }
 
-ReadingDetail detail(const Result& result, const WordId word, const std::size_t readingIndex) noexcept {
+ReadingDetail detail(const Result& result, const WordIndex word, const std::size_t readingIndex) noexcept {
   ReadingDetail out{};
   const auto all = readings(result, word);
   if (readingIndex >= all.size())
@@ -242,22 +243,19 @@ ReadingDetail detail(const Result& result, const WordId word, const std::size_t 
   const Reading& r = all[readingIndex];
   const auto text = spelling(result, word);
   Change c{};
-  if (r.changes) {
-    const auto* const pool =
-        Access::data(result) + Access::words(result)[std::to_underlying(word)].firstData + text.size() + 2;
-    const unsigned at = unsigned(r.changes - 1) * 2;
-    c = decodeChange(pool + (pool[at] | unsigned(pool[at + 1]) << 8));
-  }
+  if (r.changes)
+    c = decodeChange(storedChange(result, word, r));
   parse::decode(text, r, c, out);
   return out;
 }
 
 unsigned imageFormat() noexcept { return rel::kVersion; }
 const char* imageChecksum() noexcept { return WHITAKER_IMAGE_SHA256; }
+const char* imageLicence() noexcept { return rel::kImageLicence.data(); }
 const char* addonSpelling(const std::uint16_t id) noexcept { return addons::addonSpelling(id); }
 const char* addonMeaning(const std::uint16_t id) noexcept { return addons::addonMeaning(id); }
 DictionaryWordStems stems(const DictionaryWordId id) noexcept { return rel::stems(std::to_underlying(id)); }
-DictionaryForm dictionaryForm(const Result& result, const WordId word, const std::size_t readingIndex) noexcept {
+DictionaryForm dictionaryForm(const Result& result, const WordIndex word, const std::size_t readingIndex) noexcept {
   const auto all = readings(result, word);
   if (readingIndex >= all.size())
     return {};
@@ -267,104 +265,4 @@ DictionaryForm dictionaryForm(const Result& result, const WordId word, const std
 }
 SpellingRule spellingRule(const std::uint8_t rule) noexcept { return parse::spellingRule(rule); }
 
-struct Sentence::Storage {
-  std::size_t disabledCapacity{}, linkCapacity{};
-};
-
-namespace {
-
-[[nodiscard]] bool holds(const Sentence& sentence, const Cell reading) {
-  return std::to_underlying(reading) < readings(result(sentence)).size();
-}
-
-[[nodiscard]] Status setDisabled(Sentence& sentence, const Cell reading, const bool value) {
-  if (!holds(sentence, reading))
-    return Status::invalidArgument;
-  Access::disabled(sentence)[std::to_underlying(reading)] = value;
-  return Status::ok;
-}
-
-[[nodiscard]] Link* findLink(Sentence& sentence, const Cell first, const Cell second, const LinkKind kind) {
-  for (auto& link : std::span{Access::links(sentence), Access::linkCount(sentence)})
-    if (link.first == first && link.second == second && link.kind == kind)
-      return &link;
-  return nullptr;
-}
-
-} // namespace
-
-Sentence::~Sentence() {
-  std::free(disabled);
-  std::free(links);
-  delete storage;
-}
-
-Status addWord(Sentence& sentence, const std::string_view spelling, const Marks marks) noexcept {
-  if (spelling.find_first_of(" \t\n\v\f\r") != std::string_view::npos)
-    return Status::invalidArgument;
-  char copy[kMaxWordLength]{};
-  const auto spelled = spell(spelling, marks, copy);
-  if (!spelled)
-    return spelled.error();
-  auto& words = Access::result(sentence);
-  if (!makeStorage(words) || !makeStorage(sentence) || !readWord({copy, *spelled}))
-    return Status::outOfMemory;
-  const auto before = readings(words).size();
-  const auto count = static_cast<std::size_t>(work().count);
-  if (count > kMaxSentenceReadings - before)
-    return Status::inputTooLong;
-  if (!reserve(Access::disabled(sentence), Access::storage(sentence)->disabledCapacity, before, count) ||
-      !appendWord(words, copy, *spelled))
-    return Status::outOfMemory;
-  std::fill_n(Access::disabled(sentence) + before, count, false);
-  return Status::ok;
-}
-
-Status disableReading(Sentence& sentence, const Cell reading) noexcept { return setDisabled(sentence, reading, true); }
-
-Status enableReading(Sentence& sentence, const Cell reading) noexcept { return setDisabled(sentence, reading, false); }
-
-Status setLink(Sentence& sentence, const Cell first, const Cell second, const LinkKind kind,
-               const bool possible) noexcept {
-  if (!holds(sentence, first) || !holds(sentence, second))
-    return Status::invalidArgument;
-  if (auto* const link = findLink(sentence, first, second, kind)) {
-    link->possible = possible;
-    return Status::ok;
-  }
-  auto& count = Access::linkCount(sentence);
-  assert(Access::storage(sentence));
-  if (!reserve(Access::links(sentence), Access::storage(sentence)->linkCapacity, count, 1))
-    return Status::outOfMemory;
-  Access::links(sentence)[count++] = {first, second, kind, possible};
-  return Status::ok;
-}
-
-Status removeLink(Sentence& sentence, const Cell first, const Cell second, const LinkKind kind) noexcept {
-  auto* const link = findLink(sentence, first, second, kind);
-  if (!link)
-    return Status::invalidArgument;
-  *link = Access::links(sentence)[--Access::linkCount(sentence)];
-  return Status::ok;
-}
-
-void clear(Sentence& sentence) noexcept {
-  clear(Access::result(sentence));
-  Access::linkCount(sentence) = 0;
-}
-
-Status clone(const Sentence& sentence, Sentence& copy) noexcept {
-  Sentence fresh;
-  const auto count = readings(result(sentence)).size();
-  const auto linkCount = Access::linkCount(sentence);
-  if (!boundary::cloneInto(result(sentence), Access::result(fresh)) || !makeStorage(fresh) ||
-      !reserve(Access::disabled(fresh), Access::storage(fresh)->disabledCapacity, 0, count) ||
-      !reserve(Access::links(fresh), Access::storage(fresh)->linkCapacity, 0, linkCount))
-    return Status::outOfMemory;
-  std::copy_n(Access::disabled(sentence), count, Access::disabled(fresh));
-  std::copy_n(Access::links(sentence), linkCount, Access::links(fresh));
-  Access::linkCount(fresh) = linkCount;
-  copy = std::move(fresh);
-  return Status::ok;
-}
 } // namespace whitaker

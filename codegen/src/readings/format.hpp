@@ -54,10 +54,6 @@ consteval std::vector<info> fields(latin::Part part) {
 
 consteval latin::tag::Slot slot(const info field) { return util::onlyTag<latin::tag::Slot>(field); }
 
-consteval std::string spelled(const info type) {
-  return std::meta::is_arithmetic_type(type) ? "std::uint8_t" : std::string(std::meta::display_string_of(type));
-}
-
 consteval std::string expression(const info field, std::string object) {
   object += '.' + std::string(std::meta::identifier_of(field));
   if (std::meta::is_enum_type(std::meta::type_of(field)))
@@ -65,6 +61,59 @@ consteval std::string expression(const info field, std::string object) {
   if (std::meta::is_class_type(std::meta::type_of(field)))
     object += ".value";
   return object;
+}
+
+consteval std::string partsWith(const info field) {
+  constexpr std::size_t inLine = 4;
+  std::string out{};
+  std::size_t count = 0;
+  for (const auto e : std::meta::enumerators_of(^^latin::Part)) {
+    if (!std::ranges::contains(fields(std::meta::extract<latin::Part>(e)), field))
+      continue;
+    const bool startsLine = count != 0 && count % inLine == 0;
+    out += startsLine ? ",\n                             Part::" : ", Part::";
+    out += std::meta::identifier_of(e);
+    ++count;
+  }
+  return out;
+}
+
+// INFO: For each field a function that gives it, and an is() that takes its type. So the type you ask with says which
+//  field you mean.
+consteval std::string questions() {
+  std::string out = "template <typename... Parts>\n"
+                    "[[nodiscard]] constexpr bool isOneOf(const Part part, const Parts... parts) noexcept {\n"
+                    "  return (((1u << std::to_underlying(parts)) | ...) >> std::to_underlying(part) & 1) != 0;\n}\n\n"
+                    "[[nodiscard]] constexpr bool is(const Reading& reading, const Part part) noexcept {\n"
+                    "  return reading.part == part;\n}\n\n"
+                    "// INFO: What a part of speech doesn't have is any, or 0 where it's a number.\n";
+  for (const auto f : std::meta::nonstatic_data_members_of(^^latin::Analysis, kContext)) {
+    const std::string name(std::meta::identifier_of(f));
+    if (name == "part")
+      continue;
+    const auto type = std::meta::type_of(f);
+    const std::string typeName(std::meta::identifier_of(type));
+    const auto s = slot(f);
+    const unsigned mask = (1u << std::bit_width(maximum(type, f))) - 1;
+    out += "[[nodiscard]] constexpr " + typeName + " " + name + "(const Reading& reading) noexcept {\n" +
+           "  const bool hasIt = isOneOf(reading.part" + partsWith(f) + ");\n" +
+           "  return hasIt ? " + typeName + "{static_cast<unsigned char>(reading.g[" + decimal(s.byte) + "] >> " +
+           decimal(s.shift) + " & " + decimal(mask) + ")} : " + typeName + "{};\n}\n" +
+           "[[nodiscard]] constexpr bool is(const Reading& reading, const " + typeName + " value) noexcept {\n" +
+           "  return " + name + "(reading) == value;\n}\n\n";
+  }
+  return out;
+}
+
+consteval std::string grammarOf() {
+  std::string out = "[[nodiscard]] constexpr Analysis grammarOf(const Reading& reading) noexcept {\n"
+                    "  return {\n      .part = reading.part,\n";
+  for (const auto f : std::meta::nonstatic_data_members_of(^^latin::Analysis, kContext)) {
+    const std::string name(std::meta::identifier_of(f));
+    if (name != "part")
+      out += "      ." + name + " = " + name + "(reading),\n";
+  }
+  return out + "  };\n}\n";
 }
 
 consteval std::string text() {
@@ -145,20 +194,8 @@ consteval std::string text() {
     }
     out += "    return true;\n";
   }
-  out += "  }\n  return false;\n}\n[[nodiscard]] constexpr Analysis grammarOf(const Reading& r) noexcept {\n"
-         "  Analysis a{};\n  a.part = r.part;\n  switch (a.part) {\n";
-  for (const auto e : enumerators_of(^^latin::Part)) {
-    out += "  case Part::" + std::string(identifier_of(e)) + ":\n";
-    for (const auto f : fields(extract<latin::Part>(e))) {
-      const auto s = slot(f);
-      const unsigned mask = (1u << std::bit_width(maximum(type_of(f), f))) - 1;
-      out += "    a." + std::string(identifier_of(f)) + " = " + spelled(type_of(f)) +
-             "{static_cast<unsigned char>((r.g[" + decimal(s.byte) + "] >> " + decimal(s.shift) + ") & " +
-             decimal(mask) + ")};\n";
-    }
-    out += "    break;\n";
-  }
-  return out + "  }\n  return a;\n}\n} // namespace packed\n} // namespace latin\n#include <latin_describe.hpp>\n";
+  out += "  }\n  return false;\n}\n\n" + questions() + grammarOf();
+  return out + "} // namespace packed\n} // namespace latin\n#include <latin_describe.hpp>\n";
 }
 
 constexpr std::string_view kText = std::define_static_string(text());

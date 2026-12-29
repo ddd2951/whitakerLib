@@ -123,7 +123,7 @@ inline Outcome read(Passage& passage, Scratch& scratch, const std::string_view t
     if (status != whitaker::Status::ok)
       return {.ran = Ran::outOfMemory};
 
-    const auto readings = whitaker::readings(next.result, whitaker::WordId{each});
+    const auto readings = whitaker::readings(next.result, whitaker::WordIndex{each});
     const auto room = LiveReadings::roomAfter(before, readings.size());
     if (readings.size() > kMostOfOneWord || !room)
       return {.ran = Ran::tooLong};

@@ -64,6 +64,7 @@ button:hover { border-color: var(--accent); }
   gap: 0.3em 1ch;
   padding: 0.4em 1ch;
   border-bottom: 1px solid var(--rule);
+  position: relative;
 }
 
 .site-title {
@@ -74,6 +75,18 @@ button:hover { border-color: var(--accent); }
 .site-buttons {
   display: flex;
   gap: 1ch;
+}
+
+.site-search {
+  display: flex;
+  gap: 1ch;
+  margin-right: auto;
+}
+
+.site-search > input {
+  width: 24ch;
+  min-width: 0;
+  font: inherit;
 }
 
 .site-screen button.on {
@@ -104,7 +117,14 @@ button:hover { border-color: var(--accent); }
 
 /* INFO: On a phone there is no room beside the button, so the menu hangs under the whole bar. */
 @media (max-width: 600px) {
-  .site-top { position: relative; }
+  /* INFO: On a phone the search has a line of its own, under the rest. */
+  .site-search {
+    order: 1;
+    width: 100%;
+  }
+
+  .site-search > input { flex: 1; }
+
   .site-top .site-hold { position: static; }
 
   .site-top .site-menu {
@@ -301,6 +321,7 @@ button:hover { border-color: var(--accent); }
 }
 
 .site-window input,
+.site-search > input,
 input.site-gloss {
   padding: 0 0.5ch;
   color: var(--fg);
@@ -309,6 +330,7 @@ input.site-gloss {
 }
 
 .site-window input:focus,
+.site-search > input:focus,
 input.site-gloss:focus {
   border-color: var(--accent);
   outline: none;
@@ -482,8 +504,11 @@ input.site-gloss { font-family: inherit; }
 }
 
 .site-row > button:hover { color: var(--unknown); }
-.site-row .wlib-part { color: var(--part); }
-.site-row .wlib-grammar { color: var(--link); }
+.site-row .wlib-part,
+.site-entry .wlib-part { color: var(--part); }
+.site-row .wlib-grammar,
+.site-entry .wlib-grammar { color: var(--link); }
+.site-entry .site-attached { color: var(--attached); }
 
 .site-row .wlib-meaning {
   display: flex;
@@ -748,6 +773,73 @@ input.site-gloss { font-family: inherit; }
 }
 
 .site-history > .dim { opacity: 0.5; }
+
+/* INFO: The first lines of a book have nothing above them to scroll into, so there is room when the search covers them. */
+.site-passage::before {
+  content: '';
+  display: block;
+  height: var(--room, 0);
+}
+
+.site-searched {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  right: 0;
+  width: min(100ch, 100% - 2ch);
+  max-height: 45vh;
+  margin: 0 auto;
+  padding: 0.4em 1ch;
+  overflow-y: auto;
+  color: var(--fg);
+  background: var(--panel);
+  border: 3px solid var(--accent);
+  border-top: none;
+}
+
+/* INFO: The word, and the button that closes it, stay in sight over a long list. */
+.site-searched > :first-child {
+  position: sticky;
+  top: -0.4em;
+  padding: 0.3em 0;
+  background: var(--panel);
+}
+
+.site-searched > :first-child > .name {
+  margin-right: auto;
+  font-size: 1.5em;
+}
+
+.site-searched > .site-buttons {
+  flex-wrap: wrap;
+  margin-bottom: 0.4em;
+}
+
+.site-searched > .site-buttons:not(:first-child) > .name { min-width: 24ch; }
+
+.site-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2ch;
+  margin-bottom: 0.8em;
+}
+
+/* INFO: On a phone the forms stand under the meaning. */
+@media (max-width: 600px) {
+  .site-entry { grid-template-columns: 1fr; }
+}
+
+.site-found > button {
+  display: block;
+  width: 100%;
+  padding: 0.2em 1ch;
+  border: none;
+  text-align: left;
+}
+
+.site-found > button:not(.on) > .name { color: var(--accent); }
+.site-found > button.on > .name { text-decoration: underline; }
 
 .site-terminal > div {
   white-space: pre-wrap;

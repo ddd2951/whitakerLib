@@ -21,7 +21,6 @@ namespace whitaker::parse {
 namespace rel = whitaker::relationship;
 
 // INFO: An add-on id that names none.
-inline constexpr std::uint16_t kNoAddon = 0xFFFF;
 static_assert(kMaxWordLength == facts::kMaxWordCharacters);
 
 enum class CRoute : std::uint8_t {

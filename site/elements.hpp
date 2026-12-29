@@ -405,6 +405,7 @@ inline void passage(Page& page, const std::uint32_t parent, const Screen& screen
 inline void top(Page& page, const std::uint32_t parent, const Screen& screen) {
   const auto at = box(page, parent, stylesOf(Style::siteTop));
   textLine(page, at, titleOf(bookOf(screen).text), stylesOf(Style::siteTitle));
+  draw(page, at, screen.singleWord, screen.books, {.book = screen.openedBook, .place = openOnPage(screen)});
   textLine(page, at, std::to_string(screen.percentRead) + "% of the book", stylesOf(Style::dim));
   if (!screen.areBooksKept)
     textLine(page, at, "Could not save. Download your books to keep them.", stylesOf(Style::dim));

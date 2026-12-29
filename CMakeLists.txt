@@ -43,6 +43,7 @@ endif()
 add_library(whitaker ${WHITAKER_LIBRARY_TYPE}
     src/parse/adverb.cpp
     src/parse/find_readings.cpp
+    src/parse/pieces.cpp
     src/parse/result.cpp
     src/parse/respellings.cpp
     src/parse/trimmed_readings.cpp

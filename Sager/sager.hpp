@@ -17,7 +17,9 @@
 #include <string>
 #include <string_view>
 
-// INFO: Sager works like a terminal. You give it a line and get an Outcome back. If the line doesn't run, nothing has
+// INFO: The system is inspired by Johannes Sager's Tabulae in grammaticam Thomae Linacri, published in Basel in 1560.
+//
+//  Sager works like a terminal. You give it a line and get an Outcome back. If the line doesn't run, nothing has
 //  changed. You can jump to an earlier line, but it goes one way. Do something there, and you overwrite forward.
 //
 //  You own the Book and the Session. What you get back is good until the next call that takes the Session without

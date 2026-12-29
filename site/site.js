@@ -194,10 +194,50 @@ const pickedNow = () => ({
   choices: root.querySelector('.site-sentence > :last-child'),
 });
 
+const SPACE_UNDER_SEARCH = 16;
+
+// INFO: How much of the text the search hovers over, with a little space under it.
+function coveredOf(passage) {
+  const searched = root.querySelector('.site-searched');
+  return searched ? searched.getBoundingClientRect().bottom + SPACE_UNDER_SEARCH - topOf(passage) : 0;
+}
+
+let room = 0;
+function makeRoom(passage, pixels) {
+  room = pixels;
+  passage.style.setProperty('--room', `${room}px`);
+}
+
+function uncover(passage, element) {
+  const covered = coveredOf(passage);
+  const hidden = covered - (topOf(element) - topOf(passage));
+  if (!covered || hidden <= 1) return;
+  const before = passage.scrollTop;
+  passage.scrollTop -= hidden;
+  const missing = hidden - (before - passage.scrollTop);
+  if (missing > 1) makeRoom(passage, room + missing);
+  // INFO: The words of a sentence can stick to the top, and then they only move after the text has.
+  if (passage.scrollTop < before) uncover(passage, element);
+}
+
+// INFO: The room goes when the search is closed, and is only as large as it has to be at the start of the book.
+function fitRoom(passage) {
+  if (!room) return;
+  const before = passage.scrollTop;
+  const isSearching = root.querySelector('.site-searched');
+  if (isSearching && before > 0) return;
+  const roomBefore = room;
+  makeRoom(passage, 0);
+  passage.scrollTop = before - roomBefore;
+  const sentence = root.querySelector('.site-sentence');
+  if (sentence) uncover(passage, sentence);
+}
+
 function isInSight(word) {
-  const seen = root.querySelector('.site-passage').getBoundingClientRect();
+  const passage = root.querySelector('.site-passage');
+  const seen = passage.getBoundingClientRect();
   const { top, bottom } = word.getBoundingClientRect();
-  return bottom > seen.top && top < seen.bottom;
+  return bottom > seen.top + coveredOf(passage) && top < seen.bottom;
 }
 
 function scrollToChoices(passage, words, choices, isAnotherList) {
@@ -205,13 +245,14 @@ function scrollToChoices(passage, words, choices, isAnotherList) {
   const over = words.getBoundingClientRect();
   const list = choices.getBoundingClientRect();
 
-  const hiddenByWords = Math.max(over.top, seen.top) + over.height - list.top;
+  const topInSight = seen.top + coveredOf(passage);
+  const hiddenByWords = Math.max(over.top, topInSight) + over.height - list.top;
   if (hiddenByWords > 1) {
     if (isAnotherList) passage.scrollTop -= hiddenByWords;
     return;
   }
   const belowSight = list.bottom - seen.bottom;
-  const roomOverWords = over.top - seen.top;
+  const roomOverWords = over.top - topInSight;
   passage.scrollTop += Math.max(0, Math.min(belowSight, roomOverWords));
 }
 
@@ -219,7 +260,7 @@ function showWithChoices(pressed, pressedAt = topOf(pressed)) {
   const before = pickedNow();
   const isInText = pressed.matches('.site-text, .site-paragraph > .site-column > .w');
   const isAway = before.word && !isInSight(before.word);
-  const isAroundText = pressed.closest('.site-top, .site-strip, .site-window');
+  const isAroundText = pressed.closest('.site-top, .site-strip, .site-window') && !pressed.closest('.site-found');
   const isElsewhere = isAroundText || (isAway && pressed.closest('.site-tabs'));
   const beforeStrip = pressed.closest('.site-strip') && placeNow(root.querySelector('.site-passage'));
   show();
@@ -233,11 +274,14 @@ function showWithChoices(pressed, pressedAt = topOf(pressed)) {
   word?.scrollIntoView({ block: 'nearest' });
 
   const words = root.querySelector('.site-words');
-  if (!choices || choices === words) return;
-  // INFO: Another list starts at its top. The one the reader is in stays where it is, also when a word in it unfolds.
-  const isAnotherWord = word !== before.word && choices.matches('.site-links');
-  const isAnotherList = isInText || choices !== before.choices || isAnotherWord;
-  scrollToChoices(passage, words, choices, isAnotherList);
+  if (choices && choices !== words) {
+    // INFO: Another list starts at its top. The one the reader is in stays where it is, also when a word in it unfolds.
+    const isAnotherWord = word !== before.word && choices.matches('.site-links');
+    const isAnotherList = isInText || choices !== before.choices || isAnotherWord;
+    scrollToChoices(passage, words, choices, isAnotherList);
+  }
+  const isWord = isInText || pressed.closest('.site-words');
+  if (isWord && word) uncover(passage, word.querySelector('.on'));
 }
 
 const hasEvent = element => (element?.siteEvent ?? NONE) !== NONE;
@@ -293,6 +337,13 @@ root.addEventListener('keydown', pressed => {
 
   pressed.preventDefault();
   if (site.pressKey(key)) show();
+});
+
+root.addEventListener('keydown', pressed => {
+  const { target, key, isComposing } = pressed;
+  if (!target.matches('.site-search > input') || key !== 'Enter' || isComposing) return;
+  pressed.preventDefault();
+  if (site.press(target.siteEvent, false)) show();
 });
 
 root.addEventListener('click', ({ target }) => {
@@ -592,15 +643,17 @@ function scrollAsAsked({ scroll, readFrom, pixelsAboveTop }, before) {
   if (scroll === Scroll.stay && before && !sentence) putBack(passage, before);
   if (scroll === Scroll.sentence) sentence?.scrollIntoView({ block: 'nearest' });
   if (scroll === Scroll.top) {
+    makeRoom(passage, 0);
     passage.scrollTop = 0;
     const isAtStart = readFrom.every(number => number === 0);
-    if (!isAtStart) putBack(passage, { place: readFrom, wasAt: topOf(passage) + pixelsAboveTop });
+    if (!isAtStart) putBack(passage, { place: readFrom, wasAt: topOf(passage) + coveredOf(passage) + pixelsAboveTop });
+    if (sentence) uncover(passage, sentence);
     wordAtTop = placeNow(passage);
   }
 }
 
 function focusInput() {
-  const toFocus = [PROMPT, 'input:not([type=file])', 'textarea'];
+  const toFocus = [PROMPT, 'input:not([type=file], .site-search > input)', 'textarea'];
   const input = toFocus.map(which => root.querySelector(which)).find(Boolean);
   const isWriting = isInput(document.activeElement);
   // NOTE: On a touch screen it would bring up the keyboard for every word.
@@ -610,7 +663,10 @@ function focusInput() {
   input.setSelectionRange(input.value.length, input.value.length);
 }
 
+const searchedWord = () => root.querySelector('.site-searched > :first-child > .name')?.textContent;
+
 function show() {
+  const searchedBefore = searchedWord();
   const isSentenceOpen = root.querySelector('.site-sentence');
   const before = isSentenceOpen && placeNow(root.querySelector('.site-passage'));
 
@@ -621,6 +677,8 @@ function show() {
   // NOTE: The lines are not in the Page, so they have to be gone when its elements are placed.
   root.querySelectorAll('.site-lines').forEach(svg => svg.remove());
   drawElements(page);
+  fitRoom(root.querySelector('.site-passage'));
+  if (searchedWord() && searchedWord() !== searchedBefore) root.querySelector('.site-searched').scrollTop = 0;
   fitPrompt();
   drawLines(lines);
   scrollAsAsked(page, before);

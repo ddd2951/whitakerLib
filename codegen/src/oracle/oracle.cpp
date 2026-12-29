@@ -55,8 +55,8 @@ static std::string lineOf(whitaker::Result& result, const std::string& word) {
   std::string line = word;
   if (whitaker::analyze(result, word) != whitaker::Status::ok)
     return line + "\tfailed";
-  const whitaker::WordId id{0};
-  if (whitaker::trimmed(result, id))
+  const whitaker::WordIndex id{0};
+  if (whitaker::isTrimmed(result, id))
     line += "\ttrimmed";
   const auto count = whitaker::readingCount(result, id);
   for (std::size_t r = 0; r < count; ++r) {
@@ -105,7 +105,7 @@ static std::string spellingOf(const std::string& line) { return line.substr(0, l
 
 // INFO: The other library's lines by word: its own oracle, run on the same books. None when it does not finish well.
 static std::optional<std::map<std::string, std::string>> otherLinesOf(const std::string& other,
-                                                                     const std::string& books) {
+                                                                      const std::string& books) {
   FILE* const pipe = popen((quoted(other) + ' ' + quoted(books)).c_str(), "r");
   if (pipe == nullptr)
     return std::nullopt;

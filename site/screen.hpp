@@ -2,6 +2,7 @@
 
 #include "choices.hpp"
 #include "deck.hpp"
+#include "find_single_word.hpp"
 #include "making.hpp"
 #include "page_nodes.hpp"
 #include "reading_place.hpp"
@@ -114,6 +115,7 @@ struct Screen {
   Solving solving{};
   Held held{};
   Terminal terminal{};
+  SingleWord singleWord{};
   std::optional<Making> making{};
 
   Menu menu{};

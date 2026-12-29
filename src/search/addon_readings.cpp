@@ -38,7 +38,7 @@ static_assert(std::is_trivially_copyable_v<Split>);
 
 struct AddonCandidate {
   Reading reading{};
-  std::uint16_t inflection{}, addon{}, secondAddon = parse::kNoAddon;
+  std::uint16_t inflection{}, addon{}, secondAddon = kNoAddon;
   std::uint8_t orthLength{};
 };
 static_assert(std::is_trivially_copyable_v<AddonCandidate>);
@@ -194,7 +194,7 @@ void addReading(const rel::ClassRowRecord& row, const StemEntry& entry, const st
   candidate.reading.stem = static_cast<std::uint8_t>(entry.column | (orthOffsetInWord << 2));
   candidate.inflection = row.inflect;
   candidate.addon = addon.id;
-  candidate.secondAddon = secondAddon ? secondAddon->id : parse::kNoAddon;
+  candidate.secondAddon = secondAddon ? secondAddon->id : kNoAddon;
   candidate.orthLength = static_cast<std::uint8_t>(orth.size());
   found.entryAge = entry.age;
   found.entryFrequency = entry.frequency;
@@ -310,8 +310,8 @@ bool addPrefixReadings(const Query& query, const std::span<const Split> splits,
   for (const Split& split : splits)
     if ((affix().marks.suffixCuts[suffix.id] & (std::uint32_t{1} << split.stemLength)) &&
         stemEndsWithSuffix(query, split.stemLength, suffix))
-      affix().withoutSuffix[count++] = Split{split.stemLength - static_cast<std::uint32_t>(addons::spelling(suffix).size()),
-                                             split.inflectionsOfEnding};
+      affix().withoutSuffix[count++] = Split{
+          split.stemLength - static_cast<std::uint32_t>(addons::spelling(suffix).size()), split.inflectionsOfEnding};
   return {affix().withoutSuffix.data(), count};
 }
 

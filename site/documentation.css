@@ -59,6 +59,41 @@ pre {
 
 pre code { color: var(--fg); }
 
+/* INFO: The same thing in several languages: a row of names, with the code or table of the chosen one under it. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 1em 0;
+}
+
+.tabs > input {
+  position: absolute;
+  opacity: 0;
+}
+
+.tabs > label {
+  padding: 0.2em 1ch;
+  color: var(--soft-text);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.tabs > input:checked + label {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tabs > input:focus-visible + label { outline: 1px solid var(--accent); }
+
+.tabs > :is(pre, table) {
+  display: none;
+  order: 1;
+  width: 100%;
+  margin: 0;
+}
+
+.tabs > input:checked + label + :is(pre, table) { display: block; }
+
 /* INFO: On a phone a wide table scrolls by itself, and not the whole page. */
 table {
   display: block;

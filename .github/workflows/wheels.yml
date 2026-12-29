@@ -27,8 +27,8 @@ jobs:
       CIBW_ARCHS: ${{ matrix.arch }}
       CIBW_TEST_COMMAND: >-
         python -c "import whitakerlib; r = whitakerlib.Result(); assert r.analyze('amo') == whitakerlib.Status.ok;
-        assert any(r.detail(0, i).meaning.startswith('love, like')
-        for i in range(r.readingCount(0)))"
+        assert any(r.detail(i).meaning.startswith('love, like')
+        for i in range(r.readingCount()))"
     steps:
       - uses: actions/checkout@v4
 

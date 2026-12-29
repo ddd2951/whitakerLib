@@ -44,8 +44,18 @@ inline void pickWord(Screen& screen, const Place place) {
   screen.held = {};
 
   openSentence(screen, place.sentence);
-  if (const auto* const word = pickedWord(screen))
+  if (const auto* const word = pickedWord(screen)) {
     run(screen, "select " + word->name);
+    feed(screen.singleWord, screen.books, word->spelling);
+  }
+}
+
+inline void goToOccurrence(Screen& screen, const Occurrence& to) {
+  if (screen.openedBook != to.book && !openBook(screen, to.book))
+    return;
+  screen.held = {};
+  screen.places.erase(to.book);
+  goOnReading(screen, {.sentence = to.place.sentence}, to.place);
 }
 
 inline void writeSense(Screen& screen, const std::string_view sense, const std::uint32_t entry) {
@@ -157,6 +167,11 @@ inline void press(Screen& screen, const Page& page, const Event event, const boo
       return goToStep(screen, event.row);
     case Press::openGroup:
       return foldOrUnfoldGroup(screen, event.row);
+
+    case Press::findSingleWord:
+      if (const auto to = press(screen.singleWord, screen.books, event))
+        goToOccurrence(screen, *to);
+      return;
 
     case Press::openMenu:
       screen.menu = screen.menu == event.menu ? Menu::none : event.menu;

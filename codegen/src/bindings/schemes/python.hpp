@@ -45,22 +45,10 @@ consteval std::string pyArguments(const info function, const std::size_t first =
   std::string out{};
   const auto parameters = parameters_of(function);
   for (std::size_t i = first; i < parameters.size(); ++i)
-    out += ", py::arg(\"" + std::string{identifier_of(parameters[i])} + "\")" +
-           (has_default_argument(parameters[i]) ? " = " + spelled(type_of(parameters[i])) + "{}" : "");
+    if (!isWhichWord(parameters[i]))
+      out += ", py::arg(\"" + std::string{identifier_of(parameters[i])} + "\")" +
+             (has_default_argument(parameters[i]) ? " = " + spelled(type_of(parameters[i])) + "{}" : "");
   return out;
-}
-
-// INFO: A tagged call as Python spells it, as a method of its class's object when it takes one.
-consteval std::string call(const info function) {
-  using namespace std::meta;
-  const auto parameters = parameters_of(function);
-  const info owner = ownerOf(function);
-  const std::size_t first = owner != info{} ? 1 : 0;
-  std::string list;
-  for (std::size_t i = first; i < parameters.size(); ++i)
-    list += (list.empty() ? "" : ", ") + std::string{identifier_of(parameters[i])};
-  return (owner != info{} ? instanceName(owner) : "whitakerlib") + "." + std::string{identifier_of(function)} + "(" +
-         list + ")";
 }
 
 consteval std::string functionBody(const info function, const std::string& call) {

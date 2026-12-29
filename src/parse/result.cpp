@@ -1,5 +1,6 @@
 #include "parse/result.hpp"
 #include "roman.hpp"
+#include "parse/stored_change.hpp"
 #include "parse/respellings.hpp"
 #include "search/image.hpp"
 
@@ -338,17 +339,6 @@ void decode(const std::string_view word, const Reading& r, const Change& c, Read
     d.addons[i] = {c.addons[i], addons::addon(c.addons[i]).kind};
 }
 
-enum Flag : unsigned {
-  flagAddons = 1,
-  flagAdverb = 4,
-  flagRule = 8,
-  flagLabels = 16,
-  flagEndingLength = 32,
-  flagStemText = 64,
-  flagEndingText = 128,
-  flagStemLength = 256,
-  flagRoute = 512,
-};
 [[nodiscard]] static CRoute derivedRoute(const Change& c) {
   if (c.adverb)
     return CRoute::adverb;
@@ -359,83 +349,35 @@ enum Flag : unsigned {
   return CRoute::direct;
 }
 unsigned encodeChange(const Change& c, unsigned char* const out) {
-  const unsigned flags = (c.addonCount ? flagAddons : 0u) | (unsigned(std::to_underlying(c.syncope)) << 10) |
-                         (c.adverb ? flagAdverb : 0u) | (c.spellingRule ? flagRule : 0u) |
-                         (c.age != latin::Age::X || c.frequency != latin::Frequency::A ? flagLabels : 0u) |
-                         (c.stemLength != 255 ? flagStemLength : 0u) | (c.endingLength != 255 ? flagEndingLength : 0u) |
-                         (c.stemTextLength ? flagStemText : 0u) | (c.endingTextLength ? flagEndingText : 0u) |
-                         (c.route != derivedRoute(c) ? flagRoute : 0u);
-  unsigned n = 0;
-  const auto put = [&](const unsigned x) { out[n++] = static_cast<unsigned char>(x); };
-  put(flags);
-  put(flags >> 8);
-  if (flags & flagAddons) {
-    put(c.addonCount);
-    for (unsigned i = 0; i < c.addonCount; ++i) {
-      put(c.addons[i]);
-      put(c.addons[i] >> 8);
-    }
-  }
-  if (flags & flagRule)
-    put(c.spellingRule);
-  if (flags & flagLabels) {
-    put((unsigned(std::to_underlying(c.age)) << 4) | std::to_underlying(c.frequency));
-  }
-  if (flags & flagStemLength)
-    put(c.stemLength);
-  if (flags & flagEndingLength)
-    put(c.endingLength);
-  if (flags & flagStemText) {
-    put(c.stemTextLength);
-    for (unsigned i = 0; i < c.stemTextLength; ++i)
-      put(static_cast<unsigned char>(c.stemText[i]));
-  }
-  if (flags & flagEndingText) {
-    put(c.endingTextLength);
-    for (unsigned i = 0; i < c.endingTextLength; ++i)
-      put(static_cast<unsigned char>(c.endingText[i]));
-  }
-  if (flags & flagRoute)
-    put(std::to_underlying(c.route));
-  return n;
+  const unsigned flags = (c.addonCount ? kHasAddons : 0u) | (unsigned(std::to_underlying(c.syncope)) << kSyncopeShift) |
+                         (c.adverb ? kIsAdverb : 0u) | (c.spellingRule ? kHasRule : 0u) |
+                         (c.age != latin::Age::X || c.frequency != latin::Frequency::A ? kHasLabels : 0u) |
+                         (c.stemLength != 255 ? kHasStemLength : 0u) | (c.endingLength != 255 ? kHasEndingLength : 0u) |
+                         (c.stemTextLength ? kHasStemText : 0u) | (c.endingTextLength ? kHasEndingText : 0u) |
+                         (c.route != derivedRoute(c) ? kHasRoute : 0u);
+
+  unsigned char* at = out;
+  byte(at, flags);
+  byte(at, flags >> 8);
+  layout(at, c, flags);
+  return static_cast<unsigned>(at - out);
 }
 Change decodeChange(const unsigned char* in) {
   Change c{};
   const unsigned flags = in[0] | unsigned(in[1]) << 8;
+  c.adverb = flags & kIsAdverb;
+  c.syncope = latin::Syncope((flags >> kSyncopeShift) & 7);
+
   in += 2;
-  c.adverb = flags & flagAdverb;
-  c.syncope = latin::Syncope((flags >> 10) & 7);
-  if (flags & flagAddons) {
-    c.addonCount = *in++;
-    for (unsigned i = 0; i < c.addonCount; ++i) {
-      c.addons[i] = static_cast<std::uint16_t>(in[0] | unsigned(in[1]) << 8);
-      const auto kind = addons::addon(c.addons[i]).kind;
-      c.rawStem = c.rawStem || kind == latin::AddonKind::prefix || kind == latin::AddonKind::suffix ||
-                  kind == latin::AddonKind::packon;
-      in += 2;
-    }
+  layout(in, c, flags);
+
+  for (unsigned i = 0; i < c.addonCount; ++i) {
+    const auto kind = addons::addon(c.addons[i]).kind;
+    c.rawStem = c.rawStem || kind == latin::AddonKind::prefix || kind == latin::AddonKind::suffix ||
+                kind == latin::AddonKind::packon;
   }
-  if (flags & flagRule)
-    c.spellingRule = *in++;
-  if (flags & flagLabels) {
-    c.age = latin::Age(*in >> 4);
-    c.frequency = latin::Frequency(*in++ & 15);
-  }
-  if (flags & flagStemLength)
-    c.stemLength = *in++;
-  if (flags & flagEndingLength)
-    c.endingLength = *in++;
-  if (flags & flagStemText) {
-    c.stemTextLength = *in++;
-    std::copy_n(in, c.stemTextLength, c.stemText.begin());
-    in += c.stemTextLength;
-  }
-  if (flags & flagEndingText) {
-    c.endingTextLength = *in++;
-    std::copy_n(in, c.endingTextLength, c.endingText.begin());
-    in += c.endingTextLength;
-  }
-  c.route = flags & flagRoute ? CRoute{*in++} : derivedRoute(c);
+  if (!(flags & kHasRoute))
+    c.route = derivedRoute(c);
   return c;
 }
 } // namespace whitaker::parse

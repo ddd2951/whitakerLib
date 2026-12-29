@@ -1,5 +1,6 @@
 import argparse
 import html
+import itertools
 import posixpath
 import re
 import shutil
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
 from mdit_py_plugins.anchors import anchors_plugin
 
 kSite = 'https://ddd2951.github.io/whitakerLib/'
@@ -17,6 +19,9 @@ kRepository = 'https://github.com/ddd2951/whitakerLib/blob/main/'
 kFirst = ['reader', 'solving', 'terminal']
 kOutsideDocs = [('README.md', 'documentation/', 'Documentation'),
                 ('codegen/README.md', 'documentation/codegen/', 'Code generator')]
+
+kLanguages = {'cpp': 'C++', 'c': 'C', 'python': 'Python', 'js': 'JavaScript'}
+kTableTabs = ['Function', *kLanguages.values(), 'Cost']
 
 
 @dataclass
@@ -97,6 +102,17 @@ def tableOf(file, name):
   return '\n'.join([head, '|---|---|', *(f'| `{use}` | {says} |' for _, use, says in rows)])
 
 
+# INFO: Where a page has this, a list of its sections goes in, each a link to jump there.
+kContents = '<!-- contents -->'
+
+
+def withContents(text):
+  tokens = MarkdownIt('commonmark').parse(text)
+  sections = [wordsIn(inline) for opening, inline in zip(tokens, tokens[1:])
+              if opening.type == 'heading_open' and opening.tag == 'h2']
+  return text.replace(kContents, '\n'.join(f'- [{title}](#{githubSlug(title)})' for title in sections))
+
+
 def githubSlug(title):
   return re.sub(r'[^\w\- ]', '', title.strip().lower()).replace(' ', '-')
 
@@ -123,12 +139,78 @@ def isOutside(link):
 def render(page, source, placeOf):
   markdown = MarkdownIt('commonmark').enable('table').use(anchors_plugin, min_level=1, max_level=3,
                                                            slug_func=githubSlug)
-  tokens = markdown.parse(withLists(page.text, source))
+  tokens = markdown.parse(withContents(withLists(page.text, source)))
   for token in tokens:
     for child in token.children or []:
       if child.type == 'link_open':
         child.attrSet('href', rewriteLink(child.attrGet('href'), page, placeOf))
-  return markdown.renderer.render(tokens, markdown.options, {})
+  return markdown.renderer.render(withTabs(withWideRows(tokens)), markdown.options, {})
+
+
+# INFO: A row with only its first cell filled is a heading in the table, so that cell takes the whole row.
+def withWideRows(tokens):
+  out = []
+  for token in tokens:
+    out.append(token)
+    if token.type != 'tr_close':
+      continue
+    start = max(at for at, each in enumerate(out) if each.type == 'tr_open')
+    cells = [at for at in range(start, len(out)) if out[at].type == 'td_open']
+    if len(cells) > 1 and not any(out[at + 1].content for at in cells[1:]):
+      out[cells[0]].attrSet('colspan', str(len(cells)))
+      del out[cells[1]:-1]
+  return out
+
+
+# INFO: The name on a tab. For code it is what stands after the language, as in ```cpp Python, or else the language. For
+#  a table it is the first cell of its head, when that is one of kTableTabs. What a program prints has none, so it stays
+#  under its code.
+def tabName(block):
+  if block[0].type == 'fence':
+    language, _, name = block[0].info.partition(' ')
+    return name or kLanguages.get(language, '')
+  if block[0].type == 'table_open':
+    head = next(token.content for token in block if token.type == 'inline')
+    return head if head in kTableTabs else ''
+  return ''
+
+
+# INFO: A whole table is one block, and every other token is a block of its own.
+def blocksOf(tokens):
+  blocks = []
+  inTable = False
+  for token in tokens:
+    if inTable:
+      blocks[-1].append(token)
+    else:
+      blocks.append([token])
+    inTable = token.type == 'table_open' or inTable and token.type != 'table_close'
+  return blocks
+
+
+# INFO: Code blocks or tables right after each other become tabs, when each has a name of its own.
+def withTabs(tokens):
+  out = []
+  for named, group in itertools.groupby(blocksOf(tokens), lambda block: tabName(block) != ''):
+    group = list(group)
+    names = [tabName(block) for block in group]
+    if not named or len(names) < 2 or len(set(names)) < len(names):
+      out += itertools.chain.from_iterable(group)
+      continue
+    start = group[0][0].map[0]
+    out.append(htmlOf('<div class="tabs">\n'))
+    for at, (name, block) in enumerate(zip(names, group)):
+      tab = f'tab-{start}-{at}'
+      checked = ' checked' if at == 0 else ''
+      out.append(htmlOf(f'<input type="radio" name="tabs-{start}" id="{tab}"{checked}>'
+                        f'<label for="{tab}">{html.escape(name)}</label>\n'))
+      out += block
+    out.append(htmlOf('</div>\n'))
+  return out
+
+
+def htmlOf(text):
+  return Token('html_block', '', 0, content=text)
 
 
 def brokenLinks(page, bodyAt):

@@ -50,25 +50,29 @@ static_assert(offsetof(WhitakerReadingDetail, addons) == offsetof(whitaker::Read
 static_assert(offsetof(WhitakerReadingDetail, addonCount) == offsetof(whitaker::ReadingDetail, addonCount));
 static_assert(offsetof(WhitakerReadingDetail, route) == offsetof(whitaker::ReadingDetail, route));
 static_assert(offsetof(WhitakerReadingDetail, stemKey) == offsetof(whitaker::ReadingDetail, stemKey));
+static_assert(sizeof(WhitakerDictionaryForm) == sizeof(whitaker::DictionaryForm) && alignof(WhitakerDictionaryForm) == alignof(whitaker::DictionaryForm));
+static_assert(offsetof(WhitakerDictionaryForm, text) == offsetof(whitaker::DictionaryForm, text));
 static_assert(sizeof(WhitakerStem) == sizeof(whitaker::Stem) && alignof(WhitakerStem) == alignof(whitaker::Stem));
 static_assert(offsetof(WhitakerStem, key) == offsetof(whitaker::Stem, key));
 static_assert(offsetof(WhitakerStem, spelling) == offsetof(whitaker::Stem, spelling));
 static_assert(sizeof(WhitakerDictionaryWordStems) == sizeof(whitaker::DictionaryWordStems) && alignof(WhitakerDictionaryWordStems) == alignof(whitaker::DictionaryWordStems));
 static_assert(offsetof(WhitakerDictionaryWordStems, stems) == offsetof(whitaker::DictionaryWordStems, stems));
 static_assert(offsetof(WhitakerDictionaryWordStems, count) == offsetof(whitaker::DictionaryWordStems, count));
-static_assert(sizeof(WhitakerDictionaryForm) == sizeof(whitaker::DictionaryForm) && alignof(WhitakerDictionaryForm) == alignof(whitaker::DictionaryForm));
-static_assert(offsetof(WhitakerDictionaryForm, text) == offsetof(whitaker::DictionaryForm, text));
+static_assert(sizeof(WhitakerPiece) == sizeof(whitaker::Piece) && alignof(WhitakerPiece) == alignof(whitaker::Piece));
+static_assert(offsetof(WhitakerPiece, addon) == offsetof(whitaker::Piece, addon));
+static_assert(offsetof(WhitakerPiece, begin) == offsetof(whitaker::Piece, begin));
+static_assert(offsetof(WhitakerPiece, size) == offsetof(whitaker::Piece, size));
+static_assert(offsetof(WhitakerPiece, kind) == offsetof(whitaker::Piece, kind));
+static_assert(sizeof(WhitakerWordPieces) == sizeof(whitaker::WordPieces) && alignof(WhitakerWordPieces) == alignof(whitaker::WordPieces));
+static_assert(offsetof(WhitakerWordPieces, text) == offsetof(whitaker::WordPieces, text));
+static_assert(offsetof(WhitakerWordPieces, pieces) == offsetof(whitaker::WordPieces, pieces));
+static_assert(offsetof(WhitakerWordPieces, pieceCount) == offsetof(whitaker::WordPieces, pieceCount));
 static_assert(sizeof(WhitakerSpellingRule) == sizeof(whitaker::SpellingRule) && alignof(WhitakerSpellingRule) == alignof(whitaker::SpellingRule));
 static_assert(offsetof(WhitakerSpellingRule, first) == offsetof(whitaker::SpellingRule, first));
 static_assert(offsetof(WhitakerSpellingRule, second) == offsetof(whitaker::SpellingRule, second));
 static_assert(offsetof(WhitakerSpellingRule, reversed) == offsetof(whitaker::SpellingRule, reversed));
 static_assert(offsetof(WhitakerSpellingRule, slur) == offsetof(whitaker::SpellingRule, slur));
 static_assert(offsetof(WhitakerSpellingRule, kind) == offsetof(whitaker::SpellingRule, kind));
-static_assert(sizeof(WhitakerLink) == sizeof(whitaker::Link) && alignof(WhitakerLink) == alignof(whitaker::Link));
-static_assert(offsetof(WhitakerLink, first) == offsetof(whitaker::Link, first));
-static_assert(offsetof(WhitakerLink, second) == offsetof(whitaker::Link, second));
-static_assert(offsetof(WhitakerLink, kind) == offsetof(whitaker::Link, kind));
-static_assert(offsetof(WhitakerLink, possible) == offsetof(whitaker::Link, possible));
 
 extern "C" WhitakerResult* whitaker_result_new(void) {
   return reinterpret_cast<WhitakerResult*>(new (std::nothrow) whitaker::Result{});
@@ -78,28 +82,16 @@ extern "C" void whitaker_result_free(WhitakerResult* result) {
   delete reinterpret_cast<whitaker::Result*>(result);
 }
 
-extern "C" WhitakerSentence* whitaker_sentence_new(void) {
-  return reinterpret_cast<WhitakerSentence*>(new (std::nothrow) whitaker::Sentence{});
-}
-
-extern "C" void whitaker_sentence_free(WhitakerSentence* sentence) {
-  delete reinterpret_cast<whitaker::Sentence*>(sentence);
-}
-
 extern "C" WhitakerStatus whitaker_analyze(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
   return static_cast<WhitakerStatus>(whitaker::analyze(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
-}
-
-extern "C" WhitakerStatus whitaker_analyze_trimmed(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
-  return static_cast<WhitakerStatus>(whitaker::analyzeTrimmed(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
 }
 
 extern "C" WhitakerStatus whitaker_append(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
   return static_cast<WhitakerStatus>(whitaker::append(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
 }
 
-extern "C" void whitaker_clear(WhitakerResult* result) {
-  whitaker::clear(*reinterpret_cast<whitaker::Result*>(result));
+extern "C" WhitakerStatus whitaker_analyze_trimmed(WhitakerResult* result, const char* word, size_t wordSize, WhitakerMarks marks) {
+  return static_cast<WhitakerStatus>(whitaker::analyzeTrimmed(*reinterpret_cast<whitaker::Result*>(result), std::string_view{word, wordSize}, static_cast<whitaker::Marks>(marks)));
 }
 
 extern "C" size_t whitaker_word_count(const WhitakerResult* result) {
@@ -107,20 +99,32 @@ extern "C" size_t whitaker_word_count(const WhitakerResult* result) {
 }
 
 extern "C" WhitakerText whitaker_spelling(const WhitakerResult* result, size_t word) {
-  const std::string_view text = whitaker::spelling(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordId>(word));
+  const std::string_view text = whitaker::spelling(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordIndex>(word));
   return {text.data(), text.size()};
 }
 
-extern "C" bool whitaker_trimmed(const WhitakerResult* result, size_t word) {
-  return whitaker::trimmed(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordId>(word));
+extern "C" size_t whitaker_reading_count(const WhitakerResult* result, size_t word) {
+  return whitaker::readingCount(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordIndex>(word));
 }
 
-extern "C" size_t whitaker_reading_count(const WhitakerResult* result, size_t word) {
-  return whitaker::readingCount(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordId>(word));
+extern "C" bool whitaker_is_trimmed(const WhitakerResult* result, size_t word) {
+  return whitaker::isTrimmed(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordIndex>(word));
 }
 
 extern "C" WhitakerReadingDetail whitaker_detail(const WhitakerResult* result, size_t word, size_t readingIndex) {
-  return std::bit_cast<WhitakerReadingDetail>(whitaker::detail(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordId>(word), readingIndex));
+  return std::bit_cast<WhitakerReadingDetail>(whitaker::detail(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordIndex>(word), readingIndex));
+}
+
+extern "C" WhitakerDictionaryForm whitaker_dictionary_form(const WhitakerResult* result, size_t word, size_t readingIndex) {
+  return std::bit_cast<WhitakerDictionaryForm>(whitaker::dictionaryForm(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordIndex>(word), readingIndex));
+}
+
+extern "C" WhitakerDictionaryWordStems whitaker_stems(uint16_t id) {
+  return std::bit_cast<WhitakerDictionaryWordStems>(whitaker::stems(static_cast<whitaker::DictionaryWordId>(id)));
+}
+
+extern "C" WhitakerWordPieces whitaker_pieces(const WhitakerResult* result, size_t word, size_t readingIndex) {
+  return std::bit_cast<WhitakerWordPieces>(whitaker::pieces(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordIndex>(word), readingIndex));
 }
 
 extern "C" const char* whitaker_addon_spelling(uint16_t id) {
@@ -131,80 +135,24 @@ extern "C" const char* whitaker_addon_meaning(uint16_t id) {
   return whitaker::addonMeaning(id);
 }
 
-extern "C" WhitakerDictionaryWordStems whitaker_stems(uint16_t id) {
-  return std::bit_cast<WhitakerDictionaryWordStems>(whitaker::stems(static_cast<whitaker::DictionaryWordId>(id)));
-}
-
-extern "C" WhitakerDictionaryForm whitaker_dictionary_form(const WhitakerResult* result, size_t word, size_t readingIndex) {
-  return std::bit_cast<WhitakerDictionaryForm>(whitaker::dictionaryForm(*reinterpret_cast<const whitaker::Result*>(result), static_cast<whitaker::WordId>(word), readingIndex));
-}
-
 extern "C" WhitakerSpellingRule whitaker_spelling_rule(uint8_t rule) {
   return std::bit_cast<WhitakerSpellingRule>(whitaker::spellingRule(rule));
 }
 
-extern "C" WhitakerStatus whitaker_sentence_add_word(WhitakerSentence* sentence, const char* spelling, size_t spellingSize, WhitakerMarks marks) {
-  return static_cast<WhitakerStatus>(whitaker::addWord(*reinterpret_cast<whitaker::Sentence*>(sentence), std::string_view{spelling, spellingSize}, static_cast<whitaker::Marks>(marks)));
+extern "C" void whitaker_clear(WhitakerResult* result) {
+  whitaker::clear(*reinterpret_cast<whitaker::Result*>(result));
 }
 
-extern "C" WhitakerStatus whitaker_sentence_disable_reading(WhitakerSentence* sentence, uint16_t reading) {
-  return static_cast<WhitakerStatus>(whitaker::disableReading(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(reading)));
+extern "C" uint32_t whitaker_image_format(void) {
+  return whitaker::imageFormat();
 }
 
-extern "C" WhitakerStatus whitaker_sentence_enable_reading(WhitakerSentence* sentence, uint16_t reading) {
-  return static_cast<WhitakerStatus>(whitaker::enableReading(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(reading)));
+extern "C" const char* whitaker_image_checksum(void) {
+  return whitaker::imageChecksum();
 }
 
-extern "C" WhitakerStatus whitaker_sentence_set_link(WhitakerSentence* sentence, uint16_t first, uint16_t second, uint16_t kind, bool possible) {
-  return static_cast<WhitakerStatus>(whitaker::setLink(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind), possible));
-}
-
-extern "C" WhitakerStatus whitaker_sentence_remove_link(WhitakerSentence* sentence, uint16_t first, uint16_t second, uint16_t kind) {
-  return static_cast<WhitakerStatus>(whitaker::removeLink(*reinterpret_cast<whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind)));
-}
-
-extern "C" void whitaker_sentence_clear(WhitakerSentence* sentence) {
-  whitaker::clear(*reinterpret_cast<whitaker::Sentence*>(sentence));
-}
-
-extern "C" size_t whitaker_sentence_word_count(const WhitakerSentence* sentence) {
-  return whitaker::wordCount(*reinterpret_cast<const whitaker::Sentence*>(sentence));
-}
-
-extern "C" WhitakerText whitaker_sentence_spelling(const WhitakerSentence* sentence, size_t word) {
-  const std::string_view text = whitaker::spelling(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word));
-  return {text.data(), text.size()};
-}
-
-extern "C" size_t whitaker_sentence_reading_count(const WhitakerSentence* sentence, size_t word) {
-  return whitaker::readingCount(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word));
-}
-
-extern "C" WhitakerReadingDetail whitaker_sentence_detail(const WhitakerSentence* sentence, size_t word, size_t readingIndex) {
-  return std::bit_cast<WhitakerReadingDetail>(whitaker::detail(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word), readingIndex));
-}
-
-extern "C" WhitakerDictionaryForm whitaker_sentence_dictionary_form(const WhitakerSentence* sentence, size_t word, size_t readingIndex) {
-  return std::bit_cast<WhitakerDictionaryForm>(whitaker::dictionaryForm(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word), readingIndex));
-}
-
-extern "C" size_t whitaker_sentence_link_count(const WhitakerSentence* sentence) {
-  return whitaker::linkCount(*reinterpret_cast<const whitaker::Sentence*>(sentence));
-}
-
-extern "C" WhitakerLink whitaker_sentence_link(const WhitakerSentence* sentence, size_t index) {
-  return std::bit_cast<WhitakerLink>(whitaker::link(*reinterpret_cast<const whitaker::Sentence*>(sentence), index));
-}
-
-extern "C" bool whitaker_sentence_disabled(const WhitakerSentence* sentence, uint16_t reading) {
-  return whitaker::disabled(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::Cell>(reading));
-}
-
-extern "C" bool whitaker_sentence_cell(const WhitakerSentence* sentence, size_t word, size_t reading, uint16_t* cell) {
-  const auto value = whitaker::cell(*reinterpret_cast<const whitaker::Sentence*>(sentence), static_cast<whitaker::WordId>(word), reading);
-  if (value)
-    *cell = std::bit_cast<uint16_t>(*value);
-  return value.has_value();
+extern "C" const char* whitaker_image_licence(void) {
+  return whitaker::imageLicence();
 }
 
 extern "C" const char* whitaker_part_label(WhitakerPart value) {

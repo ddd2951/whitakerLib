@@ -91,6 +91,7 @@ inline void addBook(Screen& screen, const std::string_view text, const Sager::Ab
   const auto last = std::uint32_t(screen.books.size() - 1);
   if (!openBook(screen, last))
     screen.books.pop_back();
+  booksChanged(screen.singleWord, screen.books);
 }
 
 inline void addFirstBook(Screen& screen) { addBook(screen, kFirstBook, {}, true); }
@@ -101,6 +102,7 @@ inline void removeBook(Screen& screen, const std::uint32_t at) {
 
   // INFO: It counts as changed, so the browser takes it away too.
   screen.books[at] = {.isChanged = true};
+  booksChanged(screen.singleWord, screen.books);
   if (screen.openedBook != at)
     return;
 

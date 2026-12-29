@@ -79,24 +79,31 @@ enum class Style : std::uint8_t {
   siteSlot,
   siteParts,
   siteLift,
+  siteSearch,
+  siteFound,
+  siteSearched,
+  siteEntry,
+  siteAttached,
 };
 
 // NOTE: In Style's order, which only the count is checked for.
 inline constexpr std::string_view kStyleNames[] = {
-    "chosen",       "dim",           "gist",         "head",        "name",          "on",
-    "rows",         "sub",           "unknown",      "w",           "wlib-count",    "wlib-grammar",
-    "wlib-meaning", "wlib-part",     "site-screen",  "site-top",    "site-title",    "site-buttons",
-    "site-hold",    "site-main",     "site-strip",   "site-wide",   "site-passage",  "site-paragraph",
-    "site-text",    "site-panel",    "site-tabs",    "site-menu",   "site-sentence", "site-column",
-    "site-gloss",   "site-crossed",  "site-links",   "site-row",    "site-card",     "site-part",
-    "site-held",    "site-land",     "site-ask",     "site-fewer",  "site-drag",     "site-peek",
-    "site-words",   "site-terminal", "site-history", "site-window", "site-slot",     "site-parts",
-    "site-lift",
+    "chosen",      "dim",           "gist",         "head",           "name",
+    "on",          "rows",          "sub",          "unknown",        "w",
+    "wlib-count",  "wlib-grammar",  "wlib-meaning", "wlib-part",      "site-screen",
+    "site-top",    "site-title",    "site-buttons", "site-hold",      "site-main",
+    "site-strip",  "site-wide",     "site-passage", "site-paragraph", "site-text",
+    "site-panel",  "site-tabs",     "site-menu",    "site-sentence",  "site-column",
+    "site-gloss",  "site-crossed",  "site-links",   "site-row",       "site-card",
+    "site-part",   "site-held",     "site-land",    "site-ask",       "site-fewer",
+    "site-drag",   "site-peek",     "site-words",   "site-terminal",  "site-history",
+    "site-window", "site-slot",     "site-parts",   "site-lift",      "site-search",
+    "site-found",  "site-searched", "site-entry",   "site-attached",
 };
-static_assert(std::size(kStyleNames) == std::to_underlying(Style::siteLift) + 1);
+static_assert(std::size(kStyleNames) == std::to_underlying(Style::siteAttached) + 1);
 
 using StyleBits = std::uint64_t;
-static_assert(std::to_underlying(Style::siteLift) < 64);
+static_assert(std::to_underlying(Style::siteAttached) < 64);
 
 constexpr StyleBits stylesOf(const std::same_as<Style> auto... styles) {
   return ((StyleBits{1} << std::to_underlying(styles)) | ... | StyleBits{});
@@ -155,6 +162,7 @@ enum class Press : std::uint8_t {
   writeLines,
   goTo,
   openGroup,
+  findSingleWord,
   holdCard,
   askWord,
   putBack,
@@ -177,6 +185,17 @@ enum class Press : std::uint8_t {
   setDeck,
   saveCard,
   saveCopy,
+};
+
+enum class Find : std::uint8_t {
+  typed,
+  inYourBook,
+  fromWords,
+  before,
+  close,
+  fold,
+  more,
+  occurrence,
 };
 
 enum class Side : std::uint8_t {
@@ -203,6 +222,7 @@ struct Event {
 
   Menu menu{};
   Tab tab{};
+  Find find{};
   Place place{};
 
   // INFO: What writeGloss writes, or kNone when the reader writes it.

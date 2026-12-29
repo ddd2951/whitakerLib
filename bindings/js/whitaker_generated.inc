@@ -346,6 +346,19 @@
   return "?";
 }
 
+[[nodiscard]] constexpr const char* enumName(const whitaker::PieceKind value) {
+  switch (value) {
+  case whitaker::PieceKind::tickon: return "tickon";
+  case whitaker::PieceKind::prefix: return "prefix";
+  case whitaker::PieceKind::suffix: return "suffix";
+  case whitaker::PieceKind::tackon: return "tackon";
+  case whitaker::PieceKind::packon: return "packon";
+  case whitaker::PieceKind::stem: return "stem";
+  case whitaker::PieceKind::ending: return "ending";
+  }
+  return "?";
+}
+
 val label(const std::string& type, const std::string& name) {
   if (type == "Part") {
     if (name == "any") return text(latin::label(latin::Part::any));
@@ -460,12 +473,11 @@ val toJs(const whitaker::Form& value);
 val toJs(const latin::Analysis& value);
 val toJs(const whitaker::Derivation& value);
 val toJs(const whitaker::AddonStep& value);
-val toJs(const whitaker::Row& value);
-val toJs(const latin::packed::Reading& value);
 val toJs(const whitaker::DictionaryWordStems& value);
 val toJs(const whitaker::Stem& value);
+val toJs(const whitaker::WordPieces& value);
+val toJs(const whitaker::Piece& value);
 val toJs(const whitaker::SpellingRule& value);
-val toJs(const whitaker::Link& value);
 template <typename T> val layout();
 template <> val layout<whitaker::ReadingDetail>();
 template <> val layout<latin::DictionaryWord>();
@@ -579,27 +591,6 @@ val toJs(const whitaker::Derivation& value) { return read(layout<whitaker::Deriv
 
 val toJs(const whitaker::AddonStep& value) { return read(layout<whitaker::AddonStep>(), &value); }
 
-val toJs(const whitaker::Row& value) {
-  auto fields = val::object();
-  fields.set("word", val(std::to_underlying(value.word)));
-  fields.set("spelling", val(std::string(value.spelling)));
-  fields.set("trimmed", val(bool(value.trimmed)));
-  fields.set("reading", (value.reading ? toJs(*value.reading) : val::null()));
-  return fields;
-}
-
-val toJs(const latin::packed::Reading& value) {
-  auto fields = val::object();
-  fields.set("hasChange", val(bool(value.hasChange)));
-  fields.set("part", val(enumName(static_cast<latin::Part>(value.part))));
-  fields.set("stemKey", val(+(value.stemKey)));
-  fields.set("stem", val(+(value.stem)));
-  fields.set("entry", val(+(value.entry)));
-  fields.set("g", [&] { auto items = val::array(); for (auto item : value.g) items.call<void>("push", val(+(item))); return items; }());
-  fields.set("changes", val(+(value.changes)));
-  return fields;
-}
-
 val toJs(const whitaker::DictionaryWordStems& value) {
   auto fields = val::object();
   fields.set("stems", [&] { auto items = val::array(); for (auto item : value.stems) items.call<void>("push", toJs(item)); return items; }());
@@ -614,6 +605,23 @@ val toJs(const whitaker::Stem& value) {
   return fields;
 }
 
+val toJs(const whitaker::WordPieces& value) {
+  auto fields = val::object();
+  fields.set("text", text(value.text));
+  fields.set("pieces", [&] { auto items = val::array(); for (std::size_t i = 0; i < value.pieceCount; ++i) items.call<void>("push", toJs(value.pieces[i])); return items; }());
+  fields.set("pieceCount", val(+(value.pieceCount)));
+  return fields;
+}
+
+val toJs(const whitaker::Piece& value) {
+  auto fields = val::object();
+  fields.set("addon", val(+(value.addon)));
+  fields.set("begin", val(+(value.begin)));
+  fields.set("size", val(+(value.size)));
+  fields.set("kind", val(enumName(static_cast<whitaker::PieceKind>(value.kind))));
+  return fields;
+}
+
 val toJs(const whitaker::SpellingRule& value) {
   auto fields = val::object();
   fields.set("first", text(value.first));
@@ -624,15 +632,6 @@ val toJs(const whitaker::SpellingRule& value) {
   return fields;
 }
 
-val toJs(const whitaker::Link& value) {
-  auto fields = val::object();
-  fields.set("first", val(std::to_underlying(value.first)));
-  fields.set("second", val(std::to_underlying(value.second)));
-  fields.set("kind", val(std::to_underlying(value.kind)));
-  fields.set("possible", val(bool(value.possible)));
-  return fields;
-}
-
 EMSCRIPTEN_BINDINGS(whitaker) {
   class_<whitaker::Result>("Result")
       .constructor<>()
@@ -640,40 +639,16 @@ EMSCRIPTEN_BINDINGS(whitaker) {
       .function("analyze", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyze(self, word, enumOf<whitaker::Marks>(marks))))); }))
       .function("analyzeTrimmed", optional_override([](whitaker::Result& self, const std::string& word) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyzeTrimmed(self, word)))); }))
       .function("analyzeTrimmed", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::analyzeTrimmed(self, word, enumOf<whitaker::Marks>(marks))))); }))
-      .function("append", optional_override([](whitaker::Result& self, const std::string& word) { return val(enumName(static_cast<whitaker::Status>(whitaker::append(self, word)))); }))
-      .function("append", optional_override([](whitaker::Result& self, const std::string& word, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::append(self, word, enumOf<whitaker::Marks>(marks))))); }))
-      .function("clear", optional_override([](whitaker::Result& self) { whitaker::clear(self); }))
-      .function("wordCount", optional_override([](const whitaker::Result* self) { return val(+(whitaker::wordCount(*self))); }), emscripten::allow_raw_pointers())
-      .function("spelling", optional_override([](const whitaker::Result* self, std::size_t word) { return val(std::string(whitaker::spelling(*self, static_cast<whitaker::WordId>(word)))); }), emscripten::allow_raw_pointers())
-      .function("trimmed", optional_override([](const whitaker::Result* self, std::size_t word) { return val(bool(whitaker::trimmed(*self, static_cast<whitaker::WordId>(word)))); }), emscripten::allow_raw_pointers())
-      .function("readingCount", optional_override([](const whitaker::Result* self, std::size_t word) { return val(+(whitaker::readingCount(*self, static_cast<whitaker::WordId>(word)))); }), emscripten::allow_raw_pointers())
-      .function("detail", optional_override([](const whitaker::Result* self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::detail(*self, static_cast<whitaker::WordId>(word), readingIndex)); }), emscripten::allow_raw_pointers())
-      .function("rows", optional_override([](const whitaker::Result* self) { return [&] { auto items = val::array(); for (auto&& item : whitaker::rows(*self)) items.call<void>("push", toJs(item)); return items; }(); }), emscripten::allow_raw_pointers())
-      .function("dictionaryForm", optional_override([](const whitaker::Result* self, std::size_t word, std::size_t readingIndex) { return text(whitaker::dictionaryForm(*self, static_cast<whitaker::WordId>(word), readingIndex).text); }), emscripten::allow_raw_pointers());
+      .function("readingCount", optional_override([](const whitaker::Result* self) { return val(+(whitaker::readingCount(*self, whitaker::WordIndex{0}))); }), emscripten::allow_raw_pointers())
+      .function("isTrimmed", optional_override([](const whitaker::Result* self) { return val(bool(whitaker::isTrimmed(*self, whitaker::WordIndex{0}))); }), emscripten::allow_raw_pointers())
+      .function("detail", optional_override([](const whitaker::Result* self, std::size_t readingIndex) { return toJs(whitaker::detail(*self, whitaker::WordIndex{0}, readingIndex)); }), emscripten::allow_raw_pointers())
+      .function("dictionaryForm", optional_override([](const whitaker::Result* self, std::size_t readingIndex) { return text(whitaker::dictionaryForm(*self, whitaker::WordIndex{0}, readingIndex).text); }), emscripten::allow_raw_pointers())
+      .function("pieces", optional_override([](const whitaker::Result* self, std::size_t readingIndex) { return toJs(whitaker::pieces(*self, whitaker::WordIndex{0}, readingIndex)); }), emscripten::allow_raw_pointers());
 
-  class_<whitaker::Sentence>("Sentence")
-      .constructor<>()
-      .function("addWord", optional_override([](whitaker::Sentence& self, const std::string& spelling) { return val(enumName(static_cast<whitaker::Status>(whitaker::addWord(self, spelling)))); }))
-      .function("addWord", optional_override([](whitaker::Sentence& self, const std::string& spelling, const std::string& marks) { return val(enumName(static_cast<whitaker::Status>(whitaker::addWord(self, spelling, enumOf<whitaker::Marks>(marks))))); }))
-      .function("disableReading", optional_override([](whitaker::Sentence& self, std::uint16_t reading) { return val(enumName(static_cast<whitaker::Status>(whitaker::disableReading(self, static_cast<whitaker::Cell>(reading))))); }))
-      .function("enableReading", optional_override([](whitaker::Sentence& self, std::uint16_t reading) { return val(enumName(static_cast<whitaker::Status>(whitaker::enableReading(self, static_cast<whitaker::Cell>(reading))))); }))
-      .function("setLink", optional_override([](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind, bool possible) { return val(enumName(static_cast<whitaker::Status>(whitaker::setLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind), possible)))); }))
-      .function("removeLink", optional_override([](whitaker::Sentence& self, std::uint16_t first, std::uint16_t second, std::uint16_t kind) { return val(enumName(static_cast<whitaker::Status>(whitaker::removeLink(self, static_cast<whitaker::Cell>(first), static_cast<whitaker::Cell>(second), static_cast<whitaker::LinkKind>(kind))))); }))
-      .function("clear", optional_override([](whitaker::Sentence& self) { whitaker::clear(self); }))
-      .function("wordCount", optional_override([](const whitaker::Sentence* self) { return val(+(whitaker::wordCount(*self))); }), emscripten::allow_raw_pointers())
-      .function("spelling", optional_override([](const whitaker::Sentence* self, std::size_t word) { return val(std::string(whitaker::spelling(*self, static_cast<whitaker::WordId>(word)))); }), emscripten::allow_raw_pointers())
-      .function("readingCount", optional_override([](const whitaker::Sentence* self, std::size_t word) { return val(+(whitaker::readingCount(*self, static_cast<whitaker::WordId>(word)))); }), emscripten::allow_raw_pointers())
-      .function("detail", optional_override([](const whitaker::Sentence* self, std::size_t word, std::size_t readingIndex) { return toJs(whitaker::detail(*self, static_cast<whitaker::WordId>(word), readingIndex)); }), emscripten::allow_raw_pointers())
-      .function("dictionaryForm", optional_override([](const whitaker::Sentence* self, std::size_t word, std::size_t readingIndex) { return text(whitaker::dictionaryForm(*self, static_cast<whitaker::WordId>(word), readingIndex).text); }), emscripten::allow_raw_pointers())
-      .function("links", optional_override([](const whitaker::Sentence* self) { return [&] { auto items = val::array(); for (auto&& item : whitaker::links(*self)) items.call<void>("push", toJs(item)); return items; }(); }), emscripten::allow_raw_pointers())
-      .function("linkCount", optional_override([](const whitaker::Sentence* self) { return val(+(whitaker::linkCount(*self))); }), emscripten::allow_raw_pointers())
-      .function("link", optional_override([](const whitaker::Sentence* self, std::size_t index) { return toJs(whitaker::link(*self, index)); }), emscripten::allow_raw_pointers())
-      .function("disabled", optional_override([](const whitaker::Sentence* self, std::uint16_t reading) { return val(bool(whitaker::disabled(*self, static_cast<whitaker::Cell>(reading)))); }), emscripten::allow_raw_pointers())
-      .function("cell", optional_override([](const whitaker::Sentence* self, std::size_t word, std::size_t reading) { return (whitaker::cell(*self, static_cast<whitaker::WordId>(word), reading) ? val(std::to_underlying(*whitaker::cell(*self, static_cast<whitaker::WordId>(word), reading))) : val::null()); }), emscripten::allow_raw_pointers());
-
+  function("stems", optional_override([](std::uint16_t id) { return toJs(whitaker::stems(static_cast<whitaker::DictionaryWordId>(id))); }));
   function("addonSpelling", optional_override([](std::uint16_t id) { return text(whitaker::addonSpelling(id)); }));
   function("addonMeaning", optional_override([](std::uint16_t id) { return text(whitaker::addonMeaning(id)); }));
-  function("stems", optional_override([](std::uint16_t id) { return toJs(whitaker::stems(static_cast<whitaker::DictionaryWordId>(id))); }));
   function("spellingRule", optional_override([](std::uint8_t rule) { return toJs(whitaker::spellingRule(rule)); }));
+  function("imageLicence", optional_override([]() { return text(whitaker::imageLicence()); }));
   function("label", &label);
 }

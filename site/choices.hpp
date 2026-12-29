@@ -50,8 +50,11 @@ inline Form formOf(const latin::Analysis& grammar) {
     form.first = withCapital(labelOf(part));
 
   const auto add = [&](const std::string_view text) {
-    if (!text.empty())
-      form.rest += (form.rest.empty() ? "" : " ") + std::string{text};
+    if (text.empty())
+      return;
+    if (!form.rest.empty())
+      form.rest += ' ';
+    form.rest += text;
   };
   add(labelOf(grammar.number));
   add(labelOf(grammar.gender));
@@ -134,11 +137,14 @@ struct Choices {
   std::vector<std::uint32_t> pairOf{};
 };
 
-inline std::string pronounOf(const latin::PronounKind kind) {
-  return kind == latin::PronounKind::adjectival ? "pronominal adjective" : std::string{labelOf(kind)} + " pronoun";
+// INFO: Of a PronounKind or a PackonKind. WORDS gives ipse and isse no kind.
+template <typename Kind> std::string pronounOf(const Kind kind) {
+  if (kind == Kind::any)
+    return "pronoun";
+  return kind == Kind::adjectival ? "pronominal adjective" : std::string{labelOf(kind)} + " pronoun";
 }
 
-inline std::string titleOfReading(const whitaker::Result& result, const whitaker::WordId word,
+inline std::string titleOfReading(const whitaker::Result& result, const whitaker::WordIndex word,
                                   const std::size_t reading, const latin::DictionaryWord& entry) {
   const auto dictionaryForm = whitaker::dictionaryForm(result, word, reading);
   if (const std::string_view text{dictionaryForm.text}; !text.empty())
@@ -150,7 +156,7 @@ inline std::string titleOfReading(const whitaker::Result& result, const whitaker
   return std::string{labelOf(entry.part)};
 }
 
-inline Choices choicesOf(const whitaker::Result& result, const whitaker::WordId word) {
+inline Choices choicesOf(const whitaker::Result& result, const whitaker::WordIndex word) {
   const auto findOrAdd = [](auto& list, auto item) {
     const auto at = std::ranges::find(list, item);
     const auto place = std::uint32_t(at - list.begin());

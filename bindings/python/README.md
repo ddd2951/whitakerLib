@@ -14,12 +14,12 @@ import whitakerlib
 
 result = whitakerlib.Result()
 result.analyze('amo')  # Status.ok
-for r in range(result.readingCount(0)):
-    detail = result.detail(0, r)
-    print(result.dictionaryForm(0, r), detail.meaning)
+for r in range(result.readingCount()):
+    detail = result.detail(r)
+    print(result.dictionaryForm(r), detail.meaning)
     # amo, amare, amavi, amatus  V (1st) love, like; fall in love with; …
 
-grammar = result.detail(0, 0).form.grammar
+grammar = result.detail(0).form.grammar
 grammar.tense, grammar.tense.label  # Tense.present, 'present'
 ```
 

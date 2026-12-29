@@ -1,6 +1,6 @@
 set(SITE ${CMAKE_BINARY_DIR}/site)
 
-add_executable(site door.cpp)
+add_executable(site door.cpp find_single_word.cpp)
 set_source_files_properties(door.cpp PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gallic_war.book)
 target_link_libraries(site PRIVATE sager_engine whitaker_wasm)
 set_target_properties(site PROPERTIES OUTPUT_NAME site_module SUFFIX .mjs RUNTIME_OUTPUT_DIRECTORY ${SITE})

@@ -15,13 +15,13 @@ import loadWhitakerLib from 'whitakerlib';
 const whitakerLib = await loadWhitakerLib();
 const result = new whitakerLib.Result();
 result.analyze('amo');  // 'ok'
-for (let r = 0; r < result.readingCount(0); ++r) {
-  const detail = result.detail(0, r);
-  console.log(result.dictionaryForm(0, r), detail.meaning);
+for (let r = 0; r < result.readingCount(); ++r) {
+  const detail = result.detail(r);
+  console.log(result.dictionaryForm(r), detail.meaning);
   // amo, amare, amavi, amatus  V (1st) love, like; fall in love with; …
 }
 
-const grammar = result.detail(0, 0).form.grammar;
+const grammar = result.detail(0).form.grammar;
 grammar.tense;                              // 'present'
 whitakerLib.label('Tense', grammar.tense);  // 'present'
 result.delete();

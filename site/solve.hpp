@@ -24,7 +24,7 @@ inline std::vector<Choices> choicesOf(const Sager::Passage& passage) {
   std::vector<Choices> out{};
   out.reserve(passage.words.size());
   for (std::size_t word = 0; word < passage.words.size(); ++word)
-    out.push_back(choicesOf(passage.result, whitaker::WordId{word}));
+    out.push_back(choicesOf(passage.result, whitaker::WordIndex{word}));
   return out;
 }
 

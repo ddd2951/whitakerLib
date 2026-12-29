@@ -127,6 +127,8 @@ void type(const unsigned at, const std::string& text) {
     screen.terminal.typed = text;
   if (event->press == Press::writePasted)
     screen.pasted = text;
+  if (event->press == Press::findSingleWord)
+    screen.singleWord.typed = text;
   if (event->press == Press::nameCard && screen.making)
     screen.making->card.name = text;
 
@@ -202,6 +204,8 @@ int bring(const std::string& text) {
 void start(const unsigned last, const unsigned top, const unsigned topWord, const unsigned open, const unsigned word) {
   if (last < screen.books.size() && Site::openBook(screen, last))
     Site::goOnReading(screen, {.sentence = top, .word = topWord}, {.sentence = open, .word = word});
+  if (const auto* const picked = Site::pickedWord(screen))
+    Site::feed(screen.singleWord, screen.books, picked->spelling);
 
   // INFO: That one may be broken or gone.
   for (std::uint32_t at = 0; !Site::isBookOpen(screen) && at < screen.books.size(); ++at)

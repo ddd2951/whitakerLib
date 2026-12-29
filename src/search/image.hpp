@@ -49,6 +49,9 @@ inline constexpr std::uint64_t kImageAfterAt = WHITAKER_IMAGE_STRINGS_AT + WHITA
 [[gnu::visibility(
     "hidden")]] extern const std::array<PackedGrammar, kDirectory[std::to_underlying(Section::Grammars)].count>
     kImagePackedGrammars;
+// INFO: The licence section's text with a zero after it, as the image has none.
+[[gnu::visibility(
+    "hidden")]] extern const std::array<char, kDirectory[std::to_underlying(Section::Licence)].count + 1> kImageLicence;
 
 [[nodiscard, gnu::always_inline]] inline const unsigned char* imageRecord(const Section section,
                                                                           const std::uint64_t index) {

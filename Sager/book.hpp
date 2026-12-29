@@ -120,8 +120,11 @@ inline bool endsInFullStop(const std::string_view word, const std::string_view r
 
   const auto marks = word.substr(endOfLetters);
   const auto next = rest.substr(spaceAt(rest, 0).end);
-  const bool canBeShort = marks == "." || marks == "'." || marks == "’.";
-  if (canBeShort && isWrittenShort(word.substr(0, word.size() - 1), next))
+  // INFO: The stop of a shortened name can stand inside a bracket, as in [et P.] M. Pisone.
+  const auto unclosed = word.substr(0, word.find_last_not_of(")]") + 1);
+  const auto shortMarks = unclosed.substr(std::min(endOfLetters, unclosed.size()));
+  const bool canBeShort = shortMarks == "." || shortMarks == "'." || shortMarks == "’.";
+  if (canBeShort && isWrittenShort(unclosed.substr(0, unclosed.size() - 1), next))
     return false;
 
   // INFO: Not after ." too, as a verse can start small there.
@@ -243,6 +246,11 @@ inline std::optional<std::size_t> sentenceBefore(const std::string_view text, co
   return found == text.npos ? std::nullopt : std::optional{found + 1};
 }
 
+// INFO: The sentence itself, without the read before it.
+inline std::string_view sentenceTextAt(const std::string_view text, const std::size_t at) {
+  return lineOf(text, at).substr(kNextRead.size() - 1);
+}
+
 inline std::string_view blockFrom(const std::string_view text, const std::size_t begin) {
   auto end = begin;
   while (end < text.size()) {
@@ -319,7 +327,7 @@ template <typename Use> void forEachLineDone(const std::string_view work, const 
 }
 
 inline bool hasNothingToSolve(const std::string_view text, const std::size_t at) {
-  const auto sentence = lineOf(text, at).substr(kNextRead.size() - 1);
+  const auto sentence = sentenceTextAt(text, at);
   if (!nextWord(sentence, 0))
     return true;
 

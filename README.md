@@ -25,7 +25,7 @@ pages are done.
 | Read Latin | Use the library | About the project |
 |---|---|---|
 | **[Try the web reader](https://ddd2951.github.io/whitakerLib/)** | [Build and install](#build) | [Accuracy and the 102 books](#accuracy-and-the-102-books) |
-| Solving a sentence | API and examples | [Contributing](#contributing) |
+| Solving a sentence | [API and examples](https://ddd2951.github.io/whitakerLib/documentation/whitakerlib_api/) | [Contributing](#contributing) |
 | [Kindle and Firefox](#kindle-and-firefox) | [Benchmarks](https://ddd2951.github.io/whitakerLib/documentation/codegen/#lookup-benchmarks) | [Other projects](#other-cool-projects-in-the-whitaker-ecosystem) |
 
 ## Arma virumque cano

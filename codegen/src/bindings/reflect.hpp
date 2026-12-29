@@ -1,7 +1,8 @@
 #pragma once
 
-// INFO: What every binding reads from whitaker.hpp: the functions tagged WHITAKER_TAG(bind), the structs reached by
-//  following their return types, and the fields not tagged WHITAKER_TAG(hide). Each binding's file writes its language.
+// INFO: What every binding reads from whitaker.hpp: the functions tagged WHITAKER_TAG(bind), or bindC for C, the
+//  structs reached by following their return types, and the fields not tagged WHITAKER_TAG(hide). Each binding's file
+//  writes its language.
 #include "util/reflect_util.hpp"
 
 #include <whitaker.hpp>
@@ -43,17 +44,19 @@ consteval bool isOptional(const info t) {
 }
 
 // INFO: The classes a binding makes objects of. A binding makes a function that takes one first into its method.
-consteval std::vector<info> boundClasses() { return {^^whitaker::Result, ^^whitaker::Sentence}; }
+consteval std::vector<info> boundClasses() { return {^^whitaker::Result}; }
 
 consteval bool isBoundClass(const info type) { return std::ranges::contains(boundClasses(), clean(type)); }
 
-// NOTE: string_view has a begin() too, but is text.
+// NOTE: string_view has a begin() too, but is text. A field can be called begin as well, as in Piece.
 consteval bool isRange(const info t) {
   using namespace std::meta;
   if (!is_class_type(t) || t == dealias(^^std::string_view))
     return false;
   const auto members = members_of(t, unchecked());
-  return std::ranges::any_of(members, [](const info m) { return has_identifier(m) && identifier_of(m) == "begin"; });
+  return std::ranges::any_of(members, [](const info m) {
+    return has_identifier(m) && identifier_of(m) == "begin" && !is_nonstatic_data_member(m);
+  });
 }
 
 consteval info rangeValue(const info t) {
@@ -150,7 +153,7 @@ consteval std::string spelled(const info type) {
   return std::string{display_string_of(t)};
 }
 
-// INFO: A handle: an enum with no values, a number with a type of its own (WordId). A binding passes its number.
+// INFO: A handle: an enum with no values, a number with a type of its own (WordIndex). A binding passes its number.
 consteval bool isHandle(const info t) { return std::meta::is_enum_type(t) && std::meta::enumerators_of(t).empty(); }
 
 // INFO: The bound class a function takes first, or the null info when it takes none.
@@ -170,7 +173,7 @@ consteval std::size_t requiredCount(const info function) {
   return count;
 }
 
-// INFO: The name a binding's examples give an object of the class, such as result or sentence.
+// INFO: The name a binding's examples give an object of the class, such as result.
 consteval std::string instanceName(const info type) {
   std::string name{std::meta::identifier_of(type)};
   name[0] = static_cast<char>(name[0] - 'A' + 'a');
@@ -319,12 +322,20 @@ consteval std::string written(const Column column, const info type, const std::s
   return out;
 }
 
+// INFO: Python and JavaScript look up one word at a time, so the word index is always 0 and not a parameter.
+consteval bool isWhichWord(const info parameter) {
+  return clean(std::meta::type_of(parameter)) == ^^whitaker::WordIndex;
+}
+inline constexpr std::string_view kFirstWord = "whitaker::WordIndex{0}";
+
 // INFO: The parameters from `first` on, as a binding takes them: a handle as its number.
 consteval std::string parameterList(const info function, const std::size_t first = 0) {
   using namespace std::meta;
   std::string out{};
   const auto parameters = parameters_of(function);
   for (std::size_t i = first; i < parameters.size(); ++i) {
+    if (isWhichWord(parameters[i]))
+      continue;
     const info t = clean(type_of(parameters[i]));
     out += (out.empty() ? "" : ", ") + spelled(isHandle(t) ? underlying_type(t) : t) + " " +
            std::string{identifier_of(parameters[i])};
@@ -340,7 +351,9 @@ consteval std::string argumentList(const info function, const std::size_t first 
   for (std::size_t i = first; i < parameters.size(); ++i) {
     const info t = clean(type_of(parameters[i]));
     const std::string name{identifier_of(parameters[i])};
-    out += (out.empty() ? "" : ", ") + (isHandle(t) ? "static_cast<" + spelled(t) + ">(" + name + ")" : name);
+    out += (out.empty() ? "" : ", ") + (isWhichWord(parameters[i]) ? std::string{kFirstWord}
+                                        : isHandle(t)              ? "static_cast<" + spelled(t) + ">(" + name + ")"
+                                                                   : name);
   }
   return out;
 }

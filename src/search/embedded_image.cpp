@@ -119,6 +119,13 @@ static_assert(std::ranges::equal(
 
 extern constexpr std::array<PackedGrammar, kPackedGrammars.size()> kImagePackedGrammars = kPackedGrammars;
 
+extern constexpr std::array<char, sectionOf(kFramed, Section::Licence).count + 1> kImageLicence = [] {
+  std::array<char, sectionOf(kFramed, Section::Licence).count + 1> text{};
+  for (std::size_t i = 0; i + 1 < text.size(); ++i)
+    text[i] = static_cast<char>(*recordAt(kFramed, Section::Licence, i));
+  return text;
+}();
+
 namespace {
 
 constexpr Image kEmbedded = [] {

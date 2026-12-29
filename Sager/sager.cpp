@@ -370,7 +370,7 @@ WrittenSentence sentenceAt(const Book& book, Session& session, const std::size_t
   auto& [tried, before, beforeGroup, clauseOf, unopened, glosses] = session.scratch;
   const std::string_view text = book.text;
 
-  findWords(unopened, lineOf(text, at).substr(kNextRead.size() - 1).substr(0, kMostText));
+  findWords(unopened, sentenceTextAt(text, at).substr(0, kMostText));
   const auto count = unopened.words.size();
   std::fill_n(glosses.begin(), count, std::string_view{});
   std::fill_n(tried.skips.begin(), count, Skip::none);

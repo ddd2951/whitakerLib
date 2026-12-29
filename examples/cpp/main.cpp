@@ -70,7 +70,7 @@ void analyzeBatch(const std::vector<std::string>& words, std::vector<Tally>& tal
     const auto forms = whitaker::readings(result);
     tally.readings += static_cast<long>(forms.size());
     for (std::size_t r = 0; r < forms.size(); ++r) {
-      const whitaker::ReadingDetail detail = whitaker::detail(result, whitaker::WordId{0}, r);
+      const whitaker::ReadingDetail detail = whitaker::detail(result, whitaker::WordIndex{0}, r);
       const auto& form = detail.form;
       char line[64];
       latin::describe(form.grammar, line, sizeof line);
@@ -156,7 +156,7 @@ int main(const int argc, char** const argv) try {
         throw std::bad_alloc{};
       if (whitaker::analyze(scratch, "amo") == whitaker::Status::outOfMemory)
         throw std::bad_alloc{};
-      const whitaker::ReadingDetail detail = whitaker::detail(*kept, whitaker::WordId{0}, 0);
+      const whitaker::ReadingDetail detail = whitaker::detail(*kept, whitaker::WordIndex{0}, 0);
       std::cout << "most readings: " << words[total.busiest] << ", " << whitaker::readings(*kept).size()
                 << ", the first " << detail.form.stemSpelling << ' ' << detail.partName << '\n';
     }

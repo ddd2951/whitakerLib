@@ -703,89 +703,125 @@ inline constexpr unsigned kGrammarMaximum = 13;
   }
   return false;
 }
-[[nodiscard]] constexpr Analysis grammarOf(const Reading& r) noexcept {
-  Analysis a{};
-  a.part = r.part;
-  switch (a.part) {
-  case Part::any:
-    break;
-  case Part::noun:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.gender = latin::Gender{static_cast<unsigned char>((r.g[1] >> 0) & 7)};
-    break;
-  case Part::pronoun:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.gender = latin::Gender{static_cast<unsigned char>((r.g[1] >> 0) & 7)};
-    break;
-  case Part::verb:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.tense = latin::Tense{static_cast<unsigned char>((r.g[2] >> 5) & 7)};
-    a.voice = latin::Voice{static_cast<unsigned char>((r.g[2] >> 3) & 3)};
-    a.mood = latin::Mood{static_cast<unsigned char>((r.g[2] >> 0) & 7)};
-    a.person = latin::Person{static_cast<unsigned char>((r.g[1] >> 0) & 3)};
-    break;
-  case Part::adjective:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.gender = latin::Gender{static_cast<unsigned char>((r.g[1] >> 0) & 7)};
-    a.comparison = latin::Comparison{static_cast<unsigned char>((r.g[2] >> 0) & 3)};
-    break;
-  case Part::adverb:
-    a.comparison = latin::Comparison{static_cast<unsigned char>((r.g[2] >> 0) & 3)};
-    break;
-  case Part::preposition:
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    break;
-  case Part::numeral:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.gender = latin::Gender{static_cast<unsigned char>((r.g[1] >> 0) & 7)};
-    a.numeralSort = latin::NumeralSort{static_cast<unsigned char>((r.g[2] >> 0) & 7)};
-    break;
-  case Part::conjunction:
-    break;
-  case Part::interjection:
-    break;
-  case Part::packon:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.gender = latin::Gender{static_cast<unsigned char>((r.g[1] >> 0) & 7)};
-    break;
-  case Part::supine:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.gender = latin::Gender{static_cast<unsigned char>((r.g[1] >> 0) & 7)};
-    break;
-  case Part::participle:
-    a.which = latin::Which{static_cast<unsigned char>((r.g[0] >> 4) & 15)};
-    a.variant = latin::Variant{static_cast<unsigned char>((r.g[0] >> 0) & 15)};
-    a.caseOf = latin::Case{static_cast<unsigned char>((r.g[1] >> 5) & 7)};
-    a.number = latin::Number{static_cast<unsigned char>((r.g[1] >> 3) & 3)};
-    a.gender = latin::Gender{static_cast<unsigned char>((r.g[1] >> 0) & 7)};
-    a.tense = latin::Tense{static_cast<unsigned char>((r.g[2] >> 5) & 7)};
-    a.voice = latin::Voice{static_cast<unsigned char>((r.g[2] >> 3) & 3)};
-    a.mood = latin::Mood{static_cast<unsigned char>((r.g[2] >> 0) & 7)};
-    break;
-  case Part::none:
-    break;
-  }
-  return a;
+
+template <typename... Parts>
+[[nodiscard]] constexpr bool isOneOf(const Part part, const Parts... parts) noexcept {
+  return (((1u << std::to_underlying(parts)) | ...) >> std::to_underlying(part) & 1) != 0;
+}
+
+[[nodiscard]] constexpr bool is(const Reading& reading, const Part part) noexcept {
+  return reading.part == part;
+}
+
+// INFO: What a part of speech doesn't have is any, or 0 where it's a number.
+[[nodiscard]] constexpr Which which(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::noun, Part::pronoun, Part::verb, Part::adjective,
+                             Part::numeral, Part::packon, Part::supine, Part::participle);
+  return hasIt ? Which{static_cast<unsigned char>(reading.g[0] >> 4 & 15)} : Which{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Which value) noexcept {
+  return which(reading) == value;
+}
+
+[[nodiscard]] constexpr Variant variant(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::noun, Part::pronoun, Part::verb, Part::adjective,
+                             Part::numeral, Part::packon, Part::supine, Part::participle);
+  return hasIt ? Variant{static_cast<unsigned char>(reading.g[0] >> 0 & 15)} : Variant{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Variant value) noexcept {
+  return variant(reading) == value;
+}
+
+[[nodiscard]] constexpr Case caseOf(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::noun, Part::pronoun, Part::adjective, Part::preposition,
+                             Part::numeral, Part::packon, Part::supine, Part::participle);
+  return hasIt ? Case{static_cast<unsigned char>(reading.g[1] >> 5 & 7)} : Case{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Case value) noexcept {
+  return caseOf(reading) == value;
+}
+
+[[nodiscard]] constexpr Number number(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::noun, Part::pronoun, Part::verb, Part::adjective,
+                             Part::numeral, Part::packon, Part::supine, Part::participle);
+  return hasIt ? Number{static_cast<unsigned char>(reading.g[1] >> 3 & 3)} : Number{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Number value) noexcept {
+  return number(reading) == value;
+}
+
+[[nodiscard]] constexpr Gender gender(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::noun, Part::pronoun, Part::adjective, Part::numeral,
+                             Part::packon, Part::supine, Part::participle);
+  return hasIt ? Gender{static_cast<unsigned char>(reading.g[1] >> 0 & 7)} : Gender{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Gender value) noexcept {
+  return gender(reading) == value;
+}
+
+[[nodiscard]] constexpr Comparison comparison(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::adjective, Part::adverb);
+  return hasIt ? Comparison{static_cast<unsigned char>(reading.g[2] >> 0 & 3)} : Comparison{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Comparison value) noexcept {
+  return comparison(reading) == value;
+}
+
+[[nodiscard]] constexpr NumeralSort numeralSort(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::numeral);
+  return hasIt ? NumeralSort{static_cast<unsigned char>(reading.g[2] >> 0 & 7)} : NumeralSort{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const NumeralSort value) noexcept {
+  return numeralSort(reading) == value;
+}
+
+[[nodiscard]] constexpr Tense tense(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::verb, Part::participle);
+  return hasIt ? Tense{static_cast<unsigned char>(reading.g[2] >> 5 & 7)} : Tense{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Tense value) noexcept {
+  return tense(reading) == value;
+}
+
+[[nodiscard]] constexpr Voice voice(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::verb, Part::participle);
+  return hasIt ? Voice{static_cast<unsigned char>(reading.g[2] >> 3 & 3)} : Voice{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Voice value) noexcept {
+  return voice(reading) == value;
+}
+
+[[nodiscard]] constexpr Mood mood(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::verb, Part::participle);
+  return hasIt ? Mood{static_cast<unsigned char>(reading.g[2] >> 0 & 7)} : Mood{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Mood value) noexcept {
+  return mood(reading) == value;
+}
+
+[[nodiscard]] constexpr Person person(const Reading& reading) noexcept {
+  const bool hasIt = isOneOf(reading.part, Part::verb);
+  return hasIt ? Person{static_cast<unsigned char>(reading.g[1] >> 0 & 3)} : Person{};
+}
+[[nodiscard]] constexpr bool is(const Reading& reading, const Person value) noexcept {
+  return person(reading) == value;
+}
+
+[[nodiscard]] constexpr Analysis grammarOf(const Reading& reading) noexcept {
+  return {
+      .part = reading.part,
+      .which = which(reading),
+      .variant = variant(reading),
+      .caseOf = caseOf(reading),
+      .number = number(reading),
+      .gender = gender(reading),
+      .comparison = comparison(reading),
+      .numeralSort = numeralSort(reading),
+      .tense = tense(reading),
+      .voice = voice(reading),
+      .mood = mood(reading),
+      .person = person(reading),
+  };
 }
 } // namespace packed
 } // namespace latin

@@ -128,7 +128,7 @@ inline std::string formText(const latin::Analysis& grammar) {
 
 inline void printReading(const Passage& passage, const std::size_t word, const std::uint32_t reading,
                          std::ostream& out) {
-  const auto id = whitaker::WordId{word};
+  const auto id = whitaker::WordIndex{word};
   const auto detail = whitaker::detail(passage.result, id, reading);
   const auto dictionary = whitaker::dictionaryForm(passage.result, id, reading);
 

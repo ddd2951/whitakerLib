@@ -42,6 +42,8 @@ consteval std::string jsParameters(const info function, const std::size_t first,
   std::string out{};
   const auto parameters = parameters_of(function);
   for (std::size_t i = first; i < end; ++i) {
+    if (isWhichWord(parameters[i]))
+      continue;
     const info t = clean(type_of(parameters[i]));
     const bool named = t == dealias(^^std::string_view) || (is_enum_type(t) && !isHandle(t));
     const std::string type = named ? "const std::string&" : spelled(isHandle(t) ? underlying_type(t) : t);
@@ -58,23 +60,12 @@ consteval std::string jsArguments(const info function, const std::size_t first, 
   for (std::size_t i = first; i < end; ++i) {
     const info t = clean(type_of(parameters[i]));
     const std::string name{identifier_of(parameters[i])};
-    out += ", " + (isHandle(t)                     ? "static_cast<" + spelled(t) + ">(" + name + ")"
-                   : is_enum_type(t)               ? "enumOf<" + spelled(t) + ">(" + name + ")"
-                                                   : name);
+    out += ", " + (isWhichWord(parameters[i]) ? std::string{kFirstWord}
+                   : isHandle(t)              ? "static_cast<" + spelled(t) + ">(" + name + ")"
+                   : is_enum_type(t)          ? "enumOf<" + spelled(t) + ">(" + name + ")"
+                                              : name);
   }
   return out;
-}
-
-consteval std::string call(const info function) {
-  using namespace std::meta;
-  const auto parameters = parameters_of(function);
-  const info owner = ownerOf(function);
-  const std::size_t first = owner != info{} ? 1 : 0;
-  std::string list;
-  for (std::size_t i = first; i < parameters.size(); ++i)
-    list += (list.empty() ? "" : ", ") + std::string{identifier_of(parameters[i])};
-  return (owner != info{} ? instanceName(owner) : "whitakerLib") + "." + std::string{identifier_of(function)} + "(" +
-         list + ")";
 }
 
 consteval std::string functionBody(const info function, const std::string& call) {
@@ -218,8 +209,8 @@ consteval std::string text() {
     const std::string name{identifier_of(f)};
     for (std::size_t end = requiredCount(f); end <= parameters_of(f).size(); ++end) {
       const std::string parameters = jsParameters(f, 0, end), arguments = jsArguments(f, 0, end);
-      out += "  function(\"" + name + "\", optional_override([](" +
-             (parameters.empty() ? "" : parameters.substr(2)) + ") { " +
+      out += "  function(\"" + name + "\", optional_override([](" + (parameters.empty() ? "" : parameters.substr(2)) +
+             ") { " +
              functionBody(f, "whitaker::" + name + "(" + (arguments.empty() ? "" : arguments.substr(2)) + ")") +
              " }));\n";
     }
