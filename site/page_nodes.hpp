@@ -84,26 +84,75 @@ enum class Style : std::uint8_t {
   siteSearched,
   siteEntry,
   siteAttached,
+  siteTracks,
+  siteTrack,
+  siteDifferences,
 };
 
 // NOTE: In Style's order, which only the count is checked for.
 inline constexpr std::string_view kStyleNames[] = {
-    "chosen",      "dim",           "gist",         "head",           "name",
-    "on",          "rows",          "sub",          "unknown",        "w",
-    "wlib-count",  "wlib-grammar",  "wlib-meaning", "wlib-part",      "site-screen",
-    "site-top",    "site-title",    "site-buttons", "site-hold",      "site-main",
-    "site-strip",  "site-wide",     "site-passage", "site-paragraph", "site-text",
-    "site-panel",  "site-tabs",     "site-menu",    "site-sentence",  "site-column",
-    "site-gloss",  "site-crossed",  "site-links",   "site-row",       "site-card",
-    "site-part",   "site-held",     "site-land",    "site-ask",       "site-fewer",
-    "site-drag",   "site-peek",     "site-words",   "site-terminal",  "site-history",
-    "site-window", "site-slot",     "site-parts",   "site-lift",      "site-search",
-    "site-found",  "site-searched", "site-entry",   "site-attached",
+    "chosen",
+    "dim",
+    "gist",
+    "head",
+    "name",
+    "on",
+    "rows",
+    "sub",
+    "unknown",
+    "w",
+    "wlib-count",
+    "wlib-grammar",
+    "wlib-meaning",
+    "wlib-part",
+    "site-screen",
+    "site-top",
+    "site-title",
+    "site-buttons",
+    "site-hold",
+    "site-main",
+    "site-strip",
+    "site-wide",
+    "site-passage",
+    "site-paragraph",
+    "site-text",
+    "site-panel",
+    "site-tabs",
+    "site-menu",
+    "site-sentence",
+    "site-column",
+    "site-gloss",
+    "site-crossed",
+    "site-links",
+    "site-row",
+    "site-card",
+    "site-part",
+    "site-held",
+    "site-land",
+    "site-ask",
+    "site-fewer",
+    "site-drag",
+    "site-peek",
+    "site-words",
+    "site-terminal",
+    "site-history",
+    "site-window",
+    "site-slot",
+    "site-parts",
+    "site-lift",
+    "site-search",
+    "site-found",
+    "site-searched",
+    "site-entry",
+    "site-attached",
+    "site-tracks",
+    "site-track",
+    "site-differences",
 };
-static_assert(std::size(kStyleNames) == std::to_underlying(Style::siteAttached) + 1);
+static_assert(std::size(kStyleNames) == std::to_underlying(Style::siteDifferences) + 1);
 
 using StyleBits = std::uint64_t;
-static_assert(std::to_underlying(Style::siteAttached) < 64);
+static_assert(std::to_underlying(Style::siteDifferences) < 64);
 
 constexpr StyleBits stylesOf(const std::same_as<Style> auto... styles) {
   return ((StyleBits{1} << std::to_underlying(styles)) | ... | StyleBits{});
@@ -133,6 +182,7 @@ enum class Menu : std::uint8_t {
   addText,
   library,
   decks,
+  annotations,
   help,
 };
 
@@ -140,6 +190,7 @@ enum class Tab : std::uint8_t {
   cards,
   history,
   terminal,
+  annotations,
 };
 
 // INFO: Not all of them are pressed. stay only marks the open sentence, and liftPart is for a drag.
@@ -169,6 +220,8 @@ enum class Press : std::uint8_t {
   play,
   download,
   removeBook,
+  removeTreebank,
+  goToSentence,
   downloadCards,
   removeCards,
   newCard,
@@ -256,11 +309,21 @@ struct Line {
 };
 static_assert(std::has_unique_object_representations_v<Line>);
 
+// INFO: Fills the Node within from side to side, as if it were as wide as the number in width.
+struct Bar {
+  std::uint32_t within{};
+  std::uint32_t from{};
+  std::uint32_t to{};
+  std::uint32_t width{};
+};
+static_assert(std::has_unique_object_representations_v<Bar>);
+
 struct Page {
   std::vector<Node> nodes{};
   std::vector<std::string> texts{};
   std::vector<Event> events{};
   std::vector<Line> lines{};
+  std::vector<Bar> bars{};
 };
 
 inline std::uint32_t putText(Page& page, std::string text) {

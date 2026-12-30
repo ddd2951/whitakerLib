@@ -22,6 +22,28 @@ inline void addTextOrDeck(Screen& screen, const std::string_view text, const Sag
     addBook(screen, text, about, true);
 }
 
+inline void addTreebank(Screen& screen, const std::string& name, std::string file) {
+  screen.fileNotice.clear();
+  auto loaded = loadTreebank(name, std::move(file), bookOf(screen).text);
+  if (!loaded) {
+    screen.fileNotice = "This isn't a treebank.";
+    return;
+  }
+  const auto same = std::ranges::find(screen.treebanks, name, &LoadedTreebank::name);
+  if (same == screen.treebanks.end())
+    screen.treebanks.push_back(std::move(*loaded));
+  else
+    *same = std::move(*loaded);
+  screen.areTreebanksChanged = true;
+}
+
+inline void removeTreebank(Screen& screen, const std::uint32_t at) {
+  if (at >= screen.treebanks.size())
+    return;
+  screen.treebanks.erase(screen.treebanks.begin() + at);
+  screen.areTreebanksChanged = true;
+}
+
 inline void openPasted(Screen& screen) {
   if (const auto why = Sager::whyUnclean(screen.pasted); !why.empty()) {
     screen.fileNotice = "Could not open the text, as " + why + '.';
@@ -203,7 +225,12 @@ inline void press(Screen& screen, const Page& page, const Event event, const boo
       removeBook(screen, event.row);
       screen.menu = Menu::library;
       return;
-
+    case Press::removeTreebank:
+      return removeTreebank(screen, event.row);
+    case Press::goToSentence:
+      screen.menu = Menu::none;
+      return goToOccurrence(
+          screen, {.book = screen.openedBook, .place = {.sentence = event.row - 1, .word = event.place.word}});
     case Press::newCard:
       return openCardWindow(screen, {});
     case Press::changeCard:

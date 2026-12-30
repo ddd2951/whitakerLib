@@ -3,9 +3,11 @@
 #include "choices.hpp"
 #include "deck.hpp"
 #include "find_single_word.hpp"
+#include "loaded_treebank.hpp"
 #include "making.hpp"
 #include "page_nodes.hpp"
 #include "reading_place.hpp"
+#include "user_storage.hpp"
 
 #include <sager.hpp>
 
@@ -104,11 +106,16 @@ enum class Scroll : std::uint8_t {
 
 // NOTE: Too large for the stack.
 struct Screen {
+  UserStorage storage{};
   std::vector<Sager::Book> books{};
   std::uint32_t openedBook{kNone};
   bool areBooksKept{true};
   bool isForgetfulBrowser{};
   std::vector<Deck> decks{};
+
+  std::vector<LoadedTreebank> treebanks{};
+  bool areTreebanksChanged{};
+  bool areTreebanksKept{true};
 
   Sager::Session session{};
   std::vector<TextSentence> sentences{};

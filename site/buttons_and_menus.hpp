@@ -39,6 +39,8 @@ inline Button openTab(const Tab tab, const bool isOpen) {
         return "History";
       case Tab::terminal:
         return "Terminal";
+      case Tab::annotations:
+        return "Annotations";
     }
     return {};
   };
@@ -68,6 +70,18 @@ inline Button switchDay(const bool isDay, const bool isWide) {
 inline Button removeOrConfirm(const Event remove, const std::optional<Event>& toConfirm) {
   return {toConfirm == remove ? "Really remove" : "Remove", remove};
 }
+
+inline Button goToPlace(const Place place, const std::string_view says) {
+  return {says, {.press = Press::goToSentence, .place = place, .row = place.sentence + 1}};
+}
+
+inline Button goToSentence(const std::uint32_t number, const std::string_view says) {
+  return {says, {.press = Press::goToSentence, .row = number}};
+}
+
+inline constexpr Button kCloseAnnotations{kCross, {.press = Press::openMenu, .menu = Menu::annotations}};
+
+inline Button removeTreebank(const std::uint32_t at) { return {"Remove", {.press = Press::removeTreebank, .row = at}}; }
 
 inline constexpr Button kOpenPasted{"Open", {.press = Press::openPasted}};
 
@@ -142,6 +156,8 @@ inline std::string_view nameOf(const Menu menu) {
       return "Books";
     case Menu::decks:
       return "Decks";
+    case Menu::annotations:
+      return "Annotations";
     case Menu::help:
       return "Help";
   }
@@ -245,8 +261,10 @@ inline void allDecks(Page& page, const std::uint32_t parent, const Screen& scree
 
 inline void helpLinks(Page& page, const std::uint32_t parent) {
   constexpr std::string_view links[] = {
-      "documentation/ Documentation",
-      "documentation/codegen/ Code generator",
+      "documentation/reader/ Latin reader",
+      "documentation/whitakerlib_api/ whitakerLib API",
+      "documentation/ Main README",
+      "documentation/codegen/ Codegen README",
   };
   for (const auto each : links)
     link(page, box(page, parent, {}), each);
@@ -255,6 +273,7 @@ inline void helpLinks(Page& page, const std::uint32_t parent) {
 inline void fillMenu(Page& page, const std::uint32_t parent, const Screen& screen) {
   switch (screen.menu) {
     case Menu::none:
+    case Menu::annotations:
       return;
 
     case Menu::addText:

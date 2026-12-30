@@ -192,6 +192,8 @@ inline void runTyped(Screen& screen) {
     addToTerminal(screen, {.isCommand = true, .text = std::string{line}});
 
     auto [answer, stopsPaste] = answerTo(screen, line);
+    // INFO: Each line by itself, as many lines can rightly change many sentences.
+    storeBooks(screen);
     answer.resize(answer.find_last_not_of('\n') + 1);
     if (!answer.empty())
       addToTerminal(screen, {.text = std::move(answer)});

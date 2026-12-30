@@ -51,7 +51,14 @@ inline bool findWords(Passage& out, const std::string_view text) {
   return true;
 }
 
+inline bool hasMarks(const std::string_view word) {
+  return std::ranges::any_of(word, [](const char each) { return static_cast<unsigned char>(each) > 127; });
+}
+
 inline std::string withoutMarks(const std::string_view word) {
+  if (!hasMarks(word))
+    return std::string{word};
+
   char plain[whitaker::kMaxWordLength]{};
   const auto size = whitaker::marks::fold(word, plain);
   return std::string{size ? std::string_view{plain, *size} : word};

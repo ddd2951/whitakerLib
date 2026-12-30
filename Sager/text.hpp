@@ -89,6 +89,12 @@ constexpr std::optional<WordAt> nextWord(const std::string_view text, const std:
   return word;
 }
 
+inline std::string_view takeUntil(std::string_view& text, const char end) {
+  const auto taken = text.substr(0, text.find(end));
+  text.remove_prefix(std::min(taken.size() + 1, text.size()));
+  return taken;
+}
+
 inline std::optional<std::uint32_t> takeNumber(std::string_view& text) {
   std::uint32_t number = 0;
   const auto* const end = text.data() + text.size();
@@ -127,11 +133,8 @@ constexpr bool isSameIgnoringAsciiCase(const std::string_view a, const std::stri
 }
 
 template <typename Use> void forEachLine(std::string_view lines, const Use& use) {
-  while (!lines.empty()) {
-    const auto line = lineOf(lines, 0);
-    use(line);
-    lines.remove_prefix(std::min(line.size() + 1, lines.size()));
-  }
+  while (!lines.empty())
+    use(takeUntil(lines, '\n'));
 }
 
 constexpr std::size_t lineBreakAt(const std::string_view text) {

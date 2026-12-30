@@ -48,6 +48,7 @@ template <typename Row> constexpr std::size_t kNumbersIn = sizeof(Row) / sizeof(
 static_assert(kNumbersIn<Site::Node> == 6 && offsetof(Site::Node, styles) == 4 * sizeof(std::uint32_t));
 static_assert(kNumbersIn<Site::Change> == 2);
 static_assert(kNumbersIn<Site::Line> == 4);
+static_assert(kNumbersIn<Site::Bar> == 4);
 
 // NOTE: Not a copy but a view of the module's memory. It is lost when that grows, so nothing may be made after it.
 template <typename Row> val numbersOf(const std::vector<Row>& rows) {
@@ -76,6 +77,7 @@ val draw() {
   if (screen.books.empty())
     Site::addFirstBook(screen);
 
+  Site::storeBooks(screen);
   auto next = Site::draw(screen);
   changes = Site::changesOf(page, next);
   page = std::move(next);
@@ -89,6 +91,7 @@ val draw() {
   out.set("nodes", numbersOf(page.nodes));
   out.set("changes", numbersOf(changes));
   out.set("lines", numbersOf(page.lines));
+  out.set("bars", numbersOf(page.bars));
   return out;
 }
 
@@ -186,6 +189,9 @@ void take(const unsigned at, const std::string& fileName, const std::string& byt
   if (const auto why = Sager::whyUnclean(bytes); !why.empty())
     return Site::refuseFile(screen, fileName, bytes.size(), why);
 
+  if (screen.menu == Site::Menu::annotations)
+    return Site::addTreebank(screen, fileName, Sager::plainTextOf(bytes));
+
   const auto title = fileName.substr(0, fileName.rfind('.'));
   Site::addTextOrDeck(screen, Sager::plainTextOf(bytes), {.name = title, .format = "txt"});
 }
@@ -198,7 +204,9 @@ int bring(const std::string& text) {
     return -int(screen.decks.size());
   }
   Site::addClosedBook(screen, text, false);
-  return int(screen.books.size()) - 1;
+  const auto at = std::uint32_t(screen.books.size() - 1);
+  screen.storage.keepBook(at, text);
+  return int(at);
 }
 
 void start(const unsigned last, const unsigned top, const unsigned topWord, const unsigned open, const unsigned word) {
@@ -227,6 +235,7 @@ void leaveAt(const unsigned top, const unsigned topWord, const float pixelsAbove
 }
 
 val toKeep() {
+  Site::storeBooks(screen);
   auto out = val::array();
   const auto put = [&](const int at, std::string text) {
     auto one = val::object();
@@ -242,6 +251,43 @@ val toKeep() {
     if (std::exchange(screen.decks[at].isChanged, false))
       put(-int(at) - 1, Site::textOf(screen.decks[at]));
   return out;
+}
+
+unsigned openedBook() { return screen.openedBook; }
+
+bool bringTreebanks(const unsigned book, const val& files) {
+  if (book != screen.openedBook || !Site::isBookOpen(screen))
+    return false;
+  // NOTE: The reader can add a file before the kept ones are here. Then the list has to be kept again, with all of them.
+  const bool isAddedBefore = !screen.treebanks.empty();
+  for (const auto& each : emscripten::vecFromJSArray<val>(files)) {
+    const auto name = each["name"].as<std::string>();
+    if (!std::ranges::contains(screen.treebanks, name, &Site::LoadedTreebank::name))
+      Site::addTreebank(screen, name, each["file"].as<std::string>());
+  }
+  screen.areTreebanksChanged = isAddedBefore;
+  return !screen.treebanks.empty();
+}
+
+val treebanksToKeep() {
+  if (!std::exchange(screen.areTreebanksChanged, false))
+    return val::undefined();
+
+  auto files = val::array();
+  for (const auto& treebank : screen.treebanks) {
+    auto each = val::object();
+    each.set("name", treebank.name);
+    each.set("file", *treebank.file);
+    files.call<void>("push", each);
+  }
+  auto out = val::object();
+  out.set("book", screen.openedBook);
+  out.set("files", files);
+  return out;
+}
+
+bool setTreebanksKept(const unsigned book, const bool areKept) {
+  return book == screen.openedBook && std::exchange(screen.areTreebanksKept, areKept) != areKept;
 }
 
 bool setKept(const bool isKept) { return std::exchange(screen.areBooksKept, isKept) != isKept; }
@@ -280,6 +326,10 @@ EMSCRIPTEN_BINDINGS(sager_site) {
   emscripten::function("readingAt", &readingAt);
   emscripten::function("leaveAt", &leaveAt);
   emscripten::function("toKeep", &toKeep);
+  emscripten::function("openedBook", &openedBook);
+  emscripten::function("bringTreebanks", &bringTreebanks);
+  emscripten::function("treebanksToKeep", &treebanksToKeep);
+  emscripten::function("setTreebanksKept", &setTreebanksKept);
   emscripten::function("setKept", &setKept);
   emscripten::function("setDay", &setDay);
   emscripten::function("setForgetful", &setForgetful);

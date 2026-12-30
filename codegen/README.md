@@ -36,25 +36,8 @@ superlative of *simplex*.
 simplicissimus: five passes find nothing, then the prefixes and suffixes pass
 finds the superlative of simplex">
 
-## Lookup benchmarks
-
-I timed 0.4.3 on a Ryzen 5 5600X over
-[102 Latin books](../README.md#accuracy-and-the-102-books). That's 4,663,396
-words and 17,497,160 readings. I ran each test five times and took the median.
-
-| Work | Native, one thread | Native, 12 threads | WebAssembly in Node, one thread |
-|---|---|---|---|
-| Find readings with `analyze()` | 0.42 µs a word | | 0.60 µs a word |
-| Find, decode and describe every reading | 4.04 s (0.87 µs a word) | 0.57 s | |
-
-The first row times the whole `analyze()` call, including writing the
-readings to the buffer. The second uses the [C++ example](../examples/cpp) to
-decode each reading and describe its grammar. I start the clock after reading
-and splitting the text.
-
-I built the native code with GCC 16.2.1 in Release with POPCNT enabled. There
-`libwhitaker.so` is 3,265,288 bytes. The Wasm build is Emscripten 6.0.13
-Release under Node.js 24.19.0.
+The [API page](../docs/whitakerlib_api.md#3-api) shows what speed you can expect
+when designing around the library.
 
 ## Building gen
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "annotations_page.hpp"
+#include "annotations_tab.hpp"
 #include "boxes.hpp"
 #include "buttons_and_menus.hpp"
 #include "card_window.hpp"
@@ -419,6 +421,9 @@ inline void leftStrip(Page& page, const std::uint32_t parent, const Screen& scre
   const bool isWide = screen.areMenusWide;
   const auto at = box(page, parent, isWide ? stylesOf(Style::siteStrip, Style::siteWide) : stylesOf(Style::siteStrip));
   button(page, at, buttons::widenMenus(isWide));
+  button(
+      page, at,
+      buttons::openMenu(Menu::annotations, isWide ? nameOf(Menu::annotations) : "A", screen.menu == Menu::annotations));
   menu(page, at, screen, Menu::help, isWide ? nameOf(Menu::help) : "?");
   button(page, at, buttons::switchDay(screen.isDay, isWide));
 }
@@ -530,7 +535,7 @@ inline void terminalView(Page& page, const std::uint32_t parent, const Screen& s
 inline void panel(Page& page, const std::uint32_t parent, const Screen& screen) {
   const auto at = box(page, parent, stylesOf(Style::sitePanel));
   const auto tabs = box(page, at, stylesOf(Style::siteTabs));
-  for (const auto tab : {Tab::cards, Tab::history, Tab::terminal})
+  for (const auto tab : {Tab::cards, Tab::history, Tab::terminal, Tab::annotations})
     button(page, tabs, buttons::openTab(tab, screen.isPanelOpen && screen.tab == tab));
 
   if (!screen.isPanelOpen) {
@@ -554,6 +559,8 @@ inline void panel(Page& page, const std::uint32_t parent, const Screen& screen) 
       return history(page, open, screen);
     case Tab::terminal:
       return terminalView(page, open, screen);
+    case Tab::annotations:
+      return annotationsTab(page, open, screen);
   }
 }
 
@@ -569,6 +576,8 @@ inline Page draw(const Screen& screen) {
   panel(page, all, screen);
   if (screen.making)
     cardWindow(page, all, screen);
+  if (screen.menu == Menu::annotations)
+    annotationsPage(page, all, screen);
   return page;
 }
 

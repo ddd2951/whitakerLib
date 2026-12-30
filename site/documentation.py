@@ -17,8 +17,8 @@ kRepository = 'https://github.com/ddd2951/whitakerLib/blob/main/'
 
 # INFO: Every .md file in docs/ is a page. They stand in the menu with kFirst first, and then come the two from outside.
 kFirst = ['reader', 'solving', 'terminal']
-kOutsideDocs = [('README.md', 'documentation/', 'Documentation'),
-                ('codegen/README.md', 'documentation/codegen/', 'Code generator')]
+kOutsideDocs = [('README.md', 'documentation/', 'Main README'),
+                ('codegen/README.md', 'documentation/codegen/', 'Codegen README')]
 
 kLanguages = {'cpp': 'C++', 'c': 'C', 'python': 'Python', 'js': 'JavaScript'}
 kTableTabs = ['Function', *kLanguages.values(), 'Cost']

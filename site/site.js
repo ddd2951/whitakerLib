@@ -1,5 +1,6 @@
 // INFO: Draws the Page that C++ makes, and sends back what is pressed and written. It knows nothing of what the page is
 //  about. Each element has the number of its event as siteEvent. When C++ says there is something new, show draws it.
+import { keepScrolled, keepTreebanks, keptScrolled, keptTreebanks } from './keep_treebank.js';
 import { keepBooks, keepReading, keptBooks, leaveBooks } from './keep_books.js';
 import loadSite from './site_module.mjs';
 
@@ -260,7 +261,8 @@ function showWithChoices(pressed, pressedAt = topOf(pressed)) {
   const before = pickedNow();
   const isInText = pressed.matches('.site-text, .site-paragraph > .site-column > .w');
   const isAway = before.word && !isInSight(before.word);
-  const isAroundText = pressed.closest('.site-top, .site-strip, .site-window') && !pressed.closest('.site-found');
+  const aroundText = '.site-top, .site-strip, .site-window, .site-tracks';
+  const isAroundText = pressed.closest(aroundText) && !pressed.closest('.site-found');
   const isElsewhere = isAroundText || (isAway && pressed.closest('.site-tabs'));
   const beforeStrip = pressed.closest('.site-strip') && placeNow(root.querySelector('.site-passage'));
   show();
@@ -458,6 +460,25 @@ function drawLines(lines) {
   for (const box of boxes) watched.observe(box);
 }
 
+function drawBars(bars) {
+  const drawn = new Map();
+  for (const [within, from, to, width] of bars) {
+    if (!drawn.has(within)) {
+      const svg = svgElement('svg');
+      svg.classList.add('site-bars');
+      svg.setAttribute('viewBox', `0 0 ${width} 1`);
+      svg.setAttribute('preserveAspectRatio', 'none');
+      elements[within].append(svg);
+      drawn.set(within, svg);
+    }
+    const bar = svgElement('rect');
+    bar.setAttribute('x', from);
+    bar.setAttribute('width', to - from);
+    bar.setAttribute('height', 1);
+    drawn.get(within).append(bar);
+  }
+}
+
 // INFO: The text is mostly in long pieces, so a word in it is a spot: the element, and how far into its text in bytes,
 //  as C++ counts.
 const bytesIn = text => new TextEncoder().encode(text).length;
@@ -561,13 +582,42 @@ new ResizeObserver(() => {
 const STILL_AFTER = 300;
 let stillTimer;
 root.addEventListener('scroll', ({ target }) => {
+  if (target.matches('.site-tracks')) keepScrolled(site.openedBook(), target.scrollTop);
   if (!target.matches('.site-passage')) return;
   tellPlace(target);
   clearTimeout(stillTimer);
   stillTimer = setTimeout(keepWhereReading, STILL_AFTER);
 }, { capture: true, passive: true });
 
-function keep() { keepBooks(site.toKeep(), isKept => { if (site.setKept(isKept)) show(); }); }
+function keep() {
+  const books = site.toKeep();
+  // INFO: A removed book has no text, and takes its treebanks with it.
+  for (const { at, text } of books) if (!text) keepTreebanks(at, []).catch(() => {});
+  keepBooks(books, isKept => { if (site.setKept(isKept)) show(); });
+}
+
+async function keepChangedTreebanks() {
+  const changed = site.treebanksToKeep();
+  if (!changed) return;
+  const areKept = await keepTreebanks(changed.book, changed.files).catch(() => false);
+  if (site.setTreebanksKept(changed.book, areKept)) show();
+}
+
+function scrollAnnotationsBack() {
+  const annotations = root.querySelector('.site-tracks');
+  if (annotations) annotations.scrollTop = keptScrolled(site.openedBook());
+}
+
+let bookOfTreebanks;
+async function bringKeptTreebanks() {
+  const book = site.openedBook();
+  if (book === bookOfTreebanks) return;
+  bookOfTreebanks = book;
+  const kept = await keptTreebanks(book).catch(() => undefined);
+  if (!kept || !site.bringTreebanks(book, kept)) return;
+  show();
+  scrollAnnotationsBack();
+}
 
 function keepWhereReading() {
   const passage = root.querySelector('.site-passage');
@@ -637,6 +687,17 @@ function drawElements({ nodes, changes, texts }) {
   while (elements.length * NODE_NUMBERS < nodes.length) next = placeElement(drawing, root, next);
 }
 
+// INFO: A long sentence scrolls in itself, and its buttons stay at the bottom of it, over the words.
+function showPickedInSentence() {
+  const words = root.querySelector('.site-words');
+  const picked = words?.querySelector('.on');
+  if (!picked) return;
+  words.scrollTop = 0;
+  const buttons = words.querySelector(':scope > .site-buttons')?.offsetHeight ?? 0;
+  const hidden = picked.getBoundingClientRect().bottom + buttons - words.getBoundingClientRect().bottom;
+  words.scrollTop = Math.max(0, hidden);
+}
+
 function scrollAsAsked({ scroll, readFrom, pixelsAboveTop }, before) {
   const passage = root.querySelector('.site-passage');
   const sentence = root.querySelector('.site-sentence');
@@ -648,6 +709,7 @@ function scrollAsAsked({ scroll, readFrom, pixelsAboveTop }, before) {
     const isAtStart = readFrom.every(number => number === 0);
     if (!isAtStart) putBack(passage, { place: readFrom, wasAt: topOf(passage) + coveredOf(passage) + pixelsAboveTop });
     if (sentence) uncover(passage, sentence);
+    showPickedInSentence();
     wordAtTop = placeNow(passage);
   }
 }
@@ -665,27 +727,38 @@ function focusInput() {
 
 const searchedWord = () => root.querySelector('.site-searched > :first-child > .name')?.textContent;
 
+function inFours(numbers) {
+  const out = [];
+  for (let at = 0; at < numbers.length; at += 4) out.push([...numbers.subarray(at, at + 4)]);
+  return out;
+}
+
 function show() {
   const searchedBefore = searchedWord();
+  const wereAnnotationsOpen = root.querySelector('.site-tracks');
   const isSentenceOpen = root.querySelector('.site-sentence');
   const before = isSentenceOpen && placeNow(root.querySelector('.site-passage'));
 
   const page = site.draw();
   if (page.isDay !== isDay()) chooseDay(page.isDay);
-  const lines = [];
-  for (let at = 0; at < page.lines.length; at += 4) lines.push([...page.lines.subarray(at, at + 4)]);
-  // NOTE: The lines are not in the Page, so they have to be gone when its elements are placed.
-  root.querySelectorAll('.site-lines').forEach(svg => svg.remove());
+  const lines = inFours(page.lines);
+  const bars = inFours(page.bars);
+  // NOTE: What is drawn is not in the Page, so it has to be gone when its elements are placed.
+  root.querySelectorAll('.site-lines, .site-bars').forEach(svg => svg.remove());
   drawElements(page);
   fitRoom(root.querySelector('.site-passage'));
   if (searchedWord() && searchedWord() !== searchedBefore) root.querySelector('.site-searched').scrollTop = 0;
   fitPrompt();
   drawLines(lines);
+  drawBars(bars);
   scrollAsAsked(page, before);
+  if (!wereAnnotationsOpen) scrollAnnotationsBack();
 
   // NOTE: Another percentage can wrap the top line and move the text, so telling it must not lead to telling it again.
   if (!isNested) tellPlace(root.querySelector('.site-passage'));
   keep();
+  keepChangedTreebanks();
+  bringKeptTreebanks();
   focusInput();
 }
 

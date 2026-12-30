@@ -10,8 +10,9 @@ make it and how little space it would need.
 
 - **Readings.** Give it a word, and it gives back its possible readings, each
   with the dictionary word, the meaning and the grammar of the form.
-- **Speed.** On my desktop, looking up words and decoding every reading took
-  under a microsecond per word on one thread in the 102-book test.
+- **Speed.** On my desktop, looking up a word takes well under a microsecond.
+  You can find a breakdown of the different calls on the
+  [API page](https://ddd2951.github.io/whitakerLib/documentation/whitakerlib_api/#3-api).
 - **Small.** The library file (`libwhitaker.so`) is about 3.3 MB.
 - **Offline and private.** The dictionary is built in. Nothing you look up
   leaves your device, and I can't see what you read.
@@ -19,14 +20,10 @@ make it and how little space it would need.
   the grammar and order of the answers. If the library doesn't know a word,
   it doesn't guess.
 
-The documentation is currently incomplete, but links will be added below as the
-pages are done.
-
 | Read Latin | Use the library | About the project |
 |---|---|---|
 | **[Try the web reader](https://ddd2951.github.io/whitakerLib/)** | [Build and install](#build) | [Accuracy and the 102 books](#accuracy-and-the-102-books) |
-| Solving a sentence | [API and examples](https://ddd2951.github.io/whitakerLib/documentation/whitakerlib_api/) | [Contributing](#contributing) |
-| [Kindle and Firefox](#kindle-and-firefox) | [Benchmarks](https://ddd2951.github.io/whitakerLib/documentation/codegen/#lookup-benchmarks) | [Other projects](#other-cool-projects-in-the-whitaker-ecosystem) |
+| [Kindle and Firefox](#kindle-and-firefox) | [API and examples](https://ddd2951.github.io/whitakerLib/documentation/whitakerlib_api/) | [Contributing](#contributing) |
 
 ## Arma virumque cano
 
@@ -49,20 +46,21 @@ for the wicker basket?
 You can [try it here](https://ddd2951.github.io/whitakerLib/). It opens on Caesar's
 *Gallic War*.
 
-There isn't any documentation yet, but here are a few examples of what you
-can do with it.
+The reader explores what is fun to do when looking up Latin is close to free
+and every value has a strong type.
 
-### Playing a card
+<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/reader-overview.gif" width="720" alt="The web reader: choosing a
+reading and writing a meaning, linking two words with a card, making a card and
+playing it, and how much of the Gallic War three treebank files cover">
 
-<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/playing-a-card.gif" width="720" alt="Playing the subject and agreement cards on Seneca">
+The idea for solving a sentence, by ruling out the readings that don't fit,
+came from two places. Johannes Sager's
+[*Tabulae in grammaticam Thomae Linacri*](https://doi.org/10.3931/e-rara-2100),
+a little schoolbook from 1560, showed me how it could be done, and arc
+consistency showed me how it could be done efficiently on a computer.
 
-### Making a card
-
-<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/making-a-card.gif" width="720" alt="Making an accusativeSubject card and playing it on Cicero">
-
-### The Terminal
-
-<img src="https://raw.githubusercontent.com/ddd2951/whitakerLib/main/docs/underneath-the-cards.gif" width="720" alt="Restricting lapidea to the nominative in the Terminal">
+I want to make the decisions myself, but I'd like the computer to do the
+bookkeeping.
 
 ## Kindle and Firefox
 
@@ -173,7 +171,4 @@ it has aged like fine wine, but I think the systems underneath it make sense
 for Latin.
 
 And an equally big thanks to [mk270](https://github.com/mk270) for keeping it
-well maintained, and for making sure a program of that age still moves forward.
-Writing a program is one thing. Understanding someone else's well enough to
-carry it forward, with respect for what they built, is another, and it doesn't
-get the credit it deserves.
+well maintained.

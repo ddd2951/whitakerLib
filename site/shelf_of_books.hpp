@@ -34,6 +34,10 @@ inline bool openBook(Screen& screen, const std::uint32_t at) {
     return false;
   }
 
+  if (openedBefore != at) {
+    screen.treebanks.clear();
+    screen.areTreebanksKept = true;
+  }
   Sager::close(screen.session);
   screen.solving = {};
   screen.held = {};
@@ -94,6 +98,24 @@ inline void addBook(Screen& screen, const std::string_view text, const Sager::Ab
   booksChanged(screen.singleWord, screen.books);
 }
 
+inline void storeBooks(Screen& screen) {
+  for (std::uint32_t at = 0; at < screen.books.size(); ++at) {
+    auto& book = screen.books[at];
+    if (!book.isChanged || screen.storage.keepBook(at, book.text))
+      continue;
+
+    book = {.text = std::string{screen.storage.book(at)}};
+    booksChanged(screen.singleWord, screen.books);
+    if (screen.openedBook == at)
+      openBook(screen, at);
+
+    // NOTE: After the book is opened, as that clears what was said.
+    screen.solving.refusal = "The last change was not saved, as other work in the book would have been lost. "
+                             "The book is as it was before it.";
+    addToTerminal(screen, {.text = screen.solving.refusal});
+  }
+}
+
 inline void addFirstBook(Screen& screen) { addBook(screen, kFirstBook, {}, true); }
 
 inline void removeBook(Screen& screen, const std::uint32_t at) {
@@ -101,6 +123,7 @@ inline void removeBook(Screen& screen, const std::uint32_t at) {
     return;
 
   // INFO: It counts as changed, so the browser takes it away too.
+  screen.storage.removeBook(at);
   screen.books[at] = {.isChanged = true};
   booksChanged(screen.singleWord, screen.books);
   if (screen.openedBook != at)

@@ -1,29 +1,12 @@
 // INFO: The reader's books and decks, kept in this browser. Each is on its own, so only the one that changed is
 //  written.
-const asked = kind => new Promise((resolve, reject) => {
-  kind.onsuccess = () => resolve(kind.result);
-  kind.onerror = () => reject(kind.error);
-});
+import { asked, onShelf } from './browser_shelf.js';
 
-async function onShelf(how, use) {
-  const opening = indexedDB.open('sager-books', 1);
-  opening.onupgradeneeded = () => opening.result.createObjectStore('books', { autoIncrement: true });
-  const shelf = await asked(opening);
-  try {
-    const all = shelf.transaction('books', how);
-    const done = new Promise((resolve, reject) => {
-      all.oncomplete = resolve;
-      all.onabort = () => reject(all.error);
-    });
-    const [out] = await Promise.all([use(all.objectStore('books')), done]);
-    return out;
-  } finally {
-    shelf.close();
-  }
-}
+const BOOKS = { database: 'sager-books', store: 'books' };
 
 // INFO: Where each of the page's books is kept, and which writing of it the page has seen.
 const places = new Map();
+export const shelfIdOf = at => places.get(at)?.id;
 const newWriting = () => crypto.getRandomValues(new Uint32Array(2)).join('-');
 
 // NOTE: A book that another tab has written since is left alone, and this one is kept beside it.
@@ -48,7 +31,7 @@ const leftBooks = () => JSON.parse(localStorage.getItem(LEFT) ?? '[]');
 async function putLeftOnShelf() {
   const left = leftBooks();
   if (!left.length) return;
-  await onShelf('readwrite', async store => {
+  await onShelf(BOOKS, 'readwrite', async store => {
     for (const { place, text } of left) {
       const books = await asked(store.getAll());
       const cameThereAfterAll = books.some(book => book.text === text);
@@ -61,7 +44,7 @@ async function putLeftOnShelf() {
 const READING = 'sager-reading';
 
 export function keepReading([at, ...reading]) {
-  const id = places.get(at)?.id;
+  const id = shelfIdOf(at);
   if (id === undefined) return;
   try {
     localStorage.setItem(READING, JSON.stringify({ id, reading }));
@@ -75,7 +58,7 @@ export function keepReading([at, ...reading]) {
 export async function keptBooks(bring) {
   await putLeftOnShelf();
   const readAll = store => Promise.all([asked(store.getAllKeys()), asked(store.getAll())]);
-  const [ids, books] = await onShelf('readonly', readAll);
+  const [ids, books] = await onShelf(BOOKS, 'readonly', readAll);
 
   let last = -1;
   let lastWhen = 0;
@@ -114,7 +97,7 @@ export async function keepBooks(books, tell) {
   try {
     while (waiting.size) {
       const now = [...waiting];
-      const written = await onShelf('readwrite', async store => {
+      const written = await onShelf(BOOKS, 'readwrite', async store => {
         const out = [];
         for (const [at, text] of now) out.push([at, await putOnShelf(store, places.get(at), text)]);
         return out;

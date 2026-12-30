@@ -134,7 +134,8 @@ button:hover { border-color: var(--accent); }
   }
 }
 
-.site-menu .head { color: var(--accent); }
+.site-menu .head,
+.site-panel .head { color: var(--accent); }
 
 .site-menu button {
   display: block;
@@ -282,7 +283,8 @@ button:hover { border-color: var(--accent); }
   border-right: 1px solid var(--rule);
 }
 
-.site-strip button {
+.site-strip > button,
+.site-strip > .site-hold > button {
   width: 100%;
   min-width: 4ch;
 }
@@ -523,6 +525,63 @@ input.site-gloss { font-family: inherit; }
 
 .site-row .wlib-meaning button:hover { border-color: var(--accent); }
 
+/* INFO: The text stays under it, so the reader comes back to the same line. */
+.site-tracks {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  padding: 0.6em 2ch;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.site-tracks > .head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.8em;
+  color: var(--accent);
+}
+
+.site-track {
+  display: grid;
+  grid-template-columns: 28ch 1fr;
+  gap: 1ch;
+  margin-bottom: 0.4em;
+}
+
+.site-track > :first-child { overflow-wrap: anywhere; }
+.site-track > :last-child { background: var(--panel); }
+
+.site-bars {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 2em;
+  fill: var(--accent);
+}
+
+.site-tracks > .name {
+  margin-top: 1.2em;
+  color: var(--accent);
+}
+
+.site-differences {
+  display: grid;
+  grid-template-columns: max-content max-content 1fr;
+  gap: 0.2em 3ch;
+  align-items: baseline;
+}
+
+/* INFO: On a phone the names stand over their tracks, which then have the whole width. */
+@media (max-width: 600px) {
+  .site-track { grid-template-columns: 1fr; }
+
+  .site-differences {
+    grid-template-columns: max-content 1fr 1fr;
+    gap: 0.2em 1ch;
+  }
+}
+
 .site-lines {
   position: absolute;
   inset: 0;
@@ -716,7 +775,7 @@ input.site-gloss { font-family: inherit; }
   gap: 0.4em 1ch;
 }
 
-.site-panel > .site-tabs button:nth-child(4) { margin-left: auto; }
+.site-panel > .site-tabs button:nth-child(5) { margin-left: auto; }
 
 .site-panel .rows {
   display: flex;

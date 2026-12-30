@@ -1,12 +1,13 @@
 set(SITE ${CMAKE_BINARY_DIR}/site)
 
-add_executable(site door.cpp find_single_word.cpp)
+add_executable(site door.cpp find_single_word.cpp user_storage.cpp)
 set_source_files_properties(door.cpp PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gallic_war.book)
 target_link_libraries(site PRIVATE sager_engine whitaker_wasm)
 set_target_properties(site PROPERTIES OUTPUT_NAME site_module SUFFIX .mjs RUNTIME_OUTPUT_DIRECTORY ${SITE})
 target_link_options(site PRIVATE -sDYNAMIC_EXECUTION=0)
 
-foreach(file index.html colours.css day.css style.css day_or_night.js site.js keep_books.js icon.svg documentation.css)
+foreach(file index.html colours.css day.css style.css day_or_night.js site.js browser_shelf.js keep_books.js
+        keep_treebank.js icon.svg documentation.css)
     configure_file(${file} ${SITE}/${file} COPYONLY)
 endforeach()
 
