@@ -94,6 +94,7 @@ inline bool showBook(Screen& screen) {
 
   findKnown(sentences);
   screen.sentences = std::move(sentences);
+  screen.closedParagraphs.clear();
   return true;
 }
 

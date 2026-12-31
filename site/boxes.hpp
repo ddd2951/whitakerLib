@@ -17,6 +17,19 @@ inline std::uint32_t add(Page& page, const std::uint32_t parent, const Node& nod
   return std::uint32_t(page.nodes.size() - 1);
 }
 
+inline void addCopy(Page& page, const std::uint32_t parent, const Page& from) {
+  const auto texts = std::uint32_t(page.texts.size());
+  const auto events = std::uint32_t(page.events.size());
+  ++page.nodes[parent].children;
+  for (auto node : from.nodes) {
+    node.text += node.text == kNone ? 0 : texts;
+    node.event += node.event == kNone ? 0 : events;
+    page.nodes.push_back(node);
+  }
+  page.texts.insert(page.texts.end(), from.texts.begin(), from.texts.end());
+  page.events.insert(page.events.end(), from.events.begin(), from.events.end());
+}
+
 inline std::uint32_t box(Page& page, const std::uint32_t parent, const StyleBits styles,
                          const std::uint32_t event = kNone) {
   return add(page, parent, {.kind = Kind::div, .event = event, .styles = styles});

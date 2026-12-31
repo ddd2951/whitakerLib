@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace Site {
@@ -119,6 +120,7 @@ struct Screen {
 
   Sager::Session session{};
   std::vector<TextSentence> sentences{};
+  std::unordered_map<std::uint32_t, Page> closedParagraphs{};
   Solving solving{};
   Held held{};
   Terminal terminal{};

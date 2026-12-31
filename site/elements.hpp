@@ -238,11 +238,12 @@ inline void addCount(WordLook& look, const Screen& screen, const std::size_t wor
     look.count += " \u2192 " + std::to_string(held.leftInPreview[word]);
 }
 
-inline WordLook lookOf(const Screen& screen, const TextWord& word, const Place place, const bool isAnswer) {
-  WordLook look{.styles = word.isKnown ? stylesOf(Style::w) : stylesOf(Style::w, Style::unknown), .gloss = word.gloss};
-  if (!isOpenAt(screen, place.sentence))
-    return look;
+inline WordLook lookOf(const TextWord& word) {
+  return {.styles = word.isKnown ? stylesOf(Style::w) : stylesOf(Style::w, Style::unknown), .gloss = word.gloss};
+}
 
+inline WordLook lookInOpenSentence(const Screen& screen, const TextWord& word, const Place place, const bool isAnswer) {
+  auto look = lookOf(word);
   const auto& solving = screen.solving;
   const bool isPicked = place == solving.pickedPlace;
   look.isGlossBeingWritten = isPicked && !screen.session.hasBrokenWork;
@@ -286,7 +287,7 @@ inline std::vector<std::uint32_t> wordsIn(Page& page, const std::uint32_t parent
 
     plain(page, parent, text.between[at]);
     nodes.push_back(word(page, parent, textWord.spelling, answer.value_or(pick),
-                         lookOf(screen, textWord, place, answer.has_value())));
+                         lookInOpenSentence(screen, textWord, place, answer.has_value())));
   }
   return nodes;
 }
@@ -346,15 +347,13 @@ inline void openSentenceBox(Page& page, const std::uint32_t parent, const Screen
     choices(page, at, screen);
 }
 
-inline void passage(Page& page, const std::uint32_t parent, const Screen& screen) {
-  const auto all = box(page, parent, stylesOf(Style::sitePassage));
-  auto paragraph = kNone;
+inline void closedText(Page& page, const std::uint32_t parent, const std::span<const TextSentence> sentences,
+                       const std::uint32_t begin, const std::uint32_t end) {
   std::string piece{};
   Place pieceStart{};
-
   const auto endPiece = [&] {
     if (!piece.empty())
-      add(page, paragraph,
+      add(page, parent,
           {.kind = Kind::span,
            .text = putText(page, std::exchange(piece, {})),
            .event = putEvent(page, {.press = Press::pickWord, .place = pieceStart}),
@@ -362,46 +361,69 @@ inline void passage(Page& page, const std::uint32_t parent, const Screen& screen
   };
   const auto putBetween = [&](const std::string_view text) {
     if (piece.empty())
-      plain(page, paragraph, text);
+      plain(page, parent, text);
     else
       piece += text;
   };
 
-  for (std::uint32_t sentence = 0; sentence < screen.sentences.size(); ++sentence) {
-    const auto& text = screen.sentences[sentence];
-    const std::string_view after{text.between.back()};
-    if (paragraph == kNone)
-      paragraph = box(page, all, stylesOf(Style::siteParagraph));
+  for (auto sentence = begin; sentence < end; ++sentence) {
+    const auto& text = sentences[sentence];
+    for (std::uint32_t at = 0; at < text.words.size(); ++at) {
+      const auto& word = text.words[at];
+      const Place place{.sentence = sentence, .word = at};
+      putBetween(text.between[at]);
 
-    if (isOpenAt(screen, sentence)) {
-      endPiece();
-      const auto spaceAt = after.find_last_not_of(" \n") + 1;
-      openSentenceBox(page, paragraph, screen, text, after.substr(0, spaceAt));
-      plain(page, paragraph, after.substr(spaceAt));
-    } else {
-      for (std::uint32_t at = 0; at < text.words.size(); ++at) {
-        const auto& word = text.words[at];
-        const Place place{.sentence = sentence, .word = at};
-        putBetween(text.between[at]);
-        if (isPlain(word)) {
-          if (piece.empty())
-            pieceStart = place;
-          piece += word.spelling;
-          continue;
-        }
+      if (isPlain(word)) {
+        if (piece.empty())
+          pieceStart = place;
+        piece += word.spelling;
+      } else {
         endPiece();
-        Site::word(page, paragraph, word.spelling, {.press = Press::pickWord, .place = place},
-                   lookOf(screen, word, place, false));
+        Site::word(page, parent, word.spelling, {.press = Press::pickWord, .place = place}, lookOf(word));
       }
-      putBetween(after);
     }
-
-    if (after.ends_with("\n\n")) {
-      endPiece();
-      paragraph = kNone;
-    }
+    putBetween(text.between.back());
   }
   endPiece();
+}
+
+inline void openText(Page& page, const std::uint32_t parent, const Screen& screen) {
+  const auto& text = screen.sentences[screen.solving.pickedPlace.sentence];
+  const std::string_view after{text.between.back()};
+  const auto spaceAt = after.find_last_not_of(" \n") + 1;
+  openSentenceBox(page, parent, screen, text, after.substr(0, spaceAt));
+  plain(page, parent, after.substr(spaceAt));
+}
+
+inline std::uint32_t endOfParagraph(const std::span<const TextSentence> sentences, std::uint32_t sentence) {
+  while (sentence < sentences.size())
+    if (sentences[sentence++].between.back().ends_with("\n\n"))
+      break;
+  return sentence;
+}
+
+inline void passage(Page& page, const std::uint32_t parent, Screen& screen) {
+  const auto all = box(page, parent, stylesOf(Style::sitePassage));
+  const std::span<const TextSentence> sentences{screen.sentences};
+  const auto open = screen.solving.pickedPlace.sentence;
+
+  for (std::uint32_t begin = 0; begin < sentences.size();) {
+    const auto end = endOfParagraph(sentences, begin);
+    const bool hasOpen = screen.solving.isOpenOnPage && begin <= open && open < end;
+
+    if (hasOpen) {
+      const auto paragraph = box(page, all, stylesOf(Style::siteParagraph));
+      closedText(page, paragraph, sentences, begin, open);
+      openText(page, paragraph, screen);
+      closedText(page, paragraph, sentences, open + 1, end);
+    } else {
+      const auto [kept, isNew] = screen.closedParagraphs.try_emplace(begin);
+      if (isNew)
+        closedText(kept->second, box(kept->second, kNone, stylesOf(Style::siteParagraph)), sentences, begin, end);
+      addCopy(page, all, kept->second);
+    }
+    begin = end;
+  }
 }
 
 inline void top(Page& page, const std::uint32_t parent, const Screen& screen) {
@@ -564,7 +586,7 @@ inline void panel(Page& page, const std::uint32_t parent, const Screen& screen) 
   }
 }
 
-inline Page draw(const Screen& screen) {
+inline Page draw(Screen& screen) {
   Page page{};
   const auto all = box(page, kNone, stylesOf(Style::siteScreen));
   top(page, all, screen);

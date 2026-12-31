@@ -47,9 +47,13 @@ inline std::optional<std::uint32_t> sentenceOpenIn(const Sager::Session& session
   return open.isOwn || open.number == 0 ? std::nullopt : std::optional{std::uint32_t(open.number - 1)};
 }
 
-inline void updateGlosses(TextSentence& sentence, const Sager::Session& session) {
-  for (std::size_t word = 0; word < sentence.words.size(); ++word)
-    sentence.words[word].gloss = Sager::glossOf(session, word);
+inline bool updateGlosses(TextSentence& sentence, const Sager::Session& session) {
+  bool isChanged = false;
+  for (std::size_t word = 0; word < sentence.words.size(); ++word) {
+    const std::string gloss{Sager::glossOf(session, word)};
+    isChanged |= gloss != std::exchange(sentence.words[word].gloss, gloss);
+  }
+  return isChanged;
 }
 
 inline Sager::Outcome runLine(Screen& screen, const std::string_view line) {
@@ -66,7 +70,8 @@ inline Sager::Outcome runLine(Screen& screen, const std::string_view line) {
   }
 
   if (auto* const shown = sentence ? sentenceIfShown(screen, *sentence) : nullptr)
-    updateGlosses(*shown, screen.session);
+    if (updateGlosses(*shown, screen.session))
+      screen.closedParagraphs.clear();
   return outcome;
 }
 

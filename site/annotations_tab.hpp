@@ -62,7 +62,7 @@ inline std::vector<MatchedEntry> matchedEntries(const Sager::conllu::Word& their
 
 // INFO: Where their file says nothing, it has a _.
 inline std::string theirReading(const Sager::conllu::Word& theirs) {
-  std::string out{theirs.headword};
+  std::string out = std::string{theirs.headword} + ", " + std::string{theirs.kind};
   auto grammar = theirs.grammar;
   if (grammar.empty() || grammar == "_")
     return out;
@@ -70,7 +70,9 @@ inline std::string theirReading(const Sager::conllu::Word& theirs) {
   out += ',';
   while (!grammar.empty()) {
     const auto code = Sager::takeUntil(grammar, '|');
-    out += " " + std::string{code.substr(code.find('=') + 1)};
+    const auto equals = code.find('=');
+    const auto value = code.substr(equals + 1);
+    out += " " + std::string{value == "Yes" ? code.substr(0, equals) : value};
   }
   return out;
 }
@@ -99,22 +101,32 @@ inline std::string dependentsText(const Sager::conllu::Treebank& bank,
 inline void wordAnnotation(Page& page, const std::uint32_t parent, const LoadedTreebank& treebank,
                            const std::span<const Sager::ForeignAnnotation> sentence, const std::uint32_t theirs) {
   const auto& bank = treebank.bank;
-  const auto word = Sager::conllu::wordAt(bank, theirs);
-  textLine(page, parent, word.spelling, stylesOf(Style::head));
+  const auto dim = stylesOf(Style::dim);
+  textLine(page, parent, bank.words[theirs].spelling, stylesOf(Style::head));
+  textLine(page, parent, "Annotations give you:", stylesOf(Style::head));
+  textLine(page, parent, theirReading(bank.words[theirs]));
   textLine(page, parent, roleText(bank, theirs));
-
-  const auto matched = matchedEntries(word);
-  for (const auto& [entry, forms] : matched) {
-    textLine(page, parent, entry.title, stylesOf(Style::name));
-    for (const auto& form : forms)
-      textLine(page, parent, form);
-    textLine(page, parent, entry.meaning, stylesOf(Style::dim));
-  }
-  if (matched.empty())
-    textLine(page, parent, "The supplied treebank has a reading that our dictionary doesn't: " + theirReading(word));
-
   if (const auto dependents = dependentsText(bank, sentence, theirs); !dependents.empty())
     textLine(page, parent, "With it: " + dependents);
+  textLine(page, parent, "From " + treebank.name, dim);
+
+  const auto matched = matchedEntries(Sager::conllu::wordAt(bank, theirs));
+  if (matched.empty())
+    return textLine(page, parent, "whitakerLib gives no match.", dim);
+
+  textLine(page, parent, "Matches whitakerLib gives:", stylesOf(Style::head));
+  const MatchedEntry* above = nullptr;
+  for (const auto& match : matched) {
+    const bool isOnlyAnotherMeaning =
+        above != nullptr && above->entry.title == match.entry.title && above->forms == match.forms;
+    if (!isOnlyAnotherMeaning) {
+      textLine(page, parent, match.entry.title, stylesOf(Style::name));
+      for (const auto& form : match.forms)
+        textLine(page, parent, form);
+    }
+    textLine(page, parent, match.entry.meaning, dim);
+    above = &match;
+  }
 }
 
 inline void annotationsTab(Page& page, const std::uint32_t parent, const Screen& screen) {
@@ -148,7 +160,6 @@ inline void annotationsTab(Page& page, const std::uint32_t parent, const Screen&
     hasWord = true;
     for (const auto& each : ofWord)
       wordAnnotation(page, parent, treebank, sentence, each.theirs);
-    textLine(page, parent, "From " + treebank.name, dim);
   }
   if (hasWord)
     return;

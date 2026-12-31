@@ -80,20 +80,18 @@ inline std::string headwordOf(const whitaker::Result& result, const whitaker::Wo
   return plainSpelling(text.substr(0, text.find_first_of(", ")));
 }
 
-// NOTE: Tried on Caesar's Gallic War, to see what leaves the fewest readings. That does not show that they are the
-//  right ones.
-//  25,505 words, 206 of them not in our dictionary. The others are left with:
-//                                      one reading   one word, more forms   several words   none
-//    grammar only                           13,687                  3,710           7,718    184
-//    and the headword                       16,443                  4,108           4,564    184
-//    and the kind of word                   17,274                  4,262           3,579    184
-//    and both, the kind counts double       18,843                  4,563           1,709    184
-//    and the case of the preposition        19,664                  4,561             888    186
-//  What agrees for the 19,664 with one reading, by the score returned below:
-//    4  grammar, kind of word and headword  17,849
-//    3  grammar and kind of word             1,475
-//    2  grammar and headword                   279
-//    1  only the grammar                        61
+template <typename Kind> bool isPronoun(const std::string_view theirGrammar, const Kind kind) {
+  if (theirGrammar.contains("PronType=Rel"))
+    return kind == Kind::relative;
+  return theirGrammar.contains("PronType=Int") && (kind == Kind::interrogative || kind == Kind::adjectival);
+}
+
+inline bool isPronoun(const std::string_view theirGrammar, const latin::DictionaryWord& entry) {
+  if (entry.part == latin::Part::packon)
+    return isPronoun(theirGrammar, latin::PackonKind{entry.kind.value});
+  return entry.part == latin::Part::pronoun && isPronoun(theirGrammar, latin::PronounKind{entry.kind.value});
+}
+
 inline int agreement(const conllu::Word& theirs, const whitaker::Result& result, const whitaker::WordIndex word,
                      const std::size_t each) {
   const auto& reading = whitaker::readings(result, word)[each];
@@ -102,7 +100,8 @@ inline int agreement(const conllu::Word& theirs, const whitaker::Result& result,
 
   const bool isKind = conllu::isKind(theirs.kind, reading);
   const bool isHeadword = headwordOf(result, word, each) == plainSpelling(theirs.headword);
-  return 1 + isHeadword + 2 * isKind;
+  const bool isSamePronoun = isPronoun(theirs.grammar, whitaker::detail(result, word, each).dictionaryWord);
+  return 1 + isHeadword + 2 * isKind + 4 * isSamePronoun;
 }
 
 } // namespace Sager
